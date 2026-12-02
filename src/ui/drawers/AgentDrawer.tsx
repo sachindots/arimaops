@@ -1,4 +1,5 @@
 import { BRAND } from "../../data/brand";
+import { tooLong } from "../../data/messageTags";
 import { UsageTab } from "./UsageTab";
 import { clisFor, PROVIDER_SPECS } from "../../data/providers";
 import { useEffect, useState, type ReactNode } from "react";
@@ -580,7 +581,7 @@ export function MessagesTab({ snap, agent }: { snap: OfficeSnapshot; agent: Agen
     id === HUMAN_ID ? { name: "You", color: "#10b981" } : id === "hq" ? { name: BRAND.name, color: "#3b82f6" } : snap.config.team.find((a) => a.id === id);
   const running = snap.agents.find((a) => a.agentId === agent.id)?.session.state === "running";
   const send = () => {
-    if (!draft.trim()) return;
+    if (!draft.trim() || tooLong(draft)) return;
     officeActions.sendMessage(agent.id, draft.trim());
     setDraft("");
   };
@@ -627,12 +628,12 @@ export function MessagesTab({ snap, agent }: { snap: OfficeSnapshot; agent: Agen
         }}
       >
         <input className="field" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${agent.name}…`} aria-label={`Message ${agent.name}`} />
-        <button className="btn" type="submit" disabled={!draft.trim()}>
+        <button className="btn" type="submit" disabled={!draft.trim() || !!tooLong(draft)}>
           Send
         </button>
       </form>
-      <p className="bg-cream px-2 pb-1.5 text-[12px] text-muted">
-        {running ? "Delivered now if idle, otherwise when the current turn ends." : `${agent.name} isn't running; it's delivered after Start.`}
+      <p className={`bg-cream px-2 pb-1.5 text-[12px] ${tooLong(draft) ? "text-red" : "text-muted"}`}>
+        {tooLong(draft) ?? (running ? "Delivered now if idle, otherwise when the current turn ends." : `${agent.name} isn't running; it's delivered after Start.`)}
       </p>
     </div>
   );

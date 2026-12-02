@@ -13,7 +13,8 @@ use crate::state::AppState;
 
 /// A fresh CLI needs a few seconds before it reads input; typing sooner gets lost.
 const START_GRACE: Duration = Duration::from_secs(8);
-const MAX_LINE: usize = 2000;
+/// The most characters one message can hold. Longer ones are refused, so nothing is ever cut on the way.
+const MAX_MESSAGE: usize = 16_000;
 
 fn iso(ms: i64) -> String {
     Utc.timestamp_millis_opt(ms).single().map_or_else(String::new, |d| d.to_rfc3339())
@@ -86,6 +87,10 @@ fn record_message(state: &AppState, project_id: &str, from: &str, to: &str, text
     if text.is_empty() {
         return Err("Type a message first.".into());
     }
+    let length = text.chars().count();
+    if length > MAX_MESSAGE {
+        return Err(format!("This message is {length} characters and the limit is {MAX_MESSAGE}. Split it into shorter messages."));
+    }
     let to_id = if to == "lead" {
         lead_id(state, project_id).ok_or("This project has no team yet.")?
     } else if (to == "you" && from != "you") || seat_ids(state, project_id).iter().any(|(id, _)| id == to) {
@@ -125,7 +130,12 @@ fn broadcast_message(state: &AppState, project_id: &str, message: &Value) {
 
 fn clean(s: &str) -> String {
     let one_line: String = s.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
-    one_line.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MAX_LINE).collect()
+    let line = one_line.split_whitespace().collect::<Vec<_>>().join(" ");
+    // Messages are refused when sent; anything else this long (an answer, an older queued message) says it was cut.
+    match line.char_indices().nth(MAX_MESSAGE) {
+        Some((at, _)) => format!("{} [cut by ArimaOps: {} more characters]", &line[..at], line[at..].chars().count()),
+        None => line,
+    }
 }
 
 /// What to type for an outbox item; `None` is acknowledged without typing anything.
@@ -196,6 +206,28 @@ pub fn kick_after_start(state: &AppState, project_id: &str, agent_id: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn a_long_message_is_typed_whole_and_one_over_the_limit_is_refused_not_cut() {
+        let state = AppState::new(arima_db::Db::open_in_memory().unwrap(), arima_auth::VaultKey::from_bytes([7u8; 32]), crate::ServerConfig::default());
+        state.ensure_default_project("Demo", "demo", "/w/demo").unwrap();
+        let pid = state.default_project().unwrap().0;
+        crate::team::complete_welcome(&state, &pid, &[json!({ "templateId": "dev" })]).unwrap();
+
+        let brief = format!("{} THE-END", "word ".repeat(1_500));
+        send_from_owner(&state, &pid, "lead", &brief).await.unwrap();
+        let queued = state.inner.supervisor.poll_next_outbox(&pid, "cipher", 0, 0).unwrap().unwrap();
+        assert!(line_for(&queued).unwrap().ends_with("word THE-END"), "all {} characters reach the terminal", brief.len());
+
+        let huge = "x".repeat(MAX_MESSAGE + 1);
+        for sent in [send_from_owner(&state, &pid, "lead", &huge).await, send_from_agent(&state, &pid, "cipher", "ghost", &huge)] {
+            let err = sent.unwrap_err();
+            assert!(err.contains(&MAX_MESSAGE.to_string()) && err.contains("Split"), "{err}");
+        }
+        assert_eq!(messages_for(&state, &pid).len(), 1, "a refused message is neither stored nor shown");
+        let note = clean(&huge);
+        assert!(note.ends_with("[cut by ArimaOps: 1 more characters]"), "text that can't be refused says it was cut: {}", &note[note.len() - 60..]);
+    }
 
     #[test]
     fn a_form_answer_types_the_answer_not_the_form() {
