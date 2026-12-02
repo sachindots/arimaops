@@ -1275,7 +1275,7 @@ mod tests {
         let binds = |rt: &crate::runtime::AgentRuntime| rt.plan(&state, &pid, &agent).unwrap().body["HostConfig"]["Binds"].clone();
 
         let pin = pin_source(&state, &pid, "acme/skills@diff-review", &src).unwrap();
-        assert_eq!(binds(&rt).as_array().unwrap().len(), 1, "a pending skill isn't mounted");
+        assert_eq!(binds(&rt).as_array().unwrap().len(), 2, "a pending skill isn't mounted: only the workspace and the shared code are");
         answer(&state, pin.decision_id.as_deref().unwrap(), DecisionStatus::Resolved);
         let mounted = binds(&rt);
         assert_eq!(mounted[1], format!("/host/ws/.arima-skills/{}/diff-review:/workspace/.agent-home/.arima/skills/diff-review:ro", pin.hash));

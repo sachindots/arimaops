@@ -1445,14 +1445,14 @@ mod tests {
 
         // Verify both Codex and Claude mount the plugin tree :ro, a :ro skills_dir view, and a :ro native agents_dir view,
         // and that container-side physical path resolution from `<skills_dir>/<name>/<rel>` lands inside the plugin.
-        for (cli, skills_dir, agents_dir, rendered_name, role_file) in [
-            ("codex", "/workspace/.agent-home/.agents/skills", "/workspace/.agent-home/.codex/agents", "egm-zoom-out.toml", "AGENTS.md"),
-            ("claude", "/workspace/.agent-home/.claude/skills", "/workspace/.agent-home/.claude/agents", "egm-zoom-out.md", "CLAUDE.md"),
+        for (cli, skills_dir, agents_dir, rendered_name) in [
+            ("codex", "/workspace/.agent-home/.agents/skills", "/workspace/.agent-home/.codex/agents", "egm-zoom-out.toml"),
+            ("claude", "/workspace/.agent-home/.claude/skills", "/workspace/.agent-home/.claude/agents", "egm-zoom-out.md"),
         ] {
             crate::team_edit::update_role(&state, &pid, &[json!(r), json!({ "cli": cli, "skills": [format!("{id}@egm-review"), format!("{id}@egm-review-loop")] })]).unwrap();
             let body = rt.plan(&state, &pid, &agent).unwrap().body;
             let binds: Vec<&str> = body["HostConfig"]["Binds"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
-            assert_eq!(binds.len(), 4, "{cli}: workspace + plugin tree + skills view + agents view: {binds:?}");
+            assert_eq!(binds.len(), 5, "{cli}: workspace + plugin tree + skills view + agents view + shared code: {binds:?}");
             assert_eq!(binds[1], format!("{host}:{root}:ro"), "{cli}: whole plugin mounted read-only");
             let view_prefix = "/host/ws/.arima-skills/views/";
             let view_suffix = format!(":{skills_dir}:ro");
@@ -1473,7 +1473,7 @@ mod tests {
             let rendered_file = ws.join(".arima-skills/agent-views").join(agents_hash).join(rendered_name);
             let rendered_text = std::fs::read_to_string(&rendered_file).unwrap();
             assert!(rendered_text.contains("A simplicity reviewer."), "{cli}: {rendered_text}");
-            let role_text = std::fs::read_to_string(agent_ws.join(role_file)).unwrap();
+            let role_text = std::fs::read_to_string(agent_ws.join(".agent-home").join(crate::cli::adapter(cli).unwrap().role_file)).unwrap();
             let wants_note = crate::cli::adapter(cli).unwrap().agent_format == crate::cli::AgentFormat::CodexToml;
             assert_eq!(role_text.contains("## Sub-agents"), wants_note, "{cli}: {role_text}");
 
@@ -1481,7 +1481,7 @@ mod tests {
             assert!(env.contains(&format!("CLAUDE_PLUGIN_ROOT={root}").as_str()) && env.contains(&format!("PLUGIN_ROOT={root}").as_str()), "{env:?}");
 
             // Simulate Linux VFS path resolution across the container's bind mounts from `<skills_dir>/egm-review/<rel>`.
-            let host_mounts: Vec<(&str, PathBuf)> = binds[1..]
+            let host_mounts: Vec<(&str, PathBuf)> = binds[1..binds.len() - 1]
                 .iter()
                 .map(|b| {
                     let parts: Vec<&str> = b.split(':').collect();
