@@ -23,9 +23,9 @@ export function BoardsSettings() {
             const tasks = snap.tasks.filter((t) => t.boardId === b.id);
             const done = tasks.filter((t) => t.status === "done").length;
             return (
-              <div key={b.id} className="grid grid-cols-[60px_1fr_140px_120px] items-center gap-2.5 panel px-2.5 py-2">
-                <span className="font-term text-[13px] text-muted">{b.id}</span>
-                <CommitInput className="field" value={b.title} onCommit={(v) => v.trim() && officeActions.updateBoard(b.id, { title: v.trim() })} />
+              <div key={b.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 panel px-2.5 py-2 sm:grid-cols-[96px_minmax(0,1fr)_140px_90px]">
+                <span className="truncate font-term text-[13px] text-muted max-sm:col-span-2" title={b.id}>{b.id}</span>
+                <CommitInput className="field w-full min-w-0 max-sm:col-span-2" value={b.title} onCommit={(v) => v.trim() && officeActions.updateBoard(b.id, { title: v.trim() })} />
                 <Select
                   value={b.status}
                   onChange={(v) => officeActions.updateBoard(b.id, { status: v as BoardStatus })}

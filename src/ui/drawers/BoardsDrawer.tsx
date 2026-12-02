@@ -5,6 +5,8 @@ import { ui } from "../../store/ui";
 import { readPref, writePref } from "../../lib/prefs";
 import { ago, Dot, Meter, Portrait, TokensChip, useNow } from "../kit";
 import { Icon } from "../deck/Icon";
+import { SafeMarkdown } from "../decisions/SafeMarkdown";
+import { splitTitle } from "../../data/messageTags";
 import { Select } from "../primitives/Select";
 import { DrawerHeader, PageTitle } from "./Drawer";
 import { TaskSheet } from "./TaskSheet";
@@ -36,8 +38,10 @@ export function BoardsDrawer({ initialBoardId, initialStageId, initialTaskId }: 
   const [goalId, setGoalId] = useState<string | null>(null);
   const [openTask, setOpenTask] = useState<string | null>(initialTaskId ?? null);
   const [byAgent, setByAgent] = useState(() => readPref("board.lanes") === "agent");
+  const [showSpec, setShowSpec] = useState(false);
   if (!snap) return null;
   const board = boards.find((b) => b.id === boardId);
+  const hasSpec = Boolean(board?.specMarkdown?.trim());
   const stages = snap.config.template?.flow.stages ?? [];
   const goals = (snap.goals ?? []).filter((g) => g.status !== "dropped");
   const onBoard = snap.tasks.filter((t) => t.boardId === boardId);
@@ -87,6 +91,17 @@ export function BoardsDrawer({ initialBoardId, initialStageId, initialTaskId }: 
               options={(Object.keys(STATUS_LABEL) as BoardStatus[]).map((st) => ({ value: st, label: STATUS_LABEL[st] }))}
               onChange={(v) => officeActions.updateBoard(board.id, { status: v as BoardStatus })}
             />
+            {hasSpec && (
+              <button
+                type="button"
+                className="btn text-[13px]"
+                aria-pressed={showSpec}
+                onClick={() => setShowSpec((v) => !v)}
+                title="View this board's specification"
+              >
+                <Icon name="description" size={16} /> Spec{board.specVersion ? ` v${board.specVersion}` : ""}
+              </button>
+            )}
             <button className="btn text-[13px]" aria-pressed={byAgent} onClick={toggleLanes} title="One row per agent">
               <Icon name="view_agenda" size={16} /> Group by agent
             </button>
@@ -94,17 +109,18 @@ export function BoardsDrawer({ initialBoardId, initialStageId, initialTaskId }: 
         )}
       </DrawerHeader>
 
-      <nav className="scroll-thin flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--border-hairline)] px-4" aria-label="Boards">
+      <nav className="scroll-thin flex shrink-0 gap-1 overflow-x-auto overflow-y-hidden border-b border-[var(--border-hairline)] px-4" aria-label="Boards">
         {boards.map((b) => (
           <button
             key={b.id}
+            title={b.title}
             type="button"
             aria-current={b.id === boardId ? "page" : undefined}
             onClick={() => setBoardId(b.id)}
             className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-[13px] transition-colors ${b.id === boardId ? "border-[var(--accent)] font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}
           >
             {b.status === "active" && <span className="h-1.5 w-1.5 rounded-full bg-accent" title="Active" />}
-            {b.title}
+            <span className="max-w-[320px] truncate">{b.title}</span>
           </button>
         ))}
       </nav>
@@ -158,6 +174,23 @@ export function BoardsDrawer({ initialBoardId, initialStageId, initialTaskId }: 
           {filtered ? `${tasks.length} of ${onBoard.length} tasks` : `${onBoard.length} tasks`}
         </span>
       </div>
+
+      {hasSpec && showSpec && board?.specMarkdown && (
+        <section
+          className="scroll-thin shrink-0 max-h-[40vh] overflow-y-auto border-b border-[var(--border-hairline)] bg-cream-2/40 px-4 py-3"
+          aria-label="Board specification"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">
+              Board spec{board.specVersion ? ` · v${board.specVersion}` : ""}
+            </span>
+            <button type="button" className="text-[12px] text-muted hover:text-ink" onClick={() => setShowSpec(false)}>
+              Hide
+            </button>
+          </div>
+          <SafeMarkdown markdown={board.specMarkdown} />
+        </section>
+      )}
 
       <div className="scroll-thin flex min-h-0 flex-1 snap-x flex-col gap-3 overflow-auto p-4 max-[560px]:snap-mandatory">
         <div className="grid gap-3" style={{ gridTemplateColumns: template }}>
@@ -224,7 +257,7 @@ function TaskCard({ task, now, onOpen }: { task: Task; now: number; onOpen: () =
   const snap = useOffice((s) => s.snap);
   const owner = snap?.config.team.find((a) => a.id === task.ownerId);
   const goal = task.goalId ? snap?.goals?.find((g) => g.id === task.goalId) : undefined;
-  const blockedBy = task.needs.filter((n) => snap?.tasks.find((t) => t.id === n)?.status !== "done");
+  const blockedBy = (task.needs ?? []).filter((n) => snap?.tasks.find((t) => t.id === n)?.status !== "done");
   const failed = task.scores?.filter((x) => !x.pass).length ?? 0;
   const done = task.status === "done";
   return (
@@ -247,7 +280,7 @@ function TaskCard({ task, now, onOpen }: { task: Task; now: number; onOpen: () =
           </span>
         )}
       </div>
-      <div className={`mt-1 text-[13px] font-medium leading-snug ${done ? "text-muted line-through decoration-muted/40" : "text-ink"}`}>{task.title}</div>
+      <div className={`mt-1 line-clamp-3 text-[13px] font-medium leading-snug [overflow-wrap:anywhere] ${done ? "text-muted" : "text-ink"}`}>{splitTitle(task.title).head}</div>
       {task.status === "blocked" && task.note && <div className="mt-1 line-clamp-2 text-[12px] text-red">{task.note}</div>}
       {blockedBy.length > 0 && task.status === "todo" && <div className="mt-1 text-[12px] text-amber">Waits on {blockedBy.join(", ")}</div>}
       <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted">
