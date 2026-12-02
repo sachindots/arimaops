@@ -79,3 +79,7 @@ export function splitTitle(title: string): { head: string; rest: string } {
     list.includes("; ") ? `\n**${label}**\n- ${list.split("; ").join("\n- ")}` : `\n${label} ${list}`);
   return { head: t.slice(0, cut.index), rest };
 }
+
+/** HQ refuses a longer message (`MAX_MESSAGE` in delivery.rs), so the composers keep the draft instead of sending it. */
+export const MESSAGE_LIMIT = 16_000;
+export const tooLong = (text: string) => (text.trim().length > MESSAGE_LIMIT ? `${text.trim().length} characters: the limit is ${MESSAGE_LIMIT}. Split it into shorter messages.` : null);

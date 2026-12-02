@@ -1,5 +1,6 @@
 // The desktop Chat page: channels on the left (the Team thread, then a direct thread per agent, lead first), the
 // conversation on the right, oldest at the top, grouped by sender, with a composer that completes @mentions.
+import { tooLong } from "../../data/messageTags";
 import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { mentioned } from "../../data/mentions";
 import { HUMAN_ID, type AgentMessage, type OfficeSnapshot } from "../../data/types";
@@ -296,7 +297,7 @@ function Composer({ snap, thread }: { snap: OfficeSnapshot; thread: string }) {
   };
   const send = () => {
     const text = draft.trim();
-    if (!text) return;
+    if (!text || tooLong(text)) return;
     if (agent) officeActions.sendMessage(agent.id, text);
     else if (to.length) for (const id of to) officeActions.sendMessage(id, text);
     else officeActions.askTeam(text);
@@ -359,11 +360,11 @@ function Composer({ snap, thread }: { snap: OfficeSnapshot; thread: string }) {
           className="max-h-40 min-h-[24px] flex-1 resize-none bg-transparent text-[13px] leading-6 text-ink outline-none placeholder:text-muted"
           style={{ height: `${Math.min(160, 24 * Math.max(1, draft.split("\n").length))}px` }}
         />
-        <button type="submit" className="btn btn-primary text-[13px]" disabled={!draft.trim() || (!agent && !lead && !to.length)} onClick={send}>
+        <button type="submit" className="btn btn-primary text-[13px]" disabled={!draft.trim() || !!tooLong(draft) || (!agent && !lead && !to.length)} onClick={send}>
           {agent ? "Send" : to.length ? `Send to ${to.length}` : "Ask"}
         </button>
       </div>
-      <p className="m-0 mt-1.5 text-[12px] text-muted">{hint}</p>
+      <p className={`m-0 mt-1.5 text-[12px] ${tooLong(draft) ? "text-red" : "text-muted"}`}>{tooLong(draft) ?? hint}</p>
     </div>
   );
 }
