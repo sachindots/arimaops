@@ -196,8 +196,9 @@ export function ProjectSettings() {
         <Field label="Team template" hint="Roles, flow and rules come from the template this project was made from. Edit roles in Settings → Team.">
           <div className="field text-muted">{snap?.config.template ? `${snap.config.template.name} (v${snap.config.template.version})` : "None: made before templates, read-only"}</div>
         </Field>
-        <Field label="GitHub repo" hint="owner/name. HQ only reads PRs, checks and comments.">
-          <CommitInput className="field font-term text-[13px]" value={project.repo} onCommit={(v) => v.trim() && officeActions.updateProject({ repo: v.trim() })} />
+        <Field label="GitHub repo" hint="owner/name or an https address. The first agent to start clones it, so set it before starting the team.">
+          {/* HQ sends the project's short name when no repository is set. */}
+          <CommitInput className="field font-term text-[13px]" value={project.repo.includes("/") ? project.repo : ""} placeholder="owner/name" onCommit={(v) => officeActions.updateProject({ repo: v.trim() })} />
         </Field>
         <Field label="Local path">
           <CommitInput className="field font-term text-[13px]" value={project.path} onCommit={(v) => v.trim() && officeActions.updateProject({ path: v.trim() })} />
@@ -274,7 +275,7 @@ export function ProjectSettings() {
         <Toggle checked={!!project.crossProject} onChange={(v) => officeActions.updateProject({ crossProject: v })} label="Let the lead see and change other projects' tasks" />
         <p className="mt-1 text-muted">Off by default. With it on, this project's lead can list the other projects on this machine and create or update their tasks. Only the owner can change it; agents pick it up on their next session.</p>
         <p className="mt-1 text-muted">
-          Every project has its own team, agent workspaces and containers (named <code>hq-{project.id}-&lt;agent&gt;</code>). Agents in one project can&apos;t see another&apos;s files.
+          Every project has its own team, agent workspaces and containers (named <code>hq-{project.id}-&lt;agent&gt;</code>). A project&apos;s agents share one git repository, each with its own checkout. Agents in one project can&apos;t see another&apos;s files.
         </p>
       </section>
       <section className="text-[13px] text-muted">

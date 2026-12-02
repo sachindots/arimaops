@@ -185,11 +185,11 @@ export function McpSettings() {
             ))}
           </div>
         )}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
           <Field label="Name" hint="Letters, numbers, - or _">
             <input className="field w-full font-term text-[13px]" value={form.name} placeholder="supabase" onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
-          <Field label="URL">
+          <Field label="URL" hint="The server's web address">
             <input className="field w-full font-term text-[13px]" value={form.url} placeholder="https://mcp.example.com/mcp" onChange={(e) => setForm({ ...form, url: e.target.value })} />
           </Field>
           <Field label="API key (optional)" hint="Sent as a Bearer token. Stored encrypted in HQ's vault for this project and never shown again. Leave empty if the server needs none.">

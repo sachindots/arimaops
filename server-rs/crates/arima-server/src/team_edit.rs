@@ -396,9 +396,26 @@ pub fn update_workflow(state: &AppState, project_id: &str, args: &[Value]) -> Re
     })
 }
 
+/// The address to clone a project's "GitHub repo" setting from: `owner/name`, or an https URL without credentials.
+#[must_use]
+pub fn clone_url(setting: &str) -> Option<String> {
+    let safe = |s: &str| !s.is_empty() && s.len() <= 300 && !s.starts_with(['-', '.']) && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/' | b':'));
+    if let Some(rest) = setting.strip_prefix("https://") {
+        return safe(rest).then(|| setting.to_owned());
+    }
+    match setting.split('/').collect::<Vec<_>>()[..] {
+        [owner, name] if safe(owner) && safe(name) && !setting.contains(':') => Some(format!("https://github.com/{owner}/{}.git", name.trim_end_matches(".git"))),
+        _ => None,
+    }
+}
+
 pub fn update_project(state: &AppState, project_id: &str, args: &[Value]) -> Result<(), String> {
     let patch = args.first().cloned().unwrap_or(Value::Null);
     let name = text(&patch["name"], 80);
+    let repo = patch["repo"].as_str().map(str::trim);
+    if repo.is_some_and(|r| !r.is_empty() && clone_url(r).is_none()) {
+        return Err("The repository must be owner/name or an https:// address without a username or password.".into());
+    }
     mutate(state, project_id, |model, conn| {
         if !name.is_empty() {
             conn.execute(
@@ -409,6 +426,13 @@ pub fn update_project(state: &AppState, project_id: &str, args: &[Value]) -> Res
         }
         if !model.project.is_object() {
             model.project = json!({});
+        }
+        if let Some(repo) = repo {
+            if repo.is_empty() {
+                model.project.as_object_mut().map(|o| o.remove("repo"));
+            } else {
+                model.project["repo"] = json!(repo);
+            }
         }
         if let Some(office) = patch["officeName"].as_str() {
             let office: String = office.trim().chars().take(19).collect();

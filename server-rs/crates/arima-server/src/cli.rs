@@ -62,7 +62,7 @@ pub struct CliAdapter {
     /// Arguments that switch off the CLI's own approval prompts: the container is the boundary.
     pub base_args: &'static [&'static str],
     pub model_flag: &'static str,
-    /// The instruction file name the CLI reads from its working folder.
+    /// The user-level instruction file the CLI always reads, relative to the agent's home.
     pub role_file: &'static str,
     /// Provider id to the env vars that carry an API-key account's secret.
     pub provider_env: &'static [(&'static str, &'static [&'static str])],
@@ -99,7 +99,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         label: "Claude Code",
         base_args: &["--dangerously-skip-permissions"],
         model_flag: "--model",
-        role_file: "CLAUDE.md",
+        role_file: ".claude/CLAUDE.md",
         provider_env: &[("anthropic", &["ANTHROPIC_API_KEY"])],
         mcp: mcp_claude,
         skills_dir: Some("/workspace/.agent-home/.claude/skills"),
@@ -112,7 +112,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         label: "Codex",
         base_args: &["-c", "check_for_update_on_startup=false", "--dangerously-bypass-approvals-and-sandbox"],
         model_flag: "-m",
-        role_file: "AGENTS.md",
+        role_file: ".codex/AGENTS.md",
         provider_env: &[("openai", &["OPENAI_API_KEY"])],
         mcp: mcp_codex,
         skills_dir: Some("/workspace/.agent-home/.agents/skills"),
@@ -125,7 +125,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         label: "OpenCode",
         base_args: &[],
         model_flag: "-m",
-        role_file: "AGENTS.md",
+        role_file: ".config/opencode/AGENTS.md",
         provider_env: &[("openai", &["OPENAI_API_KEY"]), ("openrouter", &["OPENROUTER_API_KEY"])],
         mcp: mcp_opencode,
         skills_dir: Some("/workspace/.agent-home/.config/opencode/skills"),
@@ -138,7 +138,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         label: "Gemini CLI",
         base_args: &["--yolo"],
         model_flag: "--model",
-        role_file: "GEMINI.md",
+        role_file: ".gemini/GEMINI.md",
         provider_env: &[("google", &["GEMINI_API_KEY", "GOOGLE_API_KEY"])],
         mcp: mcp_gemini,
         skills_dir: Some("/workspace/.agent-home/.gemini/skills"),
@@ -151,7 +151,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         label: "Copilot CLI",
         base_args: &["--allow-all-tools"],
         model_flag: "--model",
-        role_file: "AGENTS.md",
+        role_file: ".copilot/copilot-instructions.md",
         provider_env: &[],
         mcp: mcp_copilot,
         skills_dir: Some("/workspace/.agent-home/.copilot/skills"),
@@ -164,7 +164,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         label: "Antigravity",
         base_args: &["--dangerously-skip-permissions", "--mode", "auto"],
         model_flag: "--model",
-        role_file: "AGENTS.md",
+        role_file: ".gemini/GEMINI.md",
         provider_env: &[],
         mcp: mcp_agy,
         skills_dir: Some("/workspace/.agent-home/.gemini/config/skills"),
@@ -207,9 +207,10 @@ fn in_home(path: &str) -> String {
 
 fn mcp_claude(servers: &[McpServer], _: &str) -> McpLaunch {
     let map = server_map(servers, |url, h| json!({ "type": "http", "url": url, "headers": h }), |args, env| json!({ "type": "stdio", "command": NODE, "args": args, "env": env }), &format!("${{{TOKEN_ENV}}}"));
+    const PATH: &str = ".agent-home/.arima/claude-mcp.json";
     McpLaunch {
-        file: Some((".mcp.json", json!({ "mcpServers": map }))),
-        args: ["--strict-mcp-config", "--mcp-config", ".mcp.json"].map(str::to_owned).to_vec(),
+        file: Some((PATH, json!({ "mcpServers": map }))),
+        args: vec!["--strict-mcp-config".to_owned(), "--mcp-config".to_owned(), in_home(PATH)],
         env: Vec::new(),
     }
 }
@@ -316,9 +317,9 @@ mod tests {
     fn every_cli_gets_its_own_mcp_config_with_every_server_on_the_hq_token() {
         let s = two_servers();
         let claude = mcp("claude", &s);
-        assert_eq!(claude.args, ["--strict-mcp-config", "--mcp-config", ".mcp.json"]);
+        assert_eq!(claude.args, ["--strict-mcp-config", "--mcp-config", "/workspace/.agent-home/.arima/claude-mcp.json"]);
         let (path, cfg) = claude.file.unwrap();
-        assert_eq!(path, ".mcp.json");
+        assert_eq!(path, ".agent-home/.arima/claude-mcp.json");
         assert_eq!(cfg["mcpServers"]["arima"], json!({ "type": "http", "url": "http://hq/api/projects/p/mcp", "headers": { "Authorization": "Bearer ${ARIMA_MCP_TOKEN}" } }));
         assert_eq!(cfg["mcpServers"]["docs"], json!({ "type": "http", "url": "http://hq/api/projects/p/mcp/docs", "headers": { "Authorization": "Bearer ${ARIMA_MCP_TOKEN}" } }));
         assert!(!cfg.to_string().contains("tok-1"), "Claude reads the token from the environment, not the file");
@@ -400,8 +401,8 @@ mod tests {
         assert_eq!(claude.provider_env("anthropic"), ["ANTHROPIC_API_KEY"]);
         assert!(claude.provider_env("openai").is_empty());
         assert_eq!(adapter("opencode").unwrap().provider_env("openrouter"), ["OPENROUTER_API_KEY"]);
-        assert_eq!(claude.role_file, "CLAUDE.md");
-        assert_eq!(adapter("codex").unwrap().role_file, "AGENTS.md");
+        assert_eq!(claude.role_file, ".claude/CLAUDE.md");
+        assert_eq!(adapter("codex").unwrap().role_file, ".codex/AGENTS.md");
     }
 
     #[test]
