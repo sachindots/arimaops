@@ -1,6 +1,6 @@
 // Team messages: the tag (Done / Blocked / Question / FYI / Disagrees) and the body without chat filler.
 // Run: npx tsx scripts/message-tags-test.ts
-import { isLong, splitTag, tidy } from "../src/data/messageTags";
+import { isLong, splitTag, splitTitle, tidy } from "../src/data/messageTags";
 
 let fails = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -22,6 +22,12 @@ eq("'Hey check this' is not a greeting to strip", tidy("Hey check the failing te
 eq("all filler keeps the original", tidy("Thanks!"), "Thanks!");
 eq("the owner's own words are never tidied", splitTag("Hi Ghost, ship it today.", null, false).body, "Hi Ghost, ship it today.");
 check("long: more than 3 lines or ~3 lines of text", isLong("a\nb\nc\nd") && isLong("x".repeat(400)) && !isLong("one\ntwo\nthree"));
+
+eq("a short title stays whole", splitTitle("Fix: login"), { head: "Fix: login", rest: "" });
+eq("a brief written as a title splits into headline and brief",
+  splitTitle("[S1] Scope CIDR containment: src/huntai/scope.py plus its tests, with nothing else touched. Done when: tests pass."),
+  { head: "[S1] Scope CIDR containment", rest: "src/huntai/scope.py plus its tests, with nothing else touched.\nDone when: tests pass." });
+check("a long title with no clause break is left for the UI to clamp", splitTitle("word ".repeat(40)).rest === "");
 
 console.log(fails ? `\n${fails} failed` : "\nall passed");
 process.exit(fails ? 1 : 0);
