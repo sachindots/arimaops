@@ -167,6 +167,22 @@ pub fn fresh_status(agent_id: &str) -> Value {
 }
 
 /// Loads the project's team config, or `None` while the welcome is still open.
+/// The ids of the gates of kind `reviewer` in a project's flow: a task is not done until one of them is passed by someone else.
+#[must_use]
+pub fn review_gate_ids(state: &AppState, project_id: &str) -> Vec<String> {
+    let Some(model) = load(state, project_id) else { return Vec::new() };
+    let mut ids: Vec<String> = model.template["flow"]["stages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|s| s["gates"].as_array().into_iter().flatten())
+        .filter(|g| g["kind"] == "reviewer")
+        .filter_map(|g| g["id"].as_str().map(str::to_owned))
+        .collect();
+    ids.dedup();
+    ids
+}
+
 pub fn load(state: &AppState, project_id: &str) -> Option<TeamModel> {
     let raw: Option<String> = state
         .inner

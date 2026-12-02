@@ -303,3 +303,42 @@ async fn update_task_normalizes_status_and_populates_needs_and_spec() {
     assert_eq!(board["specVersion"], 1);
     assert_eq!(board["specMarkdown"], "S1. Passive recon\nS2. Reporting");
 }
+
+#[tokio::test]
+async fn a_task_is_done_only_after_someone_else_passes_its_review_gate() {
+    let (state, pid) = state_with(Db::open_in_memory().unwrap());
+    arima_server::team::complete_welcome(&state, &pid, &[json!({ "templateId": "dev" })]).unwrap();
+    let app = router_with_state(state.clone());
+    let path = format!("/api/projects/{pid}/mcp");
+    let call = |name: &str, args: Value| rpc("tools/call", json!({ "name": name, "arguments": args }));
+    let run = |agent: &str, name: &str, args: Value| {
+        let auth = format!("Bearer {}", state.inner.mcp.issue_agent_token(&pid, agent));
+        let (app, path, body) = (app.clone(), path.clone(), call(name, args));
+        async move { post(&app, &path, &[(AUTHORIZATION.as_str(), auth.as_str())], body).await.1 }
+    };
+
+    run("cipher", "update_task", json!({ "id": "T1", "title": "Feature", "status": "doing", "ownerId": "ghost" })).await;
+    let refused = run("ghost", "update_task", json!({ "id": "T1", "title": "Feature", "status": "done" })).await;
+    assert_eq!(refused["error"]["code"], -32002, "{refused}");
+    let why = refused["error"]["message"].as_str().unwrap();
+    assert!(why.contains("reviewed") && why.contains("record_gate") && why.contains("ghost"), "the error says what to do: {why}");
+
+    // The owner of the task can't pass its review, and can't pose as someone else.
+    run("ghost", "record_gate", json!({ "taskId": "T1", "gateId": "reviewed", "state": "passed", "byId": "cipher" })).await;
+    let still = run("ghost", "update_task", json!({ "id": "T1", "title": "Feature", "status": "done" })).await;
+    assert_eq!(still["error"]["code"], -32002, "a gate recorded by the task's own owner doesn't count: {still}");
+
+    run("cipher", "record_gate", json!({ "taskId": "T1", "gateId": "reviewed", "state": "passed", "note": "read the diff and ran the tests" })).await;
+    let done = run("ghost", "update_task", json!({ "id": "T1", "title": "Feature", "status": "done" })).await;
+    assert_eq!(done["result"]["structuredContent"]["task"]["status"], "done", "{done}");
+
+    // A later failed review blocks the next task's Done, and the human owner's waiver in the UI lets it through.
+    run("cipher", "update_task", json!({ "id": "T2", "title": "Fix", "status": "doing", "ownerId": "ghost" })).await;
+    run("cipher", "record_gate", json!({ "taskId": "T2", "gateId": "reviewed", "state": "failed", "note": "tests missing" })).await;
+    let failed = run("ghost", "update_task", json!({ "id": "T2", "title": "Fix", "status": "done" })).await;
+    assert_eq!(failed["error"]["code"], -32002, "{failed}");
+    // What the UI's owner-only waiver stores: the person's name, not an agent id.
+    state.inner.gates.record_gate(&pid, "T2", "reviewed", "waived", "Sachin", Some("owner accepts"), None).unwrap();
+    let waived = run("ghost", "update_task", json!({ "id": "T2", "title": "Fix", "status": "done" })).await;
+    assert_eq!(waived["result"]["structuredContent"]["task"]["status"], "done", "{waived}");
+}

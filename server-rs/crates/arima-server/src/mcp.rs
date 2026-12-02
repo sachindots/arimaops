@@ -278,7 +278,7 @@ pub const TOOLS: &[ToolDef] = &[
     },
     ToolDef {
         name: "record_gate",
-        description: "Record a task gate result with its rationale. Owner-only gates (merge waivers) are refused.",
+        description: "Record a task gate result with its rationale, as yourself. A task is done only after someone other than its owner passes its review gate (usually \"reviewed\"). Owner-only gates (merge waivers) are refused.",
         input_schema: || {
             object(
                 json!({
@@ -286,8 +286,7 @@ pub const TOOLS: &[ToolDef] = &[
                     "gateId": str_prop("Gate id, e.g. verify, review, second-opinion, detected, checked, edited."),
                     "state": { "type": "string", "enum": ["passed", "failed", "reset", "waived"], "description": "Defaults to passed." },
                     "note": str_prop("Rationale, Markdown: what you checked, or each problem."),
-                    "url": str_prop("Link to the evidence, e.g. a PR."),
-                    "byId": str_prop("Who recorded it. Defaults to you.")
+                    "url": str_prop("Link to the evidence, e.g. a PR.")
                 }),
                 &["taskId", "gateId"],
             )
@@ -341,7 +340,7 @@ pub const TOOLS: &[ToolDef] = &[
     },
     ToolDef {
         name: "update_task",
-        description: "Create a board task, or update one with the same id.",
+        description: "Create a board task, or update one with the same id. Setting it done needs its review gate passed by someone other than the task's owner (see record_gate).",
         input_schema: || {
             object(
                 json!({
@@ -1103,11 +1102,8 @@ fn tool_record_gate(
         .or_else(|| args.get("rationale"))
         .and_then(Value::as_str);
     let url = args.get("url").and_then(Value::as_str);
-    let by_id = args
-        .get("byId")
-        .or_else(|| args.get("by_id"))
-        .and_then(Value::as_str)
-        .unwrap_or(&caller.agent_id);
+    // Always the caller: a gate is only worth something if the agent can't sign it as someone else.
+    let by_id = caller.agent_id.as_str();
 
     // Agents can never record an owner-only gate (a merge waiver); only the owner can, from the UI.
     if is_owner_only_gate(gate_id, gate_state, by_id) {
@@ -1342,6 +1338,43 @@ fn tool_list_tasks(state: &AppState, caller: &McpCaller) -> Result<Value, (i32, 
     Ok(json!({ "tasks": tasks }))
 }
 
+/// A task reaches Done only after someone other than the task's owner passed (or the human owner waived) every
+/// reviewer gate of the team's flow. A task that is already done, or a team with no reviewer gate, is left alone.
+fn require_review(state: &AppState, caller: &McpCaller, task_id: &str) -> Result<(), (i32, String)> {
+    let gates = crate::team::review_gate_ids(state, &caller.project_id);
+    if gates.is_empty() {
+        return Ok(());
+    }
+    let (status, owner) = state
+        .inner
+        .db
+        .read(|conn| {
+            use rusqlite::OptionalExtension;
+            conn.query_row("SELECT status, owner_id FROM tasks WHERE project_id = ?1 AND id = ?2", rusqlite::params![caller.project_id, task_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)))
+                .optional()
+                .map_err(DbError::from)
+        })
+        .map_err(|e| (-32000, e.to_string()))?
+        .unwrap_or_default();
+    if status == "done" {
+        return Ok(());
+    }
+    let owner = owner.unwrap_or_else(|| caller.agent_id.clone());
+    let events = state.inner.gates.list_for_task(&caller.project_id, task_id).map_err(|e| (-32000, e.to_string()))?;
+    for gate in &gates {
+        let latest = events.iter().rfind(|e| &e.gate_id == gate);
+        if !latest.is_some_and(|e| e.state == "passed" && e.by_id != owner) {
+            return Err((
+                -32002,
+                format!(
+                    "{task_id} can't be done yet: its review gate \"{gate}\" isn't passed. A teammate other than {owner} reads the change and calls record_gate(taskId=\"{task_id}\", gateId=\"{gate}\", state=\"passed\", note=what they checked); the human owner can also waive it in the app. Then set the task done again."
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn tool_update_task(
     state: &AppState,
     caller: &McpCaller,
@@ -1369,6 +1402,9 @@ fn tool_update_task(
         .and_then(Value::as_str)
         .unwrap_or("in-progress");
     let status = crate::team::normalize_task_status(raw_status);
+    if status == "done" {
+        require_review(state, caller, task_id)?;
+    }
     let owner_id = args
         .get("ownerId")
         .and_then(Value::as_str)
