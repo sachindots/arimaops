@@ -27,7 +27,7 @@ New teams get callsigns: Cipher leads, then Ghost, Vortex, Nyx and so on. Rename
 
 ## Workspaces and sessions
 
-- **Its own copy of the repo.** Each agent gets a full clone at `~/.arima/<project>/<agent>/`. Your own working folder is never touched.
+- **Its own checkout of a shared repository.** A project has one repository at `workspaces/<project>/_code/repo`, cloned from the project's GitHub repo setting when its first agent starts. The lead works there on `main`; every other agent gets a git worktree in `_code/trees/<agent>` on branch `agents/<agent>`, so commits are visible to the whole team at once. Sign-ins and HQ's tokens stay in each agent's private folder, outside the repository. Agents can write the repository's git hooks and config, so treat a project's agents as trusting one another.
 - **Its instructions.** HQ writes `.arima-role.md` into that folder: the agent's role (the ROLE.md text from Settings → Team), the team, the rules and its tools. HQ also adds its hooks and MCP config there, and keeps all of these out of git. If the folder has its own `ROLE.md`, HQ includes it and never overwrites it.
 - **Its session.** On macOS and Linux each agent runs in a tmux session called `hq-<project>-<agent>`, so agents keep working if you close HQ or the browser. You can watch one from any terminal with `tmux attach -t hq-<project>-<agent>`, or open its drawer in HQ.
 

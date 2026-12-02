@@ -10,7 +10,7 @@
 
 **Real runs:** [RoleFit case study](https://arimaops.tech/case-studies.html#rolefit) (6-agent Antigravity Dev team: 6 merged PRs, 202 Vitest tests, 30 Verifier screenshots, [live app](https://sachinselvaraju.tech/rolefit/)).
 
-ArimaOps (அரிமா, "lion") runs a team of AI agents on your own machine. A **lead** plans the work and hands out tasks. Each **worker** builds in its own copy of the repo, in its own folder, container or Docker Sandbox, then opens a pull request or delivers a file. A **reviewer** and a **second model** from another maker check each other, and **gates** decide when a task is really done. You watch, steer and approve from your desk or your phone. HQ never merges or sends for you.
+ArimaOps (அரிமா, "lion") runs a team of AI agents on your own machine. A **lead** plans the work and hands out tasks. Each **worker** builds on its own checkout of the project's shared repository, in its own container, then opens a pull request or delivers a file. A **reviewer** and a **second model** from another maker check each other, and **gates** decide when a task is really done. You watch, steer and approve from your desk or your phone. HQ never merges or sends for you.
 
 ## Fast and light
 
@@ -110,7 +110,7 @@ Paid models go to the lead and the builders, free ones to review, QA and docs, a
 | What | Why |
 | --- | --- |
 | Docker + Compose v2 | Runs HQ and isolated agent containers |
-| git | Each agent works on its own copy of the repo |
+| git | A project's agents share one repository, each with its own checkout |
 | GitHub CLI (`gh`), optional | Pull requests and reviews |
 | A Claude, ChatGPT or Gemini account, or an API key | For the agents themselves |
 
