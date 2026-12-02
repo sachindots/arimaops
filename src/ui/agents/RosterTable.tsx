@@ -45,17 +45,19 @@ export function RosterTable({
   keys?: boolean;
 }) {
   const cols = narrow
-    ? "minmax(170px,1.2fr) 110px minmax(0,1.6fr) 96px"
-    : "minmax(150px,1.1fr) minmax(135px,1fr) 96px minmax(140px,1.8fr) 120px auto";
+    ? "grid-cols-[minmax(170px,1.2fr)_110px_minmax(0,1.6fr)_96px]"
+    : "grid-cols-[minmax(0,1fr)_auto] min-[560px]:grid-cols-[minmax(130px,1fr)_80px_72px_auto] min-[1000px]:grid-cols-[minmax(150px,1.1fr)_minmax(135px,1fr)_96px_minmax(140px,1.8fr)_120px_auto]";
+  const wide = narrow ? "" : "max-[999px]:hidden";
+  const today = narrow ? "" : "max-[559px]:hidden";
   const groups = grouped ? [...new Set(rows.map((r) => r.project))].map((p) => rows.filter((r) => r.project === p)) : [rows];
   return (
-    <div role="table" aria-label="Agents" className={`text-[13px] ${narrow ? "min-w-[520px]" : "min-w-[820px]"}`}>
-      <div role="row" className="grid items-center gap-3 border-b border-[var(--border-hairline)] px-3 pb-2 text-[12px] font-medium text-muted" style={{ gridTemplateColumns: cols }}>
+    <div role="table" aria-label="Agents" className={`text-[13px] ${narrow ? "min-w-[520px]" : "min-[560px]:min-w-[440px] min-[1000px]:min-w-[820px]"}`}>
+      <div role="row" className={`grid items-center gap-3 border-b border-[var(--border-hairline)] px-3 pb-2 text-[12px] font-medium text-muted ${cols}`}>
         <span role="columnheader">Agent</span>
-        {!narrow && <span role="columnheader">Runs on</span>}
-        <span role="columnheader">Status</span>
-        <span role="columnheader">Working on</span>
-        <span role="columnheader" className="text-right">
+        {!narrow && <span role="columnheader" className={wide}>Runs on</span>}
+        <span role="columnheader" className={today}>Status</span>
+        <span role="columnheader" className={wide}>Working on</span>
+        <span role="columnheader" className={`text-right ${today}`}>
           Today
         </span>
         {!narrow && <span role="columnheader" aria-label="Actions" />}
@@ -82,8 +84,8 @@ export function RosterTable({
                 aria-selected={on || undefined}
                 onClick={() => onPick(r)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(r))}
-                className={`rise-in grid cursor-pointer items-center gap-3 border-b border-[var(--border-hairline)] px-3 py-2.5 outline-none transition-colors focus-visible:bg-cream-2 ${on ? "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : urgent ? "bg-amber/[0.06] hover:bg-amber/[0.1]" : "hover:bg-cream-2/70"}`}
-                style={{ gridTemplateColumns: cols, ['--i' as string]: ri }}
+                className={`rise-in grid ${cols} cursor-pointer items-center gap-3 border-b border-[var(--border-hairline)] px-3 py-2.5 outline-none transition-colors focus-visible:bg-cream-2 ${on ? "bg-[color-mix(in_srgb,var(--accent)_10%,transparent)]" : urgent ? "bg-amber/[0.06] hover:bg-amber/[0.1]" : "hover:bg-cream-2/70"}`}
+                style={{ ['--i' as string]: ri }}
               >
                 <span role="cell" className="flex min-w-0 items-center gap-2.5">
                   <span className="relative shrink-0">
@@ -98,11 +100,13 @@ export function RosterTable({
                     <span className="block truncate text-[12px] text-muted">
                       {r.agent.role}
                       {narrow && ` · ${CLI_LABEL[r.agent.cli]}`}
+                      {/* Phones drop the status column, so it reads here. */}
+                      {!narrow && <span className="min-[560px]:hidden"> · {MODE_LABEL[r.mode]}</span>}
                     </span>
                   </span>
                 </span>
                 {!narrow && (
-                  <span role="cell" className="min-w-0">
+                  <span role="cell" className={`min-w-0 ${wide}`}>
                     <span className="block truncate text-ink">{CLI_LABEL[r.agent.cli]}</span>
                     <span className="flex items-center gap-1.5 text-[12px] text-muted">
                       <span className="truncate">{r.agent.model || "default model"}</span>
@@ -110,11 +114,11 @@ export function RosterTable({
                     </span>
                   </span>
                 )}
-                <span role="cell" className="flex items-center gap-1.5 text-[12px] font-medium" style={{ color }}>
+                <span role="cell" className={`flex items-center gap-1.5 text-[12px] font-medium ${today}`} style={{ color }}>
                   <span className={`h-2 w-2 shrink-0 rounded-full ${r.mode === "working" || urgent ? "animate-pulse" : ""}`} style={{ background: color }} aria-hidden="true" />
                   {MODE_LABEL[r.mode]}
                 </span>
-                <span role="cell" className="min-w-0 truncate" title={r.task ? `${r.task.id} ${r.task.title}` : (r.status?.note ?? undefined)}>
+                <span role="cell" className={`min-w-0 truncate ${wide}`} title={r.task ? `${r.task.id} ${r.task.title}` : (r.status?.note ?? undefined)}>
                   {r.task ? (
                     <>
                       <span className="mr-1.5 text-[12px] font-medium text-accent">{r.task.id}</span>
@@ -124,7 +128,7 @@ export function RosterTable({
                     <span className="text-muted">{r.status?.note ?? "No task"}</span>
                   )}
                 </span>
-                <span role="cell" className="flex items-center justify-end gap-2">
+                <span role="cell" className={`flex items-center justify-end gap-2 ${today}`}>
                   {u && !narrow && <Sparkline data={u.series} color={color} width={44} height={16} label={`${r.agent.name} today`} />}
                   <span className="text-right">
                     <span className="block font-medium text-ink">{fmtTokens(tokensOf(r))}</span>

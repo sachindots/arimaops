@@ -1,14 +1,15 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 
 /**
  * Safe React-element Markdown renderer for specs, plans, rationales, and summaries.
- * Supports headings (#, ##, ###), bullet lists (- / *), fenced code blocks (```),
+ * Supports headings (#, ##, ###), bullet and numbered lists, fenced code blocks (```),
  * inline `code`, and **bold** spans without interpreting raw HTML.
+ * `text` renders the plain runs between those spans (task links, for one).
  */
-export function SafeMarkdown({ markdown }: { markdown: string }) {
+export function SafeMarkdown({ markdown, text }: { markdown: string; text?: (plain: string) => ReactNode }) {
   const chunks = markdown.split(/(```[\s\S]*?```)/g);
   return (
-    <div className="flex flex-col gap-1.5 text-[13px] leading-6 text-ink">
+    <div className="flex min-w-0 flex-col gap-2 text-[13px] leading-6 text-ink [overflow-wrap:anywhere]">
       {chunks.map((chunk, ci) => {
         if (chunk.startsWith("```") && chunk.endsWith("```")) {
           const inner = chunk.replace(/^```[\w-]*\n?/, "").replace(/\n?```$/, "");
@@ -30,37 +31,38 @@ export function SafeMarkdown({ markdown }: { markdown: string }) {
               if (trimmed.startsWith("### ")) {
                 return (
                   <h4 key={li} className="m-0 mt-1 text-[13px] font-semibold text-ink">
-                    <InlineMarkdown text={trimmed.slice(4)} />
+                    <InlineMarkdown text={trimmed.slice(4)} render={text} />
                   </h4>
                 );
               }
               if (trimmed.startsWith("## ")) {
                 return (
                   <h3 key={li} className="m-0 mt-1.5 text-[15px] font-semibold text-ink">
-                    <InlineMarkdown text={trimmed.slice(3)} />
+                    <InlineMarkdown text={trimmed.slice(3)} render={text} />
                   </h3>
                 );
               }
               if (trimmed.startsWith("# ")) {
                 return (
                   <h2 key={li} className="m-0 mt-1.5 text-[15px] font-semibold text-ink">
-                    <InlineMarkdown text={trimmed.slice(2)} />
+                    <InlineMarkdown text={trimmed.slice(2)} render={text} />
                   </h2>
                 );
               }
-              if (trimmed.startsWith("- ") || trimmed.startsWith("* ")) {
+              const item = /^([-*•]|\d{1,2}[.)]|\([a-z0-9]\))\s+(.*)$/.exec(trimmed);
+              if (item) {
                 return (
-                  <div key={li} className="flex items-baseline gap-2 pl-2">
-                    <span className="text-muted">•</span>
+                  <div key={li} className="flex items-baseline gap-2 pl-1">
+                    <span className="min-w-4 shrink-0 text-right font-medium text-accent">{/^[-*•]$/.test(item[1]) ? "•" : item[1]}</span>
                     <span className="min-w-0 flex-1">
-                      <InlineMarkdown text={trimmed.slice(2)} />
+                      <InlineMarkdown text={item[2]} render={text} />
                     </span>
                   </div>
                 );
               }
               return (
                 <p key={li} className="m-0">
-                  <InlineMarkdown text={line} />
+                  <InlineMarkdown text={line} render={text} />
                 </p>
               );
             })}
@@ -71,7 +73,7 @@ export function SafeMarkdown({ markdown }: { markdown: string }) {
   );
 }
 
-function InlineMarkdown({ text }: { text: string }) {
+function InlineMarkdown({ text, render }: { text: string; render?: (plain: string) => ReactNode }) {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return (
     <>
@@ -80,7 +82,7 @@ function InlineMarkdown({ text }: { text: string }) {
           return (
             <code
               key={i}
-              className="rounded-lg border border-[var(--border-hairline)] bg-cream-2 px-1 py-0.5 text-[12px] text-ink"
+              className="rounded-md bg-cream-2 box-decoration-clone px-1 py-px font-term text-[12px] text-ink"
             >
               {part.slice(1, -1)}
             </code>
@@ -93,7 +95,7 @@ function InlineMarkdown({ text }: { text: string }) {
             </strong>
           );
         }
-        return <Fragment key={i}>{part}</Fragment>;
+        return <Fragment key={i}>{render ? render(part) : part}</Fragment>;
       })}
     </>
   );

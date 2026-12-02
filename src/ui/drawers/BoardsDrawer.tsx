@@ -6,6 +6,7 @@ import { readPref, writePref } from "../../lib/prefs";
 import { ago, Dot, Meter, Portrait, TokensChip, useNow } from "../kit";
 import { Icon } from "../deck/Icon";
 import { SafeMarkdown } from "../decisions/SafeMarkdown";
+import { splitTitle } from "../../data/messageTags";
 import { Select } from "../primitives/Select";
 import { DrawerHeader, PageTitle } from "./Drawer";
 import { TaskSheet } from "./TaskSheet";
@@ -108,17 +109,18 @@ export function BoardsDrawer({ initialBoardId, initialStageId, initialTaskId }: 
         )}
       </DrawerHeader>
 
-      <nav className="scroll-thin flex shrink-0 gap-1 overflow-x-auto border-b border-[var(--border-hairline)] px-4" aria-label="Boards">
+      <nav className="scroll-thin flex shrink-0 gap-1 overflow-x-auto overflow-y-hidden border-b border-[var(--border-hairline)] px-4" aria-label="Boards">
         {boards.map((b) => (
           <button
             key={b.id}
+            title={b.title}
             type="button"
             aria-current={b.id === boardId ? "page" : undefined}
             onClick={() => setBoardId(b.id)}
             className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-[13px] transition-colors ${b.id === boardId ? "border-[var(--accent)] font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}
           >
             {b.status === "active" && <span className="h-1.5 w-1.5 rounded-full bg-accent" title="Active" />}
-            {b.title}
+            <span className="max-w-[320px] truncate">{b.title}</span>
           </button>
         ))}
       </nav>
@@ -278,7 +280,7 @@ function TaskCard({ task, now, onOpen }: { task: Task; now: number; onOpen: () =
           </span>
         )}
       </div>
-      <div className={`mt-1 text-[13px] font-medium leading-snug ${done ? "text-muted line-through decoration-muted/40" : "text-ink"}`}>{task.title}</div>
+      <div className={`mt-1 line-clamp-3 text-[13px] font-medium leading-snug [overflow-wrap:anywhere] ${done ? "text-muted" : "text-ink"}`}>{splitTitle(task.title).head}</div>
       {task.status === "blocked" && task.note && <div className="mt-1 line-clamp-2 text-[12px] text-red">{task.note}</div>}
       {blockedBy.length > 0 && task.status === "todo" && <div className="mt-1 text-[12px] text-amber">Waits on {blockedBy.join(", ")}</div>}
       <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted">

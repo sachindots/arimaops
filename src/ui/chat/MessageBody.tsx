@@ -5,6 +5,7 @@ import { isLong, SHORT_LINES, splitTag, TAG_LABEL, type MessageTag } from "../..
 import type { AgentMessage } from "../../data/types";
 import { useOffice } from "../../store/office";
 import { ui } from "../../store/ui";
+import { SafeMarkdown } from "../decisions/SafeMarkdown";
 
 const TAG_COLOR: Record<MessageTag, string> = {
   done: "var(--color-ok, #10b981)",
@@ -44,54 +45,15 @@ function TaskLinks({ text }: { text: string }) {
   );
 }
 
-/** `inline code` and task links inside a line. */
-function Inline({ text }: { text: string }) {
-  const parts = text.split(/(`[^`\n]+`)/g);
-  return (
-    <>
-      {parts.map((p, i) =>
-        p.startsWith("`") && p.endsWith("`") && p.length > 2 ? (
-          <code key={i} className="rounded-lg bg-[var(--color-cream-2,rgba(127,127,127,0.12))] px-1 font-term text-[13px]">
-            {p.slice(1, -1)}
-          </code>
-        ) : (
-          <TaskLinks key={i} text={p} />
-        ),
-      )}
-    </>
-  );
-}
-
-/** Text with ``` fenced blocks shown as code blocks. */
-function Rich({ text }: { text: string }) {
-  const chunks = text.split(/```[\w-]*\n?/);
-  return (
-    <>
-      {chunks.map((c, i) =>
-        i % 2 === 1 ? (
-          <pre key={i} className="my-1.5 overflow-x-auto rounded-lg border border-[var(--border-hairline)] bg-[var(--color-cream-2,rgba(127,127,127,0.08))] px-2.5 py-2 font-term text-[12px] leading-5">
-            {c.replace(/\n$/, "")}
-          </pre>
-        ) : (
-          c.trim() && (
-            <p key={i} className="m-0 whitespace-pre-wrap">
-              <Inline text={c.replace(/^\n+|\n+$/g, "")} />
-            </p>
-          )
-        ),
-      )}
-    </>
-  );
-}
-
 export function MessageText({ body, className = "text-[13px] leading-5" }: { body: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const long = isLong(body);
   const lines = body.split("\n");
-  const short = lines.slice(0, SHORT_LINES).join("\n").slice(0, 320);
+  // The fold stops before a code block, so it never shows an opened and empty one.
+  const short = lines.slice(0, SHORT_LINES).join("\n").slice(0, 320).split("```")[0].trimEnd();
   return (
     <div className={className}>
-      <Rich text={long && !open ? `${short}${short.length < body.length ? "…" : ""}` : body} />
+      <SafeMarkdown markdown={long && !open ? `${short}${short.length < body.length ? "…" : ""}` : body} text={(plain) => <TaskLinks text={plain} />} />
       {long && (
         <button type="button" className="mt-0.5 text-[12px] font-medium text-accent hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? "less" : "more"}

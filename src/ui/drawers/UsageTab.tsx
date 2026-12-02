@@ -56,7 +56,7 @@ export function UsageTab({ snap, agent }: { snap: OfficeSnapshot; agent: AgentCo
             <div className="font-display text-[20px] font-semibold leading-none text-accent">{team ? Math.round((tokens / team) * 100) : 0}%</div>
           </div>
         </div>
-        <div className="mt-4">
+        <div className="mt-4 [&>svg]:w-full">
           <Sparkline data={mine?.series ?? []} width={560} height={64} label={`${agent.name}'s tokens over ${range.label.toLowerCase()}`} />
           <div className="mt-1 flex justify-between text-[12px] text-muted">
             <span>{days === 1 ? "24 h ago" : `${days} days ago`}</span>
