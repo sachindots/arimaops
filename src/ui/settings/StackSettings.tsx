@@ -163,7 +163,7 @@ function ToolRow({ category, label, hint, stack, save }: { category: StackCatego
     save({ ...stack, tools });
   };
   return (
-    <div className="grid grid-cols-[150px_220px_1fr] items-center gap-3 panel px-3 py-2">
+    <div className="grid grid-cols-1 items-center gap-2 panel px-3 py-2 md:grid-cols-[150px_220px_minmax(0,1fr)] md:gap-3">
       <div>
         <b className="text-[15px]">{label}</b>
         <div className="text-[12px] text-muted">{hint}</div>

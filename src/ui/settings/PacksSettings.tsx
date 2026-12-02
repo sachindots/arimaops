@@ -175,7 +175,7 @@ export function PacksSettings() {
       {owner && (
         <section className="panel p-3">
           <SectionTitle>Add a pack</SectionTitle>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
             <Field label="Repo URL" hint="An https git URL. HQ reads its newest commit and pins it.">
               <input className="field w-full font-term text-[13px]" value={form.url} placeholder="https://host/owner/repo.git" onChange={(e) => setForm({ ...form, url: e.target.value })} />
             </Field>

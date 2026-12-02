@@ -3,6 +3,8 @@
 // verifier's evidence and its history. The board card stays small; this is where the detail lives.
 
 import { useEffect, useRef, useState } from "react";
+import { splitTitle } from "../../data/messageTags";
+import { SafeMarkdown } from "../decisions/SafeMarkdown";
 import { createPortal } from "react-dom";
 import type { Gate } from "../../data/model";
 import { SCORERS, type TaskScore } from "../../data/scorers";
@@ -101,7 +103,7 @@ function Stepper({ task }: { task: Task }) {
         {flow.stages.map((s, i) => {
           const state = i < at ? "done" : i === at ? "now" : "next";
           return (
-            <li key={s.id} className="flex min-w-0 flex-1 items-center" aria-current={state === "now" ? "step" : undefined}>
+            <li key={s.id} className="flex min-w-0 flex-1 items-center max-sm:flex-col max-sm:gap-1" aria-current={state === "now" ? "step" : undefined}>
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 text-[12px] font-semibold"
                 style={{
@@ -112,8 +114,8 @@ function Stepper({ task }: { task: Task }) {
               >
                 {state === "done" ? "✓" : i + 1}
               </span>
-              <span className={`ml-1.5 truncate text-[12px] ${state === "now" ? "font-semibold text-ink" : "text-muted"}`}>{s.name}</span>
-              {i < flow.stages.length - 1 && <span className="mx-1.5 h-[2px] min-w-[8px] flex-1" style={{ background: i < at ? "#10b981" : "var(--border-strong)" }} />}
+              <span className={`ml-1.5 max-w-full truncate text-[12px] max-sm:ml-0 ${state === "now" ? "font-semibold text-ink" : "text-muted"}`}>{s.name}</span>
+              {i < flow.stages.length - 1 && <span className="mx-1.5 h-[2px] min-w-[8px] flex-1 max-sm:hidden" style={{ background: i < at ? "#10b981" : "var(--border-strong)" }} />}
             </li>
           );
         })}
@@ -418,7 +420,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
               {task.prNumber && (pr?.url ? <a className="underline" href={pr.url} target="_blank" rel="noreferrer">PR #{task.prNumber}</a> : <span>PR #{task.prNumber}</span>)}
               {task.templateVersion && template && <span title="The template version it ran under">{template.id} v{task.templateVersion}</span>}
             </div>
-            <h2 className="m-0 mt-1 font-display text-[20px] font-semibold leading-snug">{task.title}</h2>
+            <h2 className="m-0 mt-1 line-clamp-3 font-display text-[20px] font-semibold leading-snug [overflow-wrap:anywhere]">{splitTitle(task.title).head}</h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <span className="chip text-[12px]" style={{ ["--c" as string]: st.color }}>{st.label}</span>
               {failed > 0 && <span className="chip text-[12px]" style={{ ["--c" as string]: "var(--color-amber)" }}>{failed} check{failed === 1 ? "" : "s"} failed</span>}
@@ -452,9 +454,9 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             <People task={task} />
           </Section>
 
-          {(task.description || task.doneWhen || task.files?.length || task.deliverablePath) && (
+          {(splitTitle(task.title).rest || task.description || task.doneWhen || task.files?.length || task.deliverablePath) && (
             <Section title="The brief">
-              {task.description && <p className="m-0 whitespace-pre-wrap text-[13px] leading-relaxed">{task.description}</p>}
+              {(splitTitle(task.title).rest || task.description) && <SafeMarkdown markdown={[splitTitle(task.title).rest, task.description].filter(Boolean).join("\n")} />}
               {task.doneWhen && (
                 <p className="m-0 mt-2 text-[13px]">
                   <span className="text-muted">Done when </span>
