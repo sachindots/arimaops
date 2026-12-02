@@ -1,4 +1,5 @@
 import { BRAND } from "../../data/brand";
+import { tooLong } from "../../data/messageTags";
 import { UsageTab } from "./UsageTab";
 import { clisFor, PROVIDER_SPECS } from "../../data/providers";
 import { useEffect, useState, type ReactNode } from "react";
@@ -375,10 +376,10 @@ function NotRunning({ agent, status }: { agent: AgentConfig; status: AgentStatus
             {s.detail && <pre className="mb-3 whitespace-pre-wrap rounded-lg border border-red/40 bg-red/10 px-2.5 py-2 text-left font-term text-[12px] text-red">{s.detail}</pre>}
             <p className="mb-4 text-[13px] text-muted">
               {agent.mode === "sandbox"
-                ? `Start runs ${CLI_LABEL[agent.cli]} in a Docker Sandbox on this agent's own copy of the repo.`
+                ? `Start runs ${CLI_LABEL[agent.cli]} in a Docker Sandbox on this agent's checkout of the project's repository.`
                 : agent.mode === "container"
-                  ? `Start runs ${CLI_LABEL[agent.cli]} in a Docker container on this agent's own copy of the repo. Websites go through HQ's allowlist.`
-                  : `Start runs ${CLI_LABEL[agent.cli]} locally in this agent's own copy of the repo. ${LOCAL_PERMISSIONS[agent.cli] ?? "It may ask you before running commands."}`}
+                  ? `Start runs ${CLI_LABEL[agent.cli]} in a Docker container on this agent's checkout of the project's shared repository. Network access follows the project's egress mode.`
+                  : `Start runs ${CLI_LABEL[agent.cli]} locally in this agent's checkout of the repo. ${LOCAL_PERMISSIONS[agent.cli] ?? "It may ask you before running commands."}`}
             </p>
             {agent.cli === "codex" && (
               <p className="mb-4 text-[12px] text-orange">
@@ -580,7 +581,7 @@ export function MessagesTab({ snap, agent }: { snap: OfficeSnapshot; agent: Agen
     id === HUMAN_ID ? { name: "You", color: "#10b981" } : id === "hq" ? { name: BRAND.name, color: "#3b82f6" } : snap.config.team.find((a) => a.id === id);
   const running = snap.agents.find((a) => a.agentId === agent.id)?.session.state === "running";
   const send = () => {
-    if (!draft.trim()) return;
+    if (!draft.trim() || tooLong(draft)) return;
     officeActions.sendMessage(agent.id, draft.trim());
     setDraft("");
   };
@@ -588,7 +589,7 @@ export function MessagesTab({ snap, agent }: { snap: OfficeSnapshot; agent: Agen
     <div className="flex h-full flex-col">
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
         <SectionTitle>Team MCP messages</SectionTitle>
-        <p className="mb-3 text-[13px] text-muted">Agents can't reach each other's sandboxes. Every message goes through HQ.</p>
+        <p className="mb-3 text-[13px] text-muted">Agents share the project's repository. Every message between them goes through HQ.</p>
         {list.length === 0 && <p className="text-[15px] text-muted">No messages yet.</p>}
         <ul className="flex flex-col gap-2">
           {list.map((m) => {
@@ -627,12 +628,12 @@ export function MessagesTab({ snap, agent }: { snap: OfficeSnapshot; agent: Agen
         }}
       >
         <input className="field" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Message ${agent.name}…`} aria-label={`Message ${agent.name}`} />
-        <button className="btn" type="submit" disabled={!draft.trim()}>
+        <button className="btn" type="submit" disabled={!draft.trim() || !!tooLong(draft)}>
           Send
         </button>
       </form>
-      <p className="bg-cream px-2 pb-1.5 text-[12px] text-muted">
-        {running ? "Delivered now if idle, otherwise when the current turn ends." : `${agent.name} isn't running; it's delivered after Start.`}
+      <p className={`bg-cream px-2 pb-1.5 text-[12px] ${tooLong(draft) ? "text-red" : "text-muted"}`}>
+        {tooLong(draft) ?? (running ? "Delivered now if idle, otherwise when the current turn ends." : `${agent.name} isn't running; it's delivered after Start.`)}
       </p>
     </div>
   );

@@ -214,7 +214,7 @@ export function Sparkline({ data, color = "var(--accent)", width = 96, height = 
   const pts = data.map((v, i) => [i * step, height - 2 - (v / max) * (height - 4)] as const);
   const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label ?? "Activity"} className="shrink-0 overflow-visible">
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label ?? "Activity"} preserveAspectRatio="none" className="max-w-full shrink-0 overflow-visible">
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" style={{ stopColor: color }} stopOpacity="0.35" />

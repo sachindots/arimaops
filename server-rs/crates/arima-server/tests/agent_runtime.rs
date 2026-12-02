@@ -87,7 +87,7 @@ async fn an_agent_runs_in_a_container_and_its_terminal_round_trips() {
     let cipher = snap["snapshot"]["agents"].as_array().unwrap().iter().find(|a| a["agentId"] == "cipher").unwrap();
     assert_eq!(cipher["session"]["state"], "running");
     let workspace = root.path().join("demo").join("cipher");
-    assert!(workspace.join("AGENTS.md").is_file(), "the agent's role file is written into its folder");
+    assert!(workspace.join(".agent-home/.config/opencode/AGENTS.md").is_file(), "the agent's role file is written into its private home");
     assert!(state.inner.runtime.send_input(&pid, "zero", "x").await.is_err(), "a stopped agent takes no input");
 
     state.inner.runtime.stop(&state, &pid, "cipher").await.unwrap();

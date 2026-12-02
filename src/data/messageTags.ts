@@ -67,3 +67,19 @@ export const isLong = (body: string) => body.split("\n").filter((l) => l.trim())
 
 /** What the receiving agent reads: the tag word first, so it knows at once what kind of note it is. */
 export const delivered = (tag: MessageTag | null, body: string) => (tag ? `${TAG_LABEL[tag]}: ${body}` : body);
+
+/** Agents often write a whole brief as a task's title: the first clause is the headline, the rest reads as the brief. */
+export function splitTitle(title: string): { head: string; rest: string } {
+  const t = title.trim();
+  if (t.length <= 90) return { head: t, rest: "" };
+  const cut = /(?::|\.)\s/.exec(t.slice(0, 91));
+  if (!cut || cut.index < 12) return { head: t, rest: "" };
+  // "Done when: a; b; c" reads as a checklist.
+  const rest = t.slice(cut.index + cut[0].length).replace(/\s*(Done when:)\s*([^]*)$/, (_, label: string, list: string) =>
+    list.includes("; ") ? `\n**${label}**\n- ${list.split("; ").join("\n- ")}` : `\n${label} ${list}`);
+  return { head: t.slice(0, cut.index), rest };
+}
+
+/** HQ refuses a longer message (`MAX_MESSAGE` in delivery.rs), so the composers keep the draft instead of sending it. */
+export const MESSAGE_LIMIT = 16_000;
+export const tooLong = (text: string) => (text.trim().length > MESSAGE_LIMIT ? `${text.trim().length} characters: the limit is ${MESSAGE_LIMIT}. Split it into shorter messages.` : null);

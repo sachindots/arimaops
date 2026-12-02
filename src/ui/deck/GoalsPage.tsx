@@ -26,17 +26,19 @@ export function GoalsPage() {
       </header>
 
       <section className="shrink-0 overflow-x-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-card)]" aria-label="Goals">
-        <div role="table" className="min-w-[860px] text-[13px]">
-          <div role="row" className="grid items-center gap-4 border-b border-[var(--border-hairline)] px-5 py-2.5 text-[12px] font-medium text-muted" style={{ gridTemplateColumns: cols }}>
-            <span role="columnheader">Goal</span>
-            <span role="columnheader">Number</span>
-            <span role="columnheader">Progress</span>
-            <span role="columnheader">Linked tasks</span>
-            <span role="columnheader" className="text-right">
-              Spend
-            </span>
-            <span role="columnheader">Status</span>
-          </div>
+        <div role="table" className={`text-[13px] ${order.length ? "min-w-[860px]" : ""}`}>
+          {order.length > 0 && (
+            <div role="row" className="grid items-center gap-4 border-b border-[var(--border-hairline)] px-5 py-2.5 text-[12px] font-medium text-muted" style={{ gridTemplateColumns: cols }}>
+              <span role="columnheader">Goal</span>
+              <span role="columnheader">Number</span>
+              <span role="columnheader">Progress</span>
+              <span role="columnheader">Linked tasks</span>
+              <span role="columnheader" className="text-right">
+                Spend
+              </span>
+              <span role="columnheader">Status</span>
+            </div>
+          )}
           {order.length === 0 && <p className="m-0 px-5 py-6 text-[13px] text-muted">No goals yet. Add the few outcomes this project works toward.</p>}
           {order.map((g) => (
             <GoalRow key={g.id} goal={g} cols={cols} />

@@ -198,6 +198,9 @@ pub struct AgentRuntime {
     status: Mutex<RuntimeStatus>,
 }
 
+/// Folder in a project's workspace holding the shared repository (`repo`) and each other agent's worktree (`trees`).
+const CODE_FOLDER: &str = "_code";
+
 /// Rewrites only HQ's marked section of the role file, so notes an agent or the owner adds outside it survive.
 /// A file without the markers is HQ's own output from before they existed and is replaced whole.
 #[must_use]
@@ -531,8 +534,20 @@ impl AgentRuntime {
         let name = agent["name"].as_str().unwrap_or(agent_id);
         let role_id = agent["roleId"].as_str().unwrap_or_default();
         let subagents = crate::subagents::approved_for_role(state, project_id, role_id);
-        let role_path = dir.join(adapter.role_file);
+        // The project's shared repository is mounted at the same path HQ sees, so git's worktree links hold everywhere.
+        let code = self.config.workspaces_root.join(&slug).join(CODE_FOLDER);
+        std::fs::create_dir_all(&code).map_err(|e| format!("couldn't create the project's code folder: {e}"))?;
+        let lead = crate::delivery::lead_id(state, project_id).as_deref() == Some(agent_id);
+        let (checkout, branch) = if lead { (code.join("repo"), "main".to_owned()) } else { (code.join("trees").join(agent_id), format!("agents/{agent_id}")) };
+        // HQ's own files stay in the agent's private home: nothing of HQ's is written into the repository.
+        let role_path = dir.join(".agent-home").join(adapter.role_file);
+        std::fs::create_dir_all(role_path.parent().unwrap_or(&dir)).map_err(|e| e.to_string())?;
         let mut role = format!("# {name}, {}\n\n{}", agent["role"].as_str().unwrap_or("agent"), agent["roleMd"].as_str().unwrap_or(""));
+        role.push_str(&format!(
+            "\n\n## Shared code\n\nThe team shares one git repository. Your checkout is `{}` (it starts on branch `{branch}`); work and commit there. Teammates' commits are visible to you at once: use `git log <branch>`, `git diff` and `git merge`, and never send patches in messages. The lead works in `{}` and holds `main`.",
+            checkout.display(),
+            code.join("repo").display()
+        ));
         role.push_str(&crate::subagents::role_note(adapter, &subagents));
         let body = refresh_role(std::fs::read_to_string(&role_path).ok().as_deref(), &role);
         std::fs::write(&role_path, body).map_err(|e| e.to_string())?;
@@ -590,6 +605,18 @@ impl AgentRuntime {
         let memory_mb = res["memoryGb"].as_f64().filter(|m| *m >= 0.5).map_or(u64::from(DEFAULT_CONTAINER_MEMORY_MB), |g| (g * 1024.0).round() as u64);
         let workspace_host = self.config.workspaces_host_root.join(&slug).join(agent_id).display().to_string();
         let mut binds = vec![format!("{workspace_host}:/workspace:rw")];
+        let code_host = self.config.workspaces_host_root.join(&slug).join(CODE_FOLDER);
+        let checkout_host = code_host.join(checkout.strip_prefix(&code).map_err(|e| e.to_string())?).display().to_string();
+        let start = dir.join(".agent-home/.arima/start.sh");
+        write_private(&start, include_str!("agent-start.sh"))?;
+        env.extend([
+            ("ARIMA_CODE".to_owned(), code.display().to_string()),
+            ("ARIMA_CHECKOUT".to_owned(), checkout.display().to_string()),
+            ("ARIMA_BRANCH".to_owned(), branch),
+        ]);
+        if let Some(url) = model.project["repo"].as_str().and_then(crate::team_edit::clone_url) {
+            env.insert("ARIMA_REPO_URL".to_owned(), url);
+        }
         let mut mounted_trees = BTreeSet::new();
         let mut link_view = None;
         let mut agent_view = None;
@@ -643,11 +670,13 @@ impl AgentRuntime {
             binds.push(view.bind);
             agent_view = Some(view.hash);
         }
+        // Last, so the mounts under /workspace keep their order.
+        binds.push(format!("{}:{}:rw", code_host.display(), code.display()));
         let mut env_list: Vec<String> = env.into_iter().map(|(k, v)| format!("{k}={v}")).collect();
         env_list.sort();
         let body = json!({
             "Image": self.config.image,
-            "Entrypoint": [program],
+            "Entrypoint": ["sh", "/workspace/.agent-home/.arima/start.sh", program],
             "Cmd": args,
             "Env": env_list,
             "Tty": true, "OpenStdin": true, "StdinOnce": false,
@@ -670,7 +699,7 @@ impl AgentRuntime {
         Ok(Plan {
             container,
             body,
-            workspace_host,
+            workspace_host: checkout_host,
             enforce,
             mounted_trees: mounted_trees.into_iter().collect(),
             link_view,
@@ -760,7 +789,7 @@ mod tests {
         });
         let plan = rt.plan(&state, &pid, &id).unwrap();
         let dir = root.path().join("demo").join(&id);
-        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".mcp.json")).unwrap()).unwrap();
+        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".agent-home/.arima/claude-mcp.json")).unwrap()).unwrap();
         let names: Vec<&String> = cfg["mcpServers"].as_object().unwrap().keys().collect();
         assert_eq!(names, ["arima", "docs", "open-web"], "HQ's server plus the selected ones; the unknown id is skipped");
         assert_eq!(cfg["mcpServers"]["docs"], json!({ "type": "http", "url": format!("http://hq:7420/api/projects/{pid}/mcp/docs"), "headers": { "Authorization": "Bearer ${ARIMA_MCP_TOKEN}" } }));
@@ -810,12 +839,12 @@ mod tests {
             }
         }
         edit::update_role(&state, &pid, &[json!(role_id), json!({ "cli": "claude" })]).unwrap();
-        assert!(std::fs::read_to_string(dir.join("CLAUDE.md")).unwrap().contains("First role text"));
+        assert!(std::fs::read_to_string(dir.join(".agent-home/.claude/CLAUDE.md")).unwrap().contains("First role text"));
 
-        std::fs::write(dir.join("CLAUDE.md"), format!("{}\nNotes the agent kept\n", std::fs::read_to_string(dir.join("CLAUDE.md")).unwrap())).unwrap();
+        std::fs::write(dir.join(".agent-home/.claude/CLAUDE.md"), format!("{}\nNotes the agent kept\n", std::fs::read_to_string(dir.join(".agent-home/.claude/CLAUDE.md")).unwrap())).unwrap();
         edit::update_role(&state, &pid, &[json!(role_id), json!({ "roleMd": "Second role text" })]).unwrap();
         rt.plan(&state, &pid, &id).unwrap();
-        let role = std::fs::read_to_string(dir.join("CLAUDE.md")).unwrap();
+        let role = std::fs::read_to_string(dir.join(".agent-home/.claude/CLAUDE.md")).unwrap();
         assert!(role.contains("Second role text") && !role.contains("First role text") && role.contains("Notes the agent kept"), "{role}");
 
         // A blocked server (a pack server whose tools changed) isn't given to the agent.
@@ -825,12 +854,12 @@ mod tests {
         })
         .unwrap();
         rt.plan(&state, &pid, &id).unwrap();
-        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".mcp.json")).unwrap()).unwrap();
+        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".agent-home/.arima/claude-mcp.json")).unwrap()).unwrap();
         assert_eq!(cfg["mcpServers"].as_object().unwrap().keys().collect::<Vec<_>>(), ["arima", "open-web"]);
 
         crate::codemode::set_switch(&state, &pid, &[json!(true)]).unwrap();
         rt.plan(&state, &pid, &id).unwrap();
-        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".mcp.json")).unwrap()).unwrap();
+        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".agent-home/.arima/claude-mcp.json")).unwrap()).unwrap();
         assert_eq!(
             cfg["mcpServers"],
             json!({ "codemode": { "type": "stdio", "command": "node", "args": ["/opt/arima-codemode/server.mjs", format!("http://hq:7420/api/projects/{pid}")], "env": { "ARIMA_MCP_TOKEN": "${ARIMA_MCP_TOKEN}" } } }),
@@ -838,8 +867,103 @@ mod tests {
         );
         crate::codemode::set_switch(&state, &pid, &[json!(false)]).unwrap();
         rt.plan(&state, &pid, &id).unwrap();
-        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".mcp.json")).unwrap()).unwrap();
+        let cfg: Value = serde_json::from_str(&std::fs::read_to_string(dir.join(".agent-home/.arima/claude-mcp.json")).unwrap()).unwrap();
         assert_eq!(cfg["mcpServers"].as_object().unwrap().keys().collect::<Vec<_>>(), ["arima", "open-web"], "off again, today's config");
+    }
+
+    /// Runs the planned container's start script on this machine, with `cmd` in place of the agent CLI.
+    fn run_start(root: &std::path::Path, plan: &Plan, extra: &[(&str, &str)], cmd: &str) -> String {
+        let entry: Vec<&str> = plan.body["Entrypoint"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        assert_eq!(entry[0], "sh", "{entry:?}");
+        let script = entry[1].replacen("/workspace/", &format!("{}/", root.display()), 1);
+        let env = plan.body["Env"].as_array().unwrap().iter().filter_map(Value::as_str).filter_map(|e| e.split_once('=')).filter(|(k, _)| k.starts_with("ARIMA_"));
+        let out = std::process::Command::new("sh")
+            .arg(script)
+            .args(["sh", "-c", cmd])
+            .env_clear()
+            .env("PATH", std::env::var("PATH").unwrap())
+            .env("HOME", root)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .envs(env)
+            .envs(extra.iter().copied())
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).trim().to_owned()
+    }
+
+    #[test]
+    fn agents_share_one_repository_and_hq_keeps_its_files_out_of_it() {
+        use crate::{team, team_edit as edit};
+        let root = tempfile::TempDir::new().unwrap();
+        let state = AppState::new(arima_db::Db::open_in_memory().unwrap(), arima_auth::VaultKey::from_bytes([7u8; 32]), crate::ServerConfig::default());
+        state.ensure_default_project("Demo", "demo", "/w/demo").unwrap();
+        let pid = state.default_project().unwrap().0;
+        team::complete_welcome(&state, &pid, &[json!({ "templateId": "dev" })]).unwrap();
+        edit::set_team_mode(&state, &pid, &[json!("container")]).unwrap();
+        let rt = AgentRuntime::new(RuntimeConfig {
+            enabled: true,
+            image: "img".into(),
+            network: "net".into(),
+            workspaces_root: root.path().into(),
+            workspaces_host_root: "/host/ws".into(),
+            hq_url: Some("http://hq:7420".into()),
+            egress_port: 8420,
+            hq_container: None,
+        });
+        let code = root.path().join("demo/_code");
+        // The lead is on Claude, the developer on another CLI.
+        let lead = rt.plan(&state, &pid, "cipher").unwrap();
+        edit::update_role(&state, &pid, &[json!("developer"), json!({ "cli": "agy" })]).unwrap();
+        let dev = rt.plan(&state, &pid, "ghost").unwrap();
+        for plan in [&lead, &dev] {
+            let binds = plan.body["HostConfig"]["Binds"].to_string();
+            assert!(binds.contains(&format!("/host/ws/demo/_code:{}:rw", code.display())), "{binds}");
+        }
+        // Each plan's script lives in that agent's own folder.
+        let (lead_root, dev_root) = (root.path().join("demo/cipher"), root.path().join("demo/ghost"));
+
+        let who = "pwd; git rev-parse --abbrev-ref HEAD";
+        assert_eq!(run_start(&lead_root, &lead, &[], who), format!("{}\nmain", code.join("repo").display()));
+        assert_eq!(run_start(&dev_root, &dev, &[], who), format!("{}\nagents/ghost", code.join("trees/ghost").display()));
+        run_start(&dev_root, &dev, &[], "echo hi > made-by-ghost && git add -A && git -c user.name=g -c user.email=g@x.invalid commit -qm ghost-work");
+        let seen = run_start(&lead_root, &lead, &[], "git log -1 --format=%s agents/ghost; git merge -q agents/ghost && cat made-by-ghost");
+        assert_eq!(seen, "ghost-work\nhi", "the lead sees and merges a developer's commit without any patch passing between them");
+        assert_eq!(run_start(&dev_root, &dev, &[], "git log -1 --format=%s"), "ghost-work", "a restart keeps the checkout");
+
+        for (cli_file, dir) in [("cipher/.agent-home/.claude/CLAUDE.md", "repo"), ("ghost/.agent-home/.gemini/GEMINI.md", "trees/ghost")] {
+            let role = std::fs::read_to_string(root.path().join("demo").join(cli_file)).unwrap();
+            assert!(role.contains(&code.join(dir).display().to_string()), "the role file says where the agent's checkout is: {role}");
+            let files: Vec<String> = std::fs::read_dir(code.join(dir)).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+            for secret in [".mcp.json", ".agent-home", "CLAUDE.md", "AGENTS.md", "GEMINI.md"] {
+                assert!(!files.iter().any(|f| f == secret), "{secret} is in {dir}: {files:?}");
+            }
+        }
+        assert!(root.path().join("demo/cipher/.agent-home/.arima/claude-mcp.json").is_file());
+    }
+
+    #[test]
+    fn the_first_start_clones_the_projects_repository() {
+        use crate::{team, team_edit as edit};
+        let root = tempfile::TempDir::new().unwrap();
+        let state = AppState::new(arima_db::Db::open_in_memory().unwrap(), arima_auth::VaultKey::from_bytes([7u8; 32]), crate::ServerConfig::default());
+        state.ensure_default_project("Demo", "demo", "/w/demo").unwrap();
+        let pid = state.default_project().unwrap().0;
+        team::complete_welcome(&state, &pid, &[json!({ "templateId": "dev" })]).unwrap();
+        edit::set_team_mode(&state, &pid, &[json!("container")]).unwrap();
+        assert!(edit::update_project(&state, &pid, &[json!({ "repo": "--upload-pack=evil" })]).is_err());
+        assert!(edit::update_project(&state, &pid, &[json!({ "repo": "https://user:pw@example.com/x.git" })]).is_err());
+        edit::update_project(&state, &pid, &[json!({ "repo": "acme/widgets" })]).unwrap();
+        let rt = AgentRuntime::new(RuntimeConfig { enabled: true, image: "img".into(), network: "net".into(), workspaces_root: root.path().into(), workspaces_host_root: root.path().into(), hq_url: None, egress_port: 0, hq_container: None });
+        let plan = rt.plan(&state, &pid, "ghost").unwrap();
+        assert!(plan.body["Env"].to_string().contains("ARIMA_REPO_URL=https://github.com/acme/widgets.git"));
+
+        let source = root.path().join("source");
+        let ok = std::process::Command::new("sh").arg("-c").arg(format!("git init -qb main {0} && cd {0} && echo x > from-origin && git add -A && git -c user.name=t -c user.email=t@x.invalid commit -qm origin", source.display())).status().unwrap();
+        assert!(ok.success());
+        let url = source.display().to_string();
+        let agent_root = root.path().join("demo/ghost");
+        assert_eq!(run_start(&agent_root, &plan, &[("ARIMA_REPO_URL", &url)], "cat from-origin"), "x");
     }
 
     /// A Docker stand-in that knows only the networks created through it, and logs each request as "METHOD path body".

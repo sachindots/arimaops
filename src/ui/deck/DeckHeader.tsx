@@ -158,7 +158,7 @@ export function DeckHeader({
             title="Sign in, check this machine and start your first agent"
           >
             <Icon name="rocket_launch" size={16} />
-            <span className="hidden sm:inline">Guided setup</span>
+            <span className="hidden lg:inline">Guided setup</span>
           </button>
         )}
 
@@ -170,7 +170,7 @@ export function DeckHeader({
             title="Open the setup checklist"
           >
             <Icon name="checklist" size={16} />
-            <span>Setup · {setup}</span>
+            <span><span className="hidden lg:inline">Setup · </span>{setup}</span>
           </button>
         )}
 
