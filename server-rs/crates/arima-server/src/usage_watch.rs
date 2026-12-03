@@ -18,9 +18,13 @@ const POLL: Duration = Duration::from_secs(5);
 fn transcripts(workspace: &Path) -> Vec<PathBuf> {
     let root = workspace.join(".agent-home/.claude/projects");
     let mut out = Vec::new();
-    for dir in std::fs::read_dir(root).into_iter().flatten().flatten() {
+    // The agent writes here: a planted link must not make HQ read another folder's transcripts as this agent's.
+    if crate::runtime::no_links(workspace, &root).is_err() {
+        return out;
+    }
+    for dir in std::fs::read_dir(root).into_iter().flatten().flatten().filter(|d| d.file_type().is_ok_and(|t| t.is_dir())) {
         for file in std::fs::read_dir(dir.path()).into_iter().flatten().flatten() {
-            if file.path().extension().is_some_and(|e| e == "jsonl") {
+            if file.path().extension().is_some_and(|e| e == "jsonl") && file.file_type().is_ok_and(|t| t.is_file()) {
                 out.push(file.path());
             }
         }
