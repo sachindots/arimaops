@@ -1,26 +1,6 @@
-// Product site behaviour: theme toggle (follows the system until you pick), copy buttons, demo video tabs,
+// Product site behaviour: copy buttons, demo video tabs,
 // accessible stage/gallery tab groups, and a captioned lightbox for screenshots. Works cleanly without JS too.
 (function () {
-  var root = document.documentElement;
-  var store = {
-    get: function () { try { return localStorage.getItem("arimaops-theme"); } catch (e) { return null; } },
-    set: function (v) { try { localStorage.setItem("arimaops-theme", v); } catch (e) { /* private window */ } },
-  };
-  var saved = store.get();
-  if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
-  var dark = function () { return root.getAttribute("data-theme") ? root.getAttribute("data-theme") === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
-
-  document.querySelectorAll(".theme-toggle").forEach(function (b) {
-    var label = function () { b.setAttribute("aria-label", dark() ? "Switch to light theme" : "Switch to dark theme"); };
-    label();
-    b.addEventListener("click", function () {
-      var next = dark() ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      store.set(next);
-      label();
-    });
-  });
-
   document.querySelectorAll("[data-copy]").forEach(function (b) {
     b.addEventListener("click", function () {
       var el = document.getElementById(b.getAttribute("data-copy"));

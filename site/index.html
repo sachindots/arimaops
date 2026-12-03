@@ -8,17 +8,17 @@
 <meta property="og:title" content="ArimaOps · an AI team for every project, with you in charge">
 <meta property="og:description" content="ArimaOps runs a team of AI agents on your machine: a lead that plans, workers in their own sandboxes, reviewers that check each other and gates that decide when work is done. Free and open source.">
 <meta property="og:image" content="https://arimaops.tech/assets/video/tour-poster.jpg">
-<meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#04070f">
 <link rel="icon" href="assets/lion.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/home.css">
-<script>try{var t=localStorage.getItem("arimaops-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="assets/deck.css">
 </head>
 <body>
+<canvas id="field" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
@@ -27,43 +27,85 @@
       <a class="hide-sm" href="features.html">Features</a><a class="hide-sm" href="case-studies.html">Case studies</a><a class="hide-sm" href="index.html#start">Install</a>
       <a href="https://github.com/sachindots/arimaops">GitHub</a>
     </nav>
-    <button type="button" class="theme-toggle" aria-label="Switch theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
     <a class="btn primary sm" href="index.html#start">Get started</a>
   </div>
 </header>
 <main id="main">
-<section class="hero2" id="top">
-  <div class="hero2-glow" aria-hidden="true"></div>
-  <div class="hero2-grid" aria-hidden="true"></div>
-  <div class="wrap hero2-in">
-    <span class="eyebrow h2-eyebrow reveal">Free and open source · a Rust core · runs on your machine</span>
-    <h1 class="reveal">An AI team for every project.<br><em>You stay in charge.</em></h1>
-    <p class="lede reveal">A lead plans the work. Workers build in their own containers. A reviewer and a second model check each other. Gates decide when a task is really done, and nothing is merged or sent until you say so.</p>
-    <div class="btns reveal">
-      <a class="btn primary" href="#start">Get started</a>
-      <a class="btn ghost" href="#tour">Watch the 90-second tour</a>
-      <div class="cmd"><code id="cmd-hero">curl -fsSL https://raw.githubusercontent.com/sachindots/arimaops/main/install.sh | sh</code><button type="button" data-copy="cmd-hero">Copy</button></div>
+<section class="hero3" id="top" data-scene="0" data-x="1" data-glow="0.85">
+  <div class="orbit" data-orbit aria-hidden="true">
+    <div class="pod" data-states="Planning tasks|Assigning T2|Reading the spec"><i></i><b>Lead</b><em>Planning tasks</em></div>
+    <div class="pod" data-states="Writing code|Running tests|Opening a PR"><i></i><b>Developer</b><em>Writing code</em></div>
+    <div class="pod" data-states="Reading the diff|Found a bug|Passed T2"><i></i><b>Reviewer</b><em>Reading the diff</em></div>
+    <div class="pod" data-states="Opening the app|Taking screenshots|Checks passed"><i></i><b>Verifier</b><em>Opening the app</em></div>
+  </div>
+  <div class="wrap">
+    <div class="hero3-top">
+      <span class="eyebrow reveal">Free and open source · a Rust core · runs on your machine</span>
+      <h1 class="reveal">An AI team for<br> every project. <em>You stay in charge.</em></h1>
+      <p class="lede reveal">A lead plans the work. Workers build in their own containers. A reviewer and a second model check each other. Gates decide when a task is really done, and nothing is merged or sent until you say so.</p>
+      <div class="btns reveal">
+        <a class="btn primary" href="#start">Get started</a>
+        <a class="btn ghost" href="#tour">Watch the 90-second tour</a>
+      </div>
+      <div class="cmd reveal"><code id="cmd-hero">curl -fsSL https://raw.githubusercontent.com/sachindots/arimaops/main/install.sh | sh</code><button type="button" data-copy="cmd-hero">Copy</button></div>
+      <ul class="hero3-stats reveal">
+        <li><b>6</b><span>agent CLIs, your accounts</span></li>
+        <li><b>8</b><span>team templates</span></li>
+        <li><b>0</b><span>merges without you</span></li>
+      </ul>
     </div>
-
-    <div class="stage reveal">
-      <div class="float-chip c1"><b data-count="3" data-suffix=" MiB">3 MiB</b><span>memory at idle</span></div>
+    <div class="run" data-run aria-label="Example of one task passing its gates"><span>Example task, gate by gate</span><ol><li class="done"><b>Spec</b>You approve the spec</li><li class="done"><b>Plan</b>Tasks cover every item</li><li class="done"><b>Build</b>Tests and CI are green</li><li class="done"><b>Review</b>Someone else passes it</li><li class="done"><b>Merge</b>You press merge</li></ol></div>
+    <div class="stage3" data-unfold>
+      <div class="stage3-tilt">
+        <div class="float-chip c1"><b data-count="3" data-suffix=" MiB">3 MiB</b><span>memory at idle</span></div>
       <div class="float-chip c2"><b data-count="37.8" data-decimals="1" data-suffix="k">37.8k</b><span>requests a second</span></div>
-      <div class="float-chip c3"><b>6</b><span>agent CLIs, your accounts</span></div>
-      <div class="float-chip c4"><b>0</b><span>merges without you</span></div>
-      <div class="frame hero-frame"><div class="bar"><i></i><i></i><i></i><span>ArimaOps · sample project</span></div>
+      <div class="float-chip c3"><b>14 ms</b><span>slowest 1% of requests</span></div>
+      <div class="float-chip c4"><b>27 MiB</b><span>with 300 live connections</span></div>
+        <div class="frame hero-frame"><div class="bar"><i></i><i></i><i></i><span>ArimaOps · sample project</span></div>
         <video id="hero-video" autoplay muted loop playsinline preload="metadata" poster="assets/video/tour-poster.jpg" aria-label="The ArimaOps home screen: a team of agents around a live core">
           <source src="assets/video/loop.webm" type="video/webm"><source src="assets/video/loop.mp4" type="video/mp4">
         </video>
       </div>
+      </div>
+      <p class="hero-note">Sample data from the built-in demo. Nothing real runs in it.</p>
     </div>
-    <p class="hero-note reveal">Sample data from the built-in demo. Nothing real runs in it.</p>
   </div>
 </section>
 
-<section class="band" id="tour">
+<div class="ticker" aria-label="Agent CLIs and team templates"><div class="marquee "><div><span>Claude Code</span><span>Codex</span><span>Antigravity</span><span>OpenCode</span><span>Gemini CLI</span><span>GitHub Copilot</span><span>Claude Code</span><span>Codex</span><span>Antigravity</span><span>OpenCode</span><span>Gemini CLI</span><span>GitHub Copilot</span></div><div aria-hidden="true"><span>Claude Code</span><span>Codex</span><span>Antigravity</span><span>OpenCode</span><span>Gemini CLI</span><span>GitHub Copilot</span><span>Claude Code</span><span>Codex</span><span>Antigravity</span><span>OpenCode</span><span>Gemini CLI</span><span>GitHub Copilot</span></div></div><div class="marquee back"><div><span>Dev</span><span>Security · Red</span><span>Security · Blue</span><span>Security · Purple</span><span>Research</span><span>Marketing</span><span>Sales</span><span>Startup</span><span>Dev</span><span>Security · Red</span><span>Security · Blue</span><span>Security · Purple</span><span>Research</span><span>Marketing</span><span>Sales</span><span>Startup</span></div><div aria-hidden="true"><span>Dev</span><span>Security · Red</span><span>Security · Blue</span><span>Security · Purple</span><span>Research</span><span>Marketing</span><span>Sales</span><span>Startup</span><span>Dev</span><span>Security · Red</span><span>Security · Blue</span><span>Security · Purple</span><span>Research</span><span>Marketing</span><span>Sales</span><span>Startup</span></div></div></div>
+
+<section class="band" id="screens" data-scene="1" data-x="0" data-glow="0.5">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">One command deck</span><h2>Your whole team, in the round</h2><p>Every screen of the app on one wheel. Drag it, use the arrows, or click a screen to see it full size.</p></div>
+  </div>
+  <div>
+    <div class="ring" data-ring tabindex="0" role="region" aria-label="Screenshots of the app. Left and right arrow keys turn the wheel.">
+      <div class="ring-track">
+        <figure class="ring-item" data-label="Home: the team around a live core"><img src="assets/shots/home.webp" alt="Home: the team around a live core" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Chat: short, tagged messages"><img src="assets/shots/chat.webp" alt="Chat: short, tagged messages" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Board: tasks by status"><img src="assets/shots/board.webp" alt="Board: tasks by status" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Inbox: everything waiting on you"><img src="assets/shots/inbox.webp" alt="Inbox: everything waiting on you" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Agents: who runs on what"><img src="assets/shots/agents.webp" alt="Agents: who runs on what" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Flow: stages and gates you control"><img src="assets/shots/flow.webp" alt="Flow: stages and gates you control" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Findings: security results you can hand over"><img src="assets/shots/findings.webp" alt="Findings: security results you can hand over" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Usage: what it costs, and where it went"><img src="assets/shots/usage.webp" alt="Usage: what it costs, and where it went" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Goals: work that moves a number"><img src="assets/shots/goals.webp" alt="Goals: work that moves a number" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Pull requests: review and checks"><img src="assets/shots/prs.webp" alt="Pull requests: review and checks" data-zoom loading="lazy" draggable="false"></figure>
+      </div>
+    </div>
+    <div class="ring-nav">
+      <button type="button" data-ring-turn="-1" aria-label="Previous screen">‹</button>
+      <p data-ring-caption></p>
+      <button type="button" data-ring-turn="1" aria-label="Next screen">›</button>
+    </div>
+  </div>
+  <div class="wrap"><p style="text-align:center;margin-top:20px"><a href="features.html">Every screen, and who it helps →</a></p></div>
+</section>
+
+<section class="band" id="tour" data-scene="1" data-x="0.8" data-glow="0.35">
   <div class="wrap">
     <div class="head"><span class="eyebrow">The tour</span><h2>From first run to a team at work</h2><p>Ninety seconds: set up a project, sign in, start the lead, then watch the team talk, plan, review and wait for your approval.</p></div>
-    <div class="tour">
+    <div class="tour lean" data-unfold>
       <div class="frame"><div class="bar"><i></i><i></i><i></i><span>ArimaOps · product tour</span></div>
         <video id="tour-video" controls playsinline preload="metadata" poster="assets/video/tour-poster.jpg" aria-label="ArimaOps product tour">
           <source src="assets/video/tour.webm" type="video/webm"><source src="assets/video/tour.mp4" type="video/mp4">
@@ -83,134 +125,7 @@
   </div>
 </section>
 
-<section class="band alt" id="easy">
-  <div class="wrap">
-    <div class="head"><span class="eyebrow">Made for people, not just developers</span><h2>Sign-in without the terminal puzzle</h2><p>Coding CLIs ask for menus, links and pasted codes. ArimaOps walks you through it in plain words, and checks each step before you move on.</p></div>
-    <div class="easy-grid">
-      <article class="card easy-card">
-        <h3>Paste a key, see it work</h3>
-        <p>Drop an API key into one box. ArimaOps asks the provider if it is valid and tells you in plain words. It is checked once and never stored or logged.</p>
-        <div class="keydemo" aria-label="Example of the key check" data-keydemo>
-          <div class="kd-field"><span class="kd-dots" data-kd-dots></span><span class="kd-caret"></span></div>
-          <div class="kd-status" data-kd-status role="status"></div>
-        </div>
-      </article>
-      <article class="card easy-card">
-        <h3>Your machine, checked for you</h3>
-        <p>Before anything starts, you see whether Docker and the agent image are ready, with a copyable fix if not. No log reading.</p>
-        <ul class="ticks">
-          <li><span class="tick" style="--d:0s"></span>Docker is reachable</li>
-          <li><span class="tick" style="--d:.5s"></span>Agent image is on this machine</li>
-          <li><span class="tick" style="--d:1s"></span>Claude Code, Codex and more are included</li>
-        </ul>
-      </article>
-      <article class="card easy-card">
-        <h3>One button to a working agent</h3>
-        <p>The wizard ends on Start. Your lead launches in its own container and its terminal opens, with what to do if it asks you to sign in.</p>
-        <ol class="mini-steps"><li>Team</li><li>Sign-in</li><li>Ready</li><li class="on">Start</li></ol>
-      </article>
-    </div>
-    <p class="note">Coming next: a guided sign-in card that turns the CLI's login prompts into one button and one paste box.</p>
-  </div>
-</section>
-
-<section class="band" id="speed">
-  <div class="wrap">
-    <div class="head"><span class="eyebrow">Fast and light</span><h2>A Rust core that barely notices it is running</h2><p>HQ, the server that coordinates your team, is written in Rust. We measured it against our earlier Node server on the same machine, with the same limits.</p></div>
-    <div class="metrics">
-      <div class="metric reveal"><b data-count="3" data-suffix=" MiB">3 MiB</b><span>memory at idle</span><small>Node: 78 to 95 MiB</small></div>
-      <div class="metric reveal"><b data-count="37.8" data-decimals="1" data-suffix="k">37.8k</b><span>requests a second</span><small>Node: 15.2k</small></div>
-      <div class="metric reveal"><b data-count="14" data-suffix=" ms">14 ms</b><span>slowest 1% of requests</span><small>Node: 37 ms</small></div>
-      <div class="metric reveal"><b data-count="27" data-suffix=" MiB">27 MiB</b><span>with 300 live connections</span><small>Node: 105 MiB</small></div>
-    </div>
-    <div class="bars" aria-label="Comparison with the Node server">
-      <div class="bar-row"><span class="lbl">The web app's start page, requests a second</span>
-        <div class="track"><i class="fill node" style="--w:16%"></i><em>Node 5.9k</em></div>
-        <div class="track"><i class="fill rust" style="--w:100%"></i><em>Rust 37.1k</em></div></div>
-      <div class="bar-row"><span class="lbl">Memory while serving that load</span>
-        <div class="track"><i class="fill node" style="--w:100%"></i><em>Node 96 to 104 MiB</em></div>
-        <div class="track"><i class="fill rust" style="--w:11%"></i><em>Rust 9 to 11 MiB</em></div></div>
-    </div>
-    <div class="honest">
-      <b>What this means, and does not</b>
-      <ul>
-        <li>It is a test of the HQ server, run on one 16-core machine, both servers limited to 2 CPUs and 1 GB.</li>
-        <li>What you wait for is mostly the AI models and your browser. Rust does not make a model answer faster.</li>
-        <li>Rust was not faster at opening 300 connections (0.48 s against 0.40 s). The first run was also worse on memory until we shared one startup snapshot across connections. That fix came out of this benchmark.</li>
-      </ul>
-      <a class="more" href="https://github.com/sachindots/arimaops/blob/main/docs/benchmarks.md">Read the method and every number →</a>
-    </div>
-  </div>
-</section>
-
-<section class="band alt" id="stack">
-  <div class="wrap">
-    <div class="head"><span class="eyebrow">The stack</span><h2>Small, typed, and boring where it counts</h2><p>One Rust server, one React app, and the same types on both sides. Agents run in Docker, so a mistake stays in the box.</p></div>
-    <div class="arch" aria-label="How the parts connect">
-      <div class="arch-col"><span class="arch-title">You</span>
-        <div class="node">Browser</div><div class="node">Desktop app<small>Tauri 2</small></div><div class="node">Phone</div></div>
-      <div class="arch-link" aria-hidden="true"><i></i></div>
-      <div class="arch-col core"><span class="arch-title">HQ</span>
-        <div class="node strong">Rust<small>axum · tokio</small></div><div class="node">SQLite<small>your data, one file</small></div><div class="node">Encrypted vault<small>AES-256-GCM</small></div></div>
-      <div class="arch-link" aria-hidden="true"><i></i></div>
-      <div class="arch-col"><span class="arch-title">Agents</span>
-        <div class="node">Docker containers<small>one per agent</small></div><div class="node">Claude Code · Codex · Gemini<small>and three more CLIs</small></div></div>
-      <div class="arch-link" aria-hidden="true"><i></i></div>
-      <div class="arch-col"><span class="arch-title">Models</span>
-        <div class="node">Your subscriptions</div><div class="node">Your API keys</div><div class="node">Free models</div></div>
-    </div>
-    <div class="grid g3 stack-tiles">
-      <div class="card tile"><h3>Rust</h3><p>axum on tokio, SQLite, rustls. Small memory, one binary, no garbage-collector pauses. A server image of 167 MB.</p></div>
-      <div class="card tile"><h3>React 19 and TypeScript</h3><p>Vite 6, Tailwind 4, Zustand and framer-motion. One responsive shell for desktop, tablet and phone.</p></div>
-      <div class="card tile"><h3>Shared types</h3><p>The server generates the TypeScript types with ts-rs, so the browser and the server cannot quietly disagree.</p></div>
-      <div class="card tile"><h3>Tauri 2</h3><p>The same UI as a desktop app for Linux, macOS and Windows, and as an Android app.</p></div>
-      <div class="card tile"><h3>Docker</h3><p>Every agent in its own container, with limits on CPU, memory and processes, and capabilities dropped.</p></div>
-      <div class="card tile"><h3>Tested end to end</h3><p>Rust tests against a real Docker daemon, and Playwright on desktop, tablet and phone. 18 browser tests and counting.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="band alt" id="who">
-  <div class="wrap">
-    <div class="head"><span class="eyebrow">Who it's for</span><h2>One tool, four kinds of team</h2><p>Every team starts from a template: its roles, the stages a task goes through, the gates between them and the tools it may use. Pick the one that fits the job, then change anything.</p></div>
-    <div class="grid g2">
-      <article class="card audience">
-        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span>
-        <h3>Solo developers</h3>
-        <p>Hand off the backlog and keep the judgement.</p>
-        <ul><li>Brief the lead in a sentence. It writes a spec you approve, then splits it into small tasks: one task, one branch, one pull request.</li><li>Each worker builds in its own copy of the repo. A reviewer runs the branch, a model from another maker gives a second opinion, and tests with green CI are a gate.</li><li>Runs on the CLI subscriptions you already have, with free models for review, QA and docs.</li></ul>
-        <div class="uses"><span class="chip">Dev template</span><span class="chip">Blank template</span></div>
-        <a class="more" href="case-studies.html#rolefit">See a 6-agent Dev team ship RoleFit →</a>
-      </article>
-      <article class="card audience">
-        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.6A5 5 0 0 1 21.5 19"/></svg></span>
-        <h3>Small teams and startups</h3>
-        <p>A team per job, working to your goals and your budget.</p>
-        <ul><li>Startup, Marketing and Sales templates: a chief of staff with design, marketing, sales, support and ops makers, a Monday plan, a Friday retro and a monthly numbers review.</li><li>Set goals; the lead plans against them and every task links to one.</li><li>Daily and monthly spend caps, and a budget per role. Morning and evening standup notes.</li></ul>
-        <div class="uses"><span class="chip">Startup</span><span class="chip">Marketing</span><span class="chip">Sales</span></div>
-        <a class="more" href="features.html#goals">Goals, budgets and the Inbox →</a>
-      </article>
-      <article class="card audience">
-        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-        <h3>Security testers</h3>
-        <p>Authorised testing, with a gate on every step.</p>
-        <ul><li>The engagement can't start until you set the scope. HQ refuses anything outside it.</li><li>Recon, threat model, exploitation and a report, each a stage. Anything that changes the target waits for your approval.</li><li>Every finding carries evidence, CVSS 4.0, CWE, ATT&amp;CK and WSTG, and is checked by a second model.</li></ul>
-        <div class="uses"><span class="chip">Security · Red</span><span class="chip">Purple</span><span class="chip">Blue</span></div>
-        <a class="more" href="features.html#findings">How findings, scope and gates work →</a>
-      </article>
-      <article class="card audience">
-        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6M9 12h6"/></svg></span>
-        <h3>Researchers and writers</h3>
-        <p>Answers that cite their sources.</p>
-        <ul><li>Researchers log sources first, then write claims that cite them. arXiv, OpenAlex and Crossref are built in.</li><li>A fact-checker on a different model checks each claim, and a third model signs off the report.</li><li>Work lands as files in your repo, not pull requests, and someone other than the author accepts each one.</li></ul>
-        <div class="uses"><span class="chip">Research template</span></div>
-        <a class="more" href="features.html#flow">How stages and gates work →</a>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section class="band" id="how">
+<section class="band alt" id="how" data-scene="2" data-x="0.75" data-glow="0.55">
   <div class="wrap">
     <div class="head"><span class="eyebrow">How it works</span><h2>A team with roles, a flow with gates</h2><p>A task moves through the template's stages and leaves each one only when its gates pass. Click any stage of the Dev team's flow to inspect its rule and proof from the live RoleFit run.</p></div>
     <div class="flow-explorer" data-tabgroup="dev-flow">
@@ -294,13 +209,53 @@
     </div>
     <div class="steps">
       <div class="step"><h3>Pick a template, brief the lead</h3><p>Name the project, choose Dev, Security, Research, Marketing, Sales or Startup, and tell the lead what you want in plain words.</p></div>
-      <div class="step"><h3>The team works through the gates</h3><p>Workers take tasks from the board, message each other through HQ with short tagged notes, and hand their work to review. Nothing skips a gate.</p></div>
+      <div class="step"><h3>The team works through the gates</h3><p>Workers take tasks from the board, message each other through HQ with short tagged notes, and hand their work to review. A task with a review gate is Done only after someone else passes it, or you waive it.</p></div>
       <div class="step"><h3>You decide what matters</h3><p>Specs, plans, sends, spend and anything risky wait in one Inbox. Approve with a key press, send it back with a note, or leave it.</p></div>
     </div>
   </div>
 </section>
 
-<section class="band alt" id="runs">
+<section class="band" id="who" data-scene="1" data-x="-0.8" data-glow="0.4">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">Who it's for</span><h2>One tool, four kinds of team</h2><p>Every team starts from a template: its roles, the stages a task goes through, the gates between them and the tools it may use. Pick the one that fits the job, then change anything.</p></div>
+    <div class="grid g2">
+      <article class="card audience">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg></span>
+        <h3>Solo developers</h3>
+        <p>Hand off the backlog and keep the judgement.</p>
+        <ul><li>Brief the lead in a sentence. It writes a spec you approve, then splits it into small tasks: one task, one branch, one pull request.</li><li>The team shares one repository, and each worker builds in its own checkout of it. A reviewer runs the branch, a model from another maker gives a second opinion, and tests with green CI are a gate.</li><li>Runs on the CLI subscriptions you already have, with free models for review, QA and docs.</li></ul>
+        <div class="uses"><span class="chip">Dev template</span><span class="chip">Blank template</span></div>
+        <a class="more" href="case-studies.html#rolefit">See a 6-agent Dev team ship RoleFit →</a>
+      </article>
+      <article class="card audience">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.6A5 5 0 0 1 21.5 19"/></svg></span>
+        <h3>Small teams and startups</h3>
+        <p>A team per job, working to your goals and your budget.</p>
+        <ul><li>Startup, Marketing and Sales templates: a chief of staff with design, marketing, sales, support and ops makers, a Monday plan, a Friday retro and a monthly numbers review.</li><li>Set goals; the lead plans against them and every task links to one.</li><li>Daily and monthly spend caps, and a budget per role. Morning and evening standup notes.</li></ul>
+        <div class="uses"><span class="chip">Startup</span><span class="chip">Marketing</span><span class="chip">Sales</span></div>
+        <a class="more" href="features.html#goals">Goals, budgets and the Inbox →</a>
+      </article>
+      <article class="card audience">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8.2-8 9-4.6-.8-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+        <h3>Security testers</h3>
+        <p>Authorised testing, with a gate on every step.</p>
+        <ul><li>The engagement can't start until you set the scope. HQ refuses anything outside it.</li><li>Recon, threat model, exploitation and a report, each a stage. Anything that changes the target waits for your approval.</li><li>Every finding carries evidence, CVSS 4.0, CWE, ATT&amp;CK and WSTG, and is checked by a second model.</li></ul>
+        <div class="uses"><span class="chip">Security · Red</span><span class="chip">Purple</span><span class="chip">Blue</span></div>
+        <a class="more" href="features.html#findings">How findings, scope and gates work →</a>
+      </article>
+      <article class="card audience">
+        <span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 8h6M9 12h6"/></svg></span>
+        <h3>Researchers and writers</h3>
+        <p>Answers that cite their sources.</p>
+        <ul><li>Researchers log sources first, then write claims that cite them. arXiv, OpenAlex and Crossref are built in.</li><li>A fact-checker on a different model checks each claim, and a third model signs off the report.</li><li>Work lands as files in your repo, not pull requests, and someone other than the author accepts each one.</li></ul>
+        <div class="uses"><span class="chip">Research template</span></div>
+        <a class="more" href="features.html#flow">How stages and gates work →</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="runs" data-scene="4" data-x="0.8" data-glow="0.45">
   <div class="wrap">
     <div class="head"><span class="eyebrow">Real runs</span><h2>What a team did with it</h2><p>Recorded from real projects on our own machine, with real commits, app screenshots, what the reviewers caught, and where people had to step in.</p></div>
     <div class="grid" style="grid-template-columns:minmax(0,560px);justify-content:center">
@@ -322,7 +277,97 @@
   </div>
 </section>
 
-<section class="band" id="models">
+<section class="band" id="easy" data-scene="0" data-x="-0.85" data-glow="0.35">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">Made for people, not just developers</span><h2>Sign-in without the terminal puzzle</h2><p>Coding CLIs ask for menus, links and pasted codes. ArimaOps walks you through it in plain words, and checks each step before you move on.</p></div>
+    <div class="easy-grid">
+      <article class="card easy-card">
+        <h3>Paste a key, see it work</h3>
+        <p>Drop an API key into one box. ArimaOps asks the provider if it is valid and tells you in plain words. It is checked once and never stored or logged.</p>
+        <div class="keydemo" aria-label="Example of the key check" data-keydemo>
+          <div class="kd-field"><span class="kd-dots" data-kd-dots></span><span class="kd-caret"></span></div>
+          <div class="kd-status" data-kd-status role="status"></div>
+        </div>
+      </article>
+      <article class="card easy-card">
+        <h3>Your machine, checked for you</h3>
+        <p>Before anything starts, you see whether Docker and the agent image are ready, with a copyable fix if not. No log reading.</p>
+        <ul class="ticks">
+          <li><span class="tick" style="--d:0s"></span>Docker is reachable</li>
+          <li><span class="tick" style="--d:.5s"></span>Agent image is on this machine</li>
+          <li><span class="tick" style="--d:1s"></span>Claude Code, Codex and more are included</li>
+        </ul>
+      </article>
+      <article class="card easy-card">
+        <h3>One button to a working agent</h3>
+        <p>The wizard ends on Start. Your lead launches in its own container and its terminal opens, with what to do if it asks you to sign in.</p>
+        <ol class="mini-steps"><li>Team</li><li>Sign-in</li><li>Ready</li><li class="on">Start</li></ol>
+      </article>
+    </div>
+    <p class="note">Coming next: a guided sign-in card that turns the CLI's login prompts into one button and one paste box.</p>
+  </div>
+</section>
+
+<section class="band alt" id="speed" data-scene="2" data-x="-0.8" data-glow="0.35">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">Fast and light</span><h2>A Rust core that barely notices it is running</h2><p>HQ, the server that coordinates your team, is written in Rust. We measured it against our earlier Node server on the same machine, with the same limits.</p></div>
+    <div class="metrics">
+      <div class="metric reveal"><b data-count="3" data-suffix=" MiB">3 MiB</b><span>memory at idle</span><small>Node: 78 to 95 MiB</small></div>
+      <div class="metric reveal"><b data-count="37.8" data-decimals="1" data-suffix="k">37.8k</b><span>requests a second</span><small>Node: 15.2k</small></div>
+      <div class="metric reveal"><b data-count="14" data-suffix=" ms">14 ms</b><span>slowest 1% of requests</span><small>Node: 37 ms</small></div>
+      <div class="metric reveal"><b data-count="27" data-suffix=" MiB">27 MiB</b><span>with 300 live connections</span><small>Node: 105 MiB</small></div>
+    </div>
+    <div class="bars" aria-label="Comparison with the Node server">
+      <div class="bar-row"><span class="lbl">The web app's start page, requests a second</span>
+        <div class="track"><i class="fill node" style="--w:16%"></i><em>Node 5.9k</em></div>
+        <div class="track"><i class="fill rust" style="--w:100%"></i><em>Rust 37.1k</em></div></div>
+      <div class="bar-row"><span class="lbl">Memory while serving that load</span>
+        <div class="track"><i class="fill node" style="--w:100%"></i><em>Node 96 to 104 MiB</em></div>
+        <div class="track"><i class="fill rust" style="--w:11%"></i><em>Rust 9 to 11 MiB</em></div></div>
+    </div>
+    <div class="honest">
+      <b>What this means, and does not</b>
+      <ul>
+        <li>It is a test of the HQ server, run on one 16-core machine, both servers limited to 2 CPUs and 1 GB.</li>
+        <li>What you wait for is mostly the AI models and your browser. Rust does not make a model answer faster.</li>
+        <li>Rust was not faster at opening 300 connections (0.48 s against 0.40 s). The first run was also worse on memory until we shared one startup snapshot across connections. That fix came out of this benchmark.</li>
+      </ul>
+      <a class="more" href="https://github.com/sachindots/arimaops/blob/main/docs/benchmarks.md">Read the method and every number →</a>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="stack" data-scene="3" data-x="0.8" data-glow="0.4">
+  <div class="wrap">
+    <div class="head"><span class="eyebrow">The stack</span><h2>Small, typed, and boring where it counts</h2><p>One Rust server, one React app, and the same types on both sides. Agents run in Docker, so a mistake stays in the box.</p></div>
+    <div class="stack3">
+      <div class="iso" data-unfold aria-hidden="true">
+        <div class="iso-space">
+          <div class="plate" style="--l:0"><i></i><i></i><i></i><i></i><b>Models</b></div>
+          <div class="plate" style="--l:1"><i></i><i></i><i></i><i></i><b>Agents</b></div>
+          <div class="plate" style="--l:2"><i></i><i></i><i></i><i></i><b>HQ</b></div>
+          <div class="plate" style="--l:3"><i></i><i></i><i></i><i></i><b>You</b></div>
+        </div>
+      </div>
+      <ol class="arch3" aria-label="How the parts connect, from you to the models">
+        <li><b>You</b><span>Browser, desktop app (Tauri 2) or phone.</span></li>
+        <li><b>HQ</b><span>Rust (axum, tokio), SQLite with your data in one file, and an AES-256-GCM vault.</span></li>
+        <li><b>Agents</b><span>One Docker container each, running Claude Code, Codex, Gemini and three more CLIs.</span></li>
+        <li><b>Models</b><span>Your subscriptions, your API keys, or free models.</span></li>
+      </ol>
+    </div>
+    <div class="grid g3 stack-tiles">
+      <div class="card tile"><h3>Rust</h3><p>axum on tokio, SQLite, rustls. Small memory, one binary, no garbage-collector pauses. A server image of 167 MB.</p></div>
+      <div class="card tile"><h3>React 19 and TypeScript</h3><p>Vite 6, Tailwind 4, Zustand and framer-motion. One responsive shell for desktop, tablet and phone.</p></div>
+      <div class="card tile"><h3>Shared types</h3><p>The server generates the TypeScript types with ts-rs, so the browser and the server cannot quietly disagree.</p></div>
+      <div class="card tile"><h3>Tauri 2</h3><p>The same UI as a desktop app for Linux, macOS and Windows, and as an Android app.</p></div>
+      <div class="card tile"><h3>Docker</h3><p>Every agent in its own container, with limits on CPU, memory and processes, and capabilities dropped.</p></div>
+      <div class="card tile"><h3>Tested end to end</h3><p>Rust tests against a real Docker daemon, and Playwright on desktop, tablet and phone. 18 browser tests and counting.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="models" data-scene="4" data-x="-0.8" data-glow="0.4">
   <div class="wrap">
     <div class="head"><span class="eyebrow">Models and safety</span><h2>Your models, your machine, your call</h2><p>Each role picks its CLI and model. Every agent works in its own sandbox, and HQ never merges or sends for you.</p></div>
     <div class="grid g2">
@@ -332,7 +377,7 @@
   </div>
 </section>
 
-<section class="band alt" id="start">
+<section class="band" id="start" data-scene="0" data-x="0" data-glow="0.5">
   <div class="wrap">
     <div class="head"><span class="eyebrow">Get started</span><h2>Running in a few minutes</h2><p>You need Docker with Compose v2, plus a Claude, ChatGPT or Gemini account or an API key. GitHub CLI and repo webhooks are optional. HQ checks your machine and shows the command for anything missing.</p></div>
     <div class="steps">
@@ -357,6 +402,9 @@
   </div>
 </footer>
 <script src="assets/site.js"></script>
+<script src="assets/field.js"></script>
+<script src="assets/depth.js"></script>
+<script src="assets/motion.js"></script>
 <script src="assets/home.js"></script>
 </body>
 </html>
