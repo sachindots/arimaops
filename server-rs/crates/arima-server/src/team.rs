@@ -405,6 +405,10 @@ pub fn complete_welcome(state: &AppState, project_id: &str, args: &[Value]) -> R
                     rusqlite::params![board["id"].as_str().unwrap_or("B1"), project_id, board["title"].as_str().unwrap_or("Backlog"), board["status"].as_str().unwrap_or("active"), now_ms],
                 )?;
             }
+            // A new security team starts contained: only listed hosts are reachable. The owner can change it in Settings.
+            if template_id.starts_with("security-") {
+                conn.execute("UPDATE projects SET egress_mode = 'enforce' WHERE id = ?1", [project_id])?;
+            }
             save(conn, project_id, &model)
         })
         .map_err(|e: DbError| e.to_string())?;
@@ -440,6 +444,18 @@ mod tests {
             let leads = t["roles"].as_array().unwrap().iter().filter(|r| r["isLead"] == true).count();
             assert_eq!(leads, 1, "template {} has one lead", t["id"]);
             assert!(!t["starter"]["boards"].as_array().unwrap().is_empty(), "template {} starts with a board", t["id"]);
+        }
+    }
+
+    #[test]
+    fn only_new_security_teams_start_with_the_network_blocked() {
+        use crate::egress::{mode, EgressMode};
+        for (template, want) in [("security-red", EgressMode::Enforce), ("security-blue", EgressMode::Enforce), ("security-purple", EgressMode::Enforce), ("dev", EgressMode::Observe)] {
+            let state = AppState::new(arima_db::Db::open_in_memory().unwrap(), arima_auth::VaultKey::from_bytes([7u8; 32]), crate::ServerConfig::default());
+            state.ensure_default_project("Demo", "demo", "/w/demo").unwrap();
+            let pid = state.default_project().unwrap().0;
+            complete_welcome(&state, &pid, &[json!({ "templateId": template })]).unwrap();
+            assert_eq!(mode(&state, &pid), want, "{template}");
         }
     }
 

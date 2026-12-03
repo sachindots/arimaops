@@ -254,6 +254,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .collect();
     state.ensure_default_project(&project_name, slug.trim_matches('-'), &cwd.display().to_string())?;
     arima_server::team::refresh_builtin_role_prompts(&state);
+    tokio::spawn({
+        let state = state.clone();
+        async move {
+            let started = arima_server::ws::resume_agents(&state).await;
+            if started > 0 {
+                tracing::info!(started, "resumed agents that were running before HQ stopped");
+            }
+        }
+    });
     let gc = arima_server::skills::gc_storage(&state, std::time::Duration::from_secs(10 * 60));
     if gc.total_removed() > 0 {
         info!(

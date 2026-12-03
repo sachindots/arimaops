@@ -56,6 +56,7 @@ async fn an_agent_runs_in_a_container_and_its_terminal_round_trips() {
     assert!(err.contains("container mode"), "{err}");
     edit::set_team_mode(&state, &pid, &[json!("container")]).unwrap();
 
+    arima_server::secrets::set_env_var(&state, &pid, &[serde_json::Value::Null, json!("SERVICE_TOKEN"), json!("topsecret-value-123")]).unwrap();
     state.inner.runtime.start(&state, &pid, "cipher").await.unwrap();
     assert!(state.inner.runtime.is_running(&pid, "cipher"));
     state.inner.runtime.start(&state, &pid, "cipher").await.unwrap();
@@ -69,6 +70,15 @@ async fn an_agent_runs_in_a_container_and_its_terminal_round_trips() {
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
     assert!(seen.contains("echo-me-42"), "the typed line came back through the terminal: {seen:?}");
+    state.inner.runtime.send_input(&pid, "cipher", "key is topsecret-value-123 end\n").await.unwrap();
+    for _ in 0..40 {
+        seen = state.inner.runtime.scrollbacks(&pid).into_iter().map(|(_, d)| d).collect();
+        if seen.contains(" end") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    assert!(seen.contains("key is ******************* end") && !seen.contains("topsecret-value-123"), "a key the agent prints is blanked: {seen:?}");
     state.inner.runtime.resize(&pid, "cipher", 100, 30).await.unwrap();
 
     arima_server::delivery::send_from_owner(&state, &pid, "lead", "please review the plan").await.unwrap();
@@ -113,6 +123,21 @@ async fn an_agent_runs_in_a_container_and_its_terminal_round_trips() {
     state.inner.runtime.start(&state, &pid, "cipher").await.unwrap();
     assert_eq!(state.inner.runtime.reconcile().await, 1, "the orphaned container is removed");
     assert!(!docker(&["inspect", "hq-demo-cipher"], None));
+
+    // After a restart, the agents that were meant to run are started again; stopped ones stay stopped.
+    for _ in 0..40 {
+        if !state.inner.runtime.is_running(&pid, "cipher") {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(250)).await;
+    }
+    assert_eq!(arima_server::ws::resume_agents(&state).await, 0, "nothing was meant to run");
+    state.inner.supervisor.start_agent(&pid, "cipher", None).await.unwrap();
+    // A new HQ process: same database, no sessions in memory.
+    let restarted = AppState::new(state.inner.db.clone(), VaultKey::from_bytes([3u8; 32]), ServerConfig::default());
+    assert_eq!(arima_server::ws::resume_agents(&restarted).await, 1);
+    assert!(restarted.inner.runtime.is_running(&pid, "cipher"));
+    restarted.inner.runtime.stop(&restarted, &pid, "cipher").await.unwrap();
 
     docker(&["network", "rm", &network], None);
     docker(&["rmi", "-f", &image], None);
