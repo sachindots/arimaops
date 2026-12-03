@@ -215,11 +215,28 @@ pub fn refresh_role(existing: Option<&str>, role: &str) -> String {
     }
 }
 
+/// Refuses `path` (below `base`, an agent's workspace) if any part the agent could have planted is a link or a special
+/// file: HQ would follow it and read or write wherever it points. Only sound while that agent's container is not running.
+pub(crate) fn no_links(base: &Path, path: &Path) -> Result<(), String> {
+    let mut at = base.to_path_buf();
+    for part in path.strip_prefix(base).map_err(|e| e.to_string())? {
+        at.push(part);
+        match std::fs::symlink_metadata(&at) {
+            Ok(m) if m.is_dir() || (m.is_file() && at == path) => {}
+            Ok(_) => return Err(format!("won't use {}: it is a link or not a normal file or folder. Delete it from the agent's folder and start again.", at.display())),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+            Err(e) => return Err(format!("couldn't check {}: {e}", at.display())),
+        }
+    }
+    Ok(())
+}
+
 /// Pre-creates a bind mount's target directory inside the agent's workspace so HQ (the container's non-root user)
 /// owns every intermediate folder (such as `.claude/` or `.agents/`) instead of Docker creating them as `root:root`.
 fn ensure_mountpoint(workspace_dir: &Path, container_path: &str) -> Result<(), String> {
     let Some(rel) = container_path.strip_prefix("/workspace/") else { return Ok(()) };
     let host = workspace_dir.join(rel);
+    no_links(workspace_dir, &host)?;
     match std::fs::create_dir_all(&host) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && host.is_dir() => Ok(()),
@@ -402,8 +419,12 @@ impl AgentRuntime {
         let _ = self.engine.remove_network(&net).await;
     }
 
+    fn container_name(&self, state: &AppState, project_id: &str, agent_id: &str) -> String {
+        format!("hq-{}-{agent_id}", crate::team::project_slug(state, project_id).unwrap_or_else(|| project_id.to_owned()))
+    }
+
     pub async fn stop(&self, state: &AppState, project_id: &str, agent_id: &str) -> Result<(), String> {
-        let name = format!("hq-{}-{agent_id}", crate::team::project_slug(state, project_id).unwrap_or_else(|| project_id.to_owned()));
+        let name = self.container_name(state, project_id, agent_id);
         let session = self.sessions.lock().ok().and_then(|mut m| m.remove(&Self::key(project_id, agent_id)));
         state.inner.mcp.revoke_agent_token(project_id, agent_id);
         state.inner.egress.revoke(project_id, agent_id);
@@ -441,10 +462,11 @@ impl AgentRuntime {
 
     /// Plans the agent's container, then creates, starts and attaches to it.
     async fn launch(&self, state: &AppState, project_id: &str, agent_id: &str) -> Result<(), String> {
+        // A leftover container is gone before HQ touches the folder, so nothing can swap in a link behind `no_links`.
+        let _ = self.engine.remove(&self.container_name(state, project_id, agent_id)).await;
         let plan = self.plan(state, project_id, agent_id)?;
         self.prepare_network(state, project_id, plan.enforce.as_ref()).await?;
         self.engine.ensure_image(&self.config.image).await.map_err(|e| e.to_string())?;
-        let _ = self.engine.remove(&plan.container).await;
         let id = self.engine.create_container(&plan.container, &plan.body).await.map_err(|e| e.to_string())?;
         if let Err(e) = self.engine.start(&id).await {
             let _ = self.engine.remove(&id).await;
@@ -541,6 +563,7 @@ impl AgentRuntime {
         let (checkout, branch) = if lead { (code.join("repo"), "main".to_owned()) } else { (code.join("trees").join(agent_id), format!("agents/{agent_id}")) };
         // HQ's own files stay in the agent's private home: nothing of HQ's is written into the repository.
         let role_path = dir.join(".agent-home").join(adapter.role_file);
+        no_links(&dir, &role_path)?;
         std::fs::create_dir_all(role_path.parent().unwrap_or(&dir)).map_err(|e| e.to_string())?;
         let mut role = format!("# {name}, {}\n\n{}", agent["role"].as_str().unwrap_or("agent"), agent["roleMd"].as_str().unwrap_or(""));
         role.push_str(&format!(
@@ -568,6 +591,7 @@ impl AgentRuntime {
         };
         let mcp = (adapter.mcp)(&servers, token.as_deref().unwrap_or(""));
         if let Some((path, cfg)) = &mcp.file {
+            no_links(&dir, &dir.join(path))?;
             write_private(&dir.join(path), &serde_json::to_string_pretty(cfg).unwrap_or_default())?;
         }
         args.extend(mcp.args);
@@ -584,7 +608,7 @@ impl AgentRuntime {
                 env.insert((*var).to_owned(), String::from_utf8_lossy(&secret).into_owned());
             }
         }
-        let container = format!("hq-{slug}-{agent_id}");
+        let container = self.container_name(state, project_id, agent_id);
         let egress = crate::egress::mode(state, project_id);
         // Read at each start, so a mode change reaches an agent at its next start.
         let enforce = if egress == crate::egress::EgressMode::Enforce { Some(self.config.enforce_hq()?) } else { None };
@@ -608,6 +632,7 @@ impl AgentRuntime {
         let code_host = self.config.workspaces_host_root.join(&slug).join(CODE_FOLDER);
         let checkout_host = code_host.join(checkout.strip_prefix(&code).map_err(|e| e.to_string())?).display().to_string();
         let start = dir.join(".agent-home/.arima/start.sh");
+        no_links(&dir, &start)?;
         write_private(&start, include_str!("agent-start.sh"))?;
         env.extend([
             ("ARIMA_CODE".to_owned(), code.display().to_string()),
@@ -755,6 +780,46 @@ mod tests {
         assert!(next.contains("New role") && !next.contains("Old role"), "{next}");
         assert_eq!(refresh_role(Some(&next), "# Ada, lead\n\nNew role"), next, "rewriting is idempotent");
         assert_eq!(refresh_role(Some("# Ada, lead\n\nOld role from before markers\n"), "R"), refresh_role(None, "R"), "a file without markers is HQ's old output");
+    }
+
+    #[test]
+    fn a_link_planted_in_the_agents_folder_never_leads_hq_outside_it() {
+        use crate::{team, team_edit as edit};
+        let root = tempfile::TempDir::new().unwrap();
+        let outside = tempfile::TempDir::new().unwrap();
+        let state = AppState::new(arima_db::Db::open_in_memory().unwrap(), arima_auth::VaultKey::from_bytes([7u8; 32]), crate::ServerConfig::default());
+        state.ensure_default_project("Demo", "demo", "/w/demo").unwrap();
+        let pid = state.default_project().unwrap().0;
+        team::complete_welcome(&state, &pid, &[json!({ "templateId": "dev" })]).unwrap();
+        edit::set_team_mode(&state, &pid, &[json!("container")]).unwrap();
+        let id = team::load(&state, &pid).unwrap().team[0]["id"].as_str().unwrap().to_owned();
+        let role_id = team::load(&state, &pid).unwrap().team[0]["roleId"].as_str().unwrap_or("lead").to_owned();
+        edit::update_role(&state, &pid, &[json!(role_id), json!({ "cli": "claude" })]).unwrap();
+        let rt = AgentRuntime::new(RuntimeConfig {
+            enabled: true,
+            image: "img".into(),
+            network: "net".into(),
+            workspaces_root: root.path().into(),
+            workspaces_host_root: root.path().into(),
+            hq_url: Some("http://hq:7420/".into()),
+            egress_port: 8420,
+            hq_container: None,
+        });
+        let dir = root.path().join("demo").join(&id);
+        let victim = outside.path().join("victim");
+
+        for planted in [".agent-home", ".agent-home/.claude", ".agent-home/.claude/CLAUDE.md", ".agent-home/.arima", ".agent-home/.arima/claude-mcp.json", ".agent-home/.arima/start.sh"] {
+            let _ = std::fs::remove_dir_all(&dir);
+            let link = dir.join(planted);
+            std::fs::create_dir_all(link.parent().unwrap()).unwrap();
+            let is_file = Path::new(planted).extension().is_some();
+            let target = if is_file { victim.clone() } else { outside.path().to_path_buf() };
+            std::fs::write(&victim, "untouched").unwrap();
+            std::os::unix::fs::symlink(&target, &link).unwrap();
+            assert!(rt.plan(&state, &pid, &id).is_err(), "{planted}: the start must be refused");
+            assert_eq!(std::fs::read_to_string(&victim).unwrap(), "untouched", "{planted}");
+            assert_eq!(std::fs::read_dir(outside.path()).unwrap().count(), 1, "{planted}: nothing new outside the agent's folder");
+        }
     }
 
     #[test]
