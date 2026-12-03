@@ -218,6 +218,15 @@ pub fn start_or_request_meeting(
     }
 }
 
+/// A caller's rights are checked on one project, so a meeting id from another one must read as unknown.
+pub fn require_in_project(state: &AppState, meeting_id: &str, project_id: &str) -> Result<(), String> {
+    let meeting = state.inner.meetings.get_session(meeting_id).map_err(|e| e.to_string())?;
+    if meeting.is_some_and(|m| m.project_id == project_id) {
+        return Ok(());
+    }
+    Err(format!("meeting '{meeting_id}' not found"))
+}
+
 /// Handles `joinMeeting` actions (`join`, `resume`, `pause`, `snooze`, `decline`, `close`).
 pub fn handle_meeting_action(
     state: &AppState,

@@ -342,3 +342,38 @@ async fn a_task_is_done_only_after_someone_else_passes_its_review_gate() {
     let waived = run("ghost", "update_task", json!({ "id": "T2", "title": "Fix", "status": "done" })).await;
     assert_eq!(waived["result"]["structuredContent"]["task"]["status"], "done", "{waived}");
 }
+
+#[tokio::test]
+async fn handing_a_task_to_a_teammate_does_not_let_its_worker_sign_the_review() {
+    let (state, pid) = state_with(Db::open_in_memory().unwrap());
+    arima_server::team::complete_welcome(&state, &pid, &[json!({ "templateId": "dev" })]).unwrap();
+    let app = router_with_state(state.clone());
+    let path = format!("/api/projects/{pid}/mcp");
+    let run = |agent: &str, name: &str, args: Value| {
+        let auth = format!("Bearer {}", state.inner.mcp.issue_agent_token(&pid, agent));
+        let (app, path, body) = (app.clone(), path.clone(), rpc("tools/call", json!({ "name": name, "arguments": args })));
+        async move { post(&app, &path, &[(AUTHORIZATION.as_str(), auth.as_str())], body).await.1 }
+    };
+    let pass = |task: &str| json!({ "taskId": task, "gateId": "reviewed", "state": "passed" });
+
+    // The worker tries to move its task to a teammate, signs as itself, then close it.
+    run("cipher", "update_task", json!({ "id": "T1", "title": "Feature", "status": "doing", "ownerId": "ghost" })).await;
+    let moved = run("ghost", "update_task", json!({ "id": "T1", "title": "Feature", "status": "review", "ownerId": "nyx" })).await;
+    assert_eq!(moved["error"]["code"], -32002, "{moved}");
+    let assigned = run("ghost", "assign_task", json!({ "taskId": "T1", "agentId": "nyx" })).await;
+    assert!(assigned["error"].is_object() || assigned["result"]["isError"] == true, "{assigned}");
+    // Nor can it open a task in someone else's name to sign it later.
+    let planted = run("ghost", "update_task", json!({ "id": "T9", "title": "Mine", "ownerId": "nyx" })).await;
+    assert_eq!(planted["error"]["code"], -32002, "{planted}");
+    run("ghost", "record_gate", pass("T1")).await;
+    let done = run("ghost", "update_task", json!({ "id": "T1", "title": "Feature", "status": "done" })).await;
+    assert_eq!(done["error"]["code"], -32002, "the owner's own pass doesn't count: {done}");
+
+    // A reviewer who only moves the status doesn't become the owner, so its pass still counts.
+    run("cipher", "update_task", json!({ "id": "T2", "title": "Fix", "status": "doing", "ownerId": "ghost" })).await;
+    let moved = run("cipher", "update_task", json!({ "id": "T2", "title": "Fix", "status": "review" })).await;
+    assert_eq!(moved["result"]["structuredContent"]["task"]["ownerId"], "ghost", "{moved}");
+    run("cipher", "record_gate", pass("T2")).await;
+    let done = run("ghost", "update_task", json!({ "id": "T2", "title": "Fix", "status": "done" })).await;
+    assert_eq!(done["result"]["structuredContent"]["task"]["status"], "done", "{done}");
+}

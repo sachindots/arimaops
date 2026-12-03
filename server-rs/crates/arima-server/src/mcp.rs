@@ -349,7 +349,7 @@ pub const TOOLS: &[ToolDef] = &[
                     "boardId": str_prop("Board id. Defaults to B1."),
                     "stageId": str_prop("Stage, e.g. build, review, verify, or recon, threat, vuln, exploit, post, report. Defaults to build."),
                     "status": str_prop("One of: todo, in-progress, in-review, done, blocked (aliases like doing/review are normalized). Defaults to in-progress."),
-                    "ownerId": str_prop("Owning agent id. Defaults to you.")
+                    "ownerId": str_prop("Owning agent id. Only the lead can set or change it for someone else. Left out, the owner stays (a new task is yours).")
                 }),
                 &["id", "title"],
             )
@@ -361,6 +361,7 @@ pub const TOOLS: &[ToolDef] = &[
         description: "Give a task to an agent on this project's team.",
         input_schema: || object(json!({ "taskId": str_prop("Task id."), "agentId": str_prop("Agent id.") }), &["taskId", "agentId"]),
         run: |s, c, a| {
+            require_lead(s, c)?;
             crate::team_edit::assign_task(s, &c.project_id, &[json!(arg_str(a, "taskId")), json!(arg_str(a, "agentId"))]).map_err(invalid)?;
             Ok(json!({ "ok": true }))
         },
@@ -1338,6 +1339,14 @@ fn tool_list_tasks(state: &AppState, caller: &McpCaller) -> Result<Value, (i32, 
     Ok(json!({ "tasks": tasks }))
 }
 
+/// Who owns a task decides who may review it, so a worker can't hand its own work to someone else and sign it.
+fn require_lead(state: &AppState, caller: &McpCaller) -> Result<(), (i32, String)> {
+    if crate::delivery::lead_id(state, &caller.project_id).is_some_and(|lead| lead != caller.agent_id) {
+        return Err((-32002, "Only the lead changes who owns a task. Leave ownerId out, or ask the lead to reassign it.".into()));
+    }
+    Ok(())
+}
+
 /// A task reaches Done only after someone other than the task's owner passed (or the human owner waived) every
 /// reviewer gate of the team's flow. A task that is already done, or a team with no reviewer gate, is left alone.
 fn require_review(state: &AppState, caller: &McpCaller, task_id: &str) -> Result<(), (i32, String)> {
@@ -1405,10 +1414,24 @@ fn tool_update_task(
     if status == "done" {
         require_review(state, caller, task_id)?;
     }
-    let owner_id = args
-        .get("ownerId")
-        .and_then(Value::as_str)
-        .or(Some(caller.agent_id.as_str()));
+    let existing: Option<String> = state
+        .inner
+        .db
+        .read(|conn| {
+            use rusqlite::OptionalExtension;
+            conn.query_row("SELECT owner_id FROM tasks WHERE project_id = ?1 AND id = ?2", rusqlite::params![caller.project_id, task_id], |r| r.get::<_, Option<String>>(0))
+                .optional()
+                .map_err(DbError::from)
+        })
+        .map_err(|e| (-32000, e.to_string()))?
+        .flatten();
+    let keeps = existing.as_deref().unwrap_or(&caller.agent_id);
+    let asked = args.get("ownerId").and_then(Value::as_str);
+    if asked.is_some_and(|a| a != keeps) {
+        require_lead(state, caller)?;
+    }
+    // Omitted, the owner stays: a teammate moving a task along doesn't take it over.
+    let owner_id = Some(asked.unwrap_or(keeps));
     let now_ms = Utc::now().timestamp_millis();
 
     state
