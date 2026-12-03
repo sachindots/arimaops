@@ -9,7 +9,7 @@ use arima_auth::{
     VerifiedSession, SESSION_COOKIE_NAME, SESSION_MAX_AGE_SECS,
 };
 use arima_core::{MeetingKind, MeetingMinutes, MeetingUrgency, ServerRole, VoiceProvider};
-use arima_db::{forget_project, is_owner_only_gate, DbError};
+use arima_db::{forget_project, DbError};
 use axum::body::{Bytes, Body};
 use axum::extract::{Path, Query, State};
 use axum::http::header::{
@@ -1670,7 +1670,10 @@ async fn resolve_project_decision(
         .get(&decision_id)?
         .filter(|d| d.project_id == project_id)
         .ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "Decision not found."))?;
-    if existing.owner_only && !matches!(eff_role, ServerRole::Owner) {
+    // The same rule the socket applies: owner-only cards and gate waivers.
+    let (_, waives) = crate::ws::inspect_command_context(&state, "resolveDecision", &[json!(decision_id), body.clone()], Some(&project_id));
+    let owner_card = existing.owner_only || waives;
+    if owner_card && !matches!(eff_role, ServerRole::Owner) {
         let _ = record_audit(
             &state.inner.db,
             AuditWrite {
@@ -1689,6 +1692,10 @@ async fn resolve_project_decision(
             StatusCode::FORBIDDEN,
             "this approval or decision is restricted to the owner",
         ));
+    }
+
+    if owner_card {
+        require_step_up_if_remote(&session, &ctx)?;
     }
 
     exec_answer_decision(&state, &project_id, &[json!(decision_id), body.clone()], eff_role)
@@ -1831,6 +1838,7 @@ async fn join_project_meeting(
             "viewer role is strictly read-only",
         ));
     }
+    crate::meetings::require_in_project(&state, &meeting_id, &project_id).map_err(|e| ApiError::new(StatusCode::NOT_FOUND, e))?;
     let action = body.get("action").and_then(Value::as_str);
     let voice = body.get("voiceEnabled").and_then(Value::as_bool);
     let meeting = handle_meeting_action(&state, &meeting_id, action, voice, eff_role)
@@ -1854,6 +1862,7 @@ async fn add_project_meeting_turn(
             "viewer role is strictly read-only",
         ));
     }
+    crate::meetings::require_in_project(&state, &meeting_id, &project_id).map_err(|e| ApiError::new(StatusCode::NOT_FOUND, e))?;
     let speaker = body
         .get("speakerId")
         .and_then(Value::as_str)
@@ -1908,6 +1917,7 @@ async fn commit_project_meeting_minutes(
             "viewer role is strictly read-only",
         ));
     }
+    crate::meetings::require_in_project(&state, &meeting_id, &project_id).map_err(|e| ApiError::new(StatusCode::NOT_FOUND, e))?;
 
     let override_minutes = body
         .get("minutes")
@@ -1995,12 +2005,10 @@ async fn record_project_gate(
         .unwrap_or("passed");
     let note = body.get("note").and_then(Value::as_str);
     let url = body.get("url").and_then(Value::as_str);
-    let by_id = body
-        .get("byId")
-        .and_then(Value::as_str)
-        .unwrap_or(actor_name);
+    // As over the socket: only the owner records a gate by hand, and it is signed with their own name.
+    let by_id = actor_name;
 
-    if is_owner_only_gate(gate_id, gate_state, by_id) && !matches!(eff_role, ServerRole::Owner) {
+    if !matches!(eff_role, ServerRole::Owner) {
         let _ = record_audit(
             &state.inner.db,
             AuditWrite {
@@ -2010,16 +2018,17 @@ async fn record_project_gate(
                 project_id: Some(&project_id),
                 action: "gates.record",
                 target: Some(task_id),
-                summary: format!("denied owner-only gate {gate_id} ({gate_state})"),
+                summary: format!("denied gate {gate_id} ({gate_state}): owner only"),
                 remote: ctx.remote,
                 allowed: false,
             },
         );
         return Err(ApiError::new(
             StatusCode::FORBIDDEN,
-            "this gate or waiver is restricted to the owner",
+            "recording a gate is restricted to the owner",
         ));
     }
+    require_step_up_if_remote(&session, &ctx)?;
 
     let record = state.inner.gates.record_gate(
         &project_id,

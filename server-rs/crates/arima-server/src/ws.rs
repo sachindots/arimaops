@@ -354,7 +354,7 @@ async fn handle_socket(
                 &state,
                 &session_token,
                 remote,
-                requested_project.as_deref(),
+                Some(project.as_str()).filter(|p| !p.is_empty()),
                 &tx,
                 WsClientMessage {
                     id: String::new(),
@@ -370,7 +370,8 @@ async fn handle_socket(
             &state,
             &session_token,
             remote,
-            requested_project.as_deref(),
+            // The resolved id, never the `?project=` text: a slug or a made-up id would match no role row.
+            Some(project.as_str()).filter(|p| !p.is_empty()),
             &tx,
             client_msg,
         )
@@ -718,9 +719,9 @@ async fn execute_ws_command(
         }
         "recordGate" => exec_record_gate(state, project_id, actor_name, actor_role, args),
         "startMeeting" => exec_start_meeting(state, project_id, actor_name, args),
-        "joinMeeting" => exec_join_meeting(state, args, actor_role),
-        "addMeetingTurn" => exec_add_meeting_turn(state, actor_name, args),
-        "commitMeetingMinutes" => exec_commit_meeting_minutes(state, args),
+        "joinMeeting" => exec_join_meeting(state, project_id, args, actor_role),
+        "addMeetingTurn" => exec_add_meeting_turn(state, project_id, actor_name, args),
+        "commitMeetingMinutes" => exec_commit_meeting_minutes(state, project_id, args),
         "submitVisualFeedback" => {
             exec_submit_visual_feedback(state, project_id, actor_uid.unwrap_or(actor_name), args)
         }
@@ -1137,6 +1138,7 @@ fn exec_start_meeting(
 
 fn exec_join_meeting(
     state: &AppState,
+    project_id: &str,
     args: &[Value],
     actor_role: ServerRole,
 ) -> Result<(), String> {
@@ -1165,6 +1167,7 @@ fn exec_join_meeting(
             return Err("missing meetingId".into());
         };
 
+    crate::meetings::require_in_project(state, &meeting_id, project_id)?;
     handle_meeting_action(
         state,
         &meeting_id,
@@ -1177,6 +1180,7 @@ fn exec_join_meeting(
 
 fn exec_add_meeting_turn(
     state: &AppState,
+    project_id: &str,
     actor_name: &str,
     args: &[Value],
 ) -> Result<(), String> {
@@ -1223,6 +1227,7 @@ fn exec_add_meeting_turn(
             return Err("missing meetingId".into());
         };
 
+    crate::meetings::require_in_project(state, &meeting_id, project_id)?;
     add_turn_and_refresh_minutes(
         state,
         &meeting_id,
@@ -1236,7 +1241,7 @@ fn exec_add_meeting_turn(
     Ok(())
 }
 
-fn exec_commit_meeting_minutes(state: &AppState, args: &[Value]) -> Result<(), String> {
+fn exec_commit_meeting_minutes(state: &AppState, project_id: &str, args: &[Value]) -> Result<(), String> {
     let (meeting_id, minutes_override) =
         if let Some(mid) = args.first().and_then(Value::as_str) {
             let mins = args
@@ -1260,6 +1265,7 @@ fn exec_commit_meeting_minutes(state: &AppState, args: &[Value]) -> Result<(), S
             return Err("missing meetingId".into());
         };
 
+    crate::meetings::require_in_project(state, &meeting_id, project_id)?;
     commit_minutes_and_broadcast(state, &meeting_id, minutes_override)?;
     Ok(())
 }
@@ -1278,7 +1284,7 @@ fn exec_submit_visual_feedback(
     Ok(())
 }
 
-fn inspect_command_context(
+pub(crate) fn inspect_command_context(
     state: &AppState,
     cmd: &str,
     args: &[Value],
