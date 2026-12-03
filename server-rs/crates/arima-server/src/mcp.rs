@@ -1354,12 +1354,12 @@ fn require_review(state: &AppState, caller: &McpCaller, task_id: &str) -> Result
     if gates.is_empty() {
         return Ok(());
     }
-    let (status, owner) = state
+    let (status, owner, data) = state
         .inner
         .db
         .read(|conn| {
             use rusqlite::OptionalExtension;
-            conn.query_row("SELECT status, owner_id FROM tasks WHERE project_id = ?1 AND id = ?2", rusqlite::params![caller.project_id, task_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)))
+            conn.query_row("SELECT status, owner_id, data_json FROM tasks WHERE project_id = ?1 AND id = ?2", rusqlite::params![caller.project_id, task_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, String>(2)?)))
                 .optional()
                 .map_err(DbError::from)
         })
@@ -1369,14 +1369,15 @@ fn require_review(state: &AppState, caller: &McpCaller, task_id: &str) -> Result
         return Ok(());
     }
     let owner = owner.unwrap_or_else(|| caller.agent_id.clone());
+    let worked: Vec<String> = serde_json::from_str::<Value>(&data).ok().and_then(|d| serde_json::from_value(d["workedBy"].clone()).ok()).unwrap_or_default();
     let events = state.inner.gates.list_for_task(&caller.project_id, task_id).map_err(|e| (-32000, e.to_string()))?;
     for gate in &gates {
         let latest = events.iter().rfind(|e| &e.gate_id == gate);
-        if !latest.is_some_and(|e| e.state == "passed" && e.by_id != owner) {
+        if !latest.is_some_and(|e| e.state == "passed" && e.by_id != owner && !worked.contains(&e.by_id)) {
             return Err((
                 -32002,
                 format!(
-                    "{task_id} can't be done yet: its review gate \"{gate}\" isn't passed. A teammate other than {owner} reads the change and calls record_gate(taskId=\"{task_id}\", gateId=\"{gate}\", state=\"passed\", note=what they checked); the human owner can also waive it in the app. Then set the task done again."
+                    "{task_id} can't be done yet: its review gate \"{gate}\" isn't passed. A teammate who didn't work on it (not {owner}) reads the change and calls record_gate(taskId=\"{task_id}\", gateId=\"{gate}\", state=\"passed\", note=what they checked); the human owner can also waive it in the app. Then set the task done again."
                 ),
             ));
         }
@@ -1463,6 +1464,14 @@ fn tool_update_task(
                     now_ms
                 ],
             )?;
+            // Who reported progress on a task as its owner: they can't review it, even after it moves to someone else.
+            if args.get("status").is_some() && matches!(status, "in-progress" | "in-review" | "done") && owner_id == Some(caller.agent_id.as_str()) {
+                conn.execute(
+                    "UPDATE tasks SET data_json = json_set(data_json, '$.workedBy[#]', ?3) WHERE project_id = ?1 AND id = ?2
+                     AND NOT EXISTS (SELECT 1 FROM json_each(data_json, '$.workedBy') WHERE value = ?3)",
+                    rusqlite::params![caller.project_id, task_id, caller.agent_id],
+                )?;
+            }
             conn.execute(
                 "INSERT INTO task_events (project_id, task_id, status, stage_id, owner_id, at)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6)",

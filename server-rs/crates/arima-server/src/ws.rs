@@ -623,6 +623,46 @@ fn send_ack(tx: &mpsc::Sender<WsOutbound>, id: &str, ok: bool, error: Option<Str
     }
 }
 
+/// Starts the agent's container and everything that follows a start.
+async fn launch_agent(state: &AppState, project_id: &str, agent_id: &str) -> Result<(), String> {
+    state.inner.runtime.start(state, project_id, agent_id).await?;
+    state.inner.ws_hub.broadcast_project(project_id, &json!({ "type": "agent-status", "projectId": project_id, "agentId": agent_id, "state": "running", "note": null }).to_string());
+    refresh(state, project_id);
+    crate::delivery::kick_after_start(state, project_id, agent_id);
+    crate::usage_watch::watch(state, project_id, agent_id);
+    Ok(())
+}
+
+/// Starts again the agents that were meant to be running when HQ last stopped. Call at boot, after the old containers
+/// are removed. One that can't start keeps its place for the next boot. Returns how many started.
+pub async fn resume_agents(state: &AppState) -> usize {
+    if !state.inner.runtime.config.enabled {
+        return 0;
+    }
+    let projects: Vec<String> = state
+        .inner
+        .db
+        .read(|conn| {
+            let mut stmt = conn.prepare("SELECT id FROM projects WHERE archived = 0 AND paused = 0")?;
+            let rows = stmt.query_map([], |r| r.get::<_, String>(0))?;
+            rows.collect::<Result<Vec<_>, _>>().map_err(arima_db::DbError::from)
+        })
+        .unwrap_or_default();
+    let mut started = 0;
+    for project in projects {
+        if crate::usage_watch::cap_message(state, &project).is_some() {
+            continue;
+        }
+        for agent in state.inner.supervisor.resume_desired_agents(&project).await.unwrap_or_default() {
+            match launch_agent(state, &project, &agent).await {
+                Ok(()) => started += 1,
+                Err(e) => tracing::warn!(project, agent, "couldn't resume the agent: {e}"),
+            }
+        }
+    }
+    started
+}
+
 async fn execute_ws_command(
     state: &AppState,
     project_id: &str,
@@ -739,14 +779,10 @@ async fn execute_ws_command(
                 .start_agent(project_id, agent_id, None)
                 .await
                 .map_err(|e| e.to_string())?;
-            if let Err(e) = state.inner.runtime.start(state, project_id, agent_id).await {
+            if let Err(e) = launch_agent(state, project_id, agent_id).await {
                 let _ = state.inner.supervisor.stop_agent(project_id, agent_id).await;
                 return Err(e);
             }
-            state.inner.ws_hub.broadcast_project(project_id, &json!({ "type": "agent-status", "projectId": project_id, "agentId": agent_id, "state": "running", "note": null }).to_string());
-            refresh(state, project_id);
-            crate::delivery::kick_after_start(state, project_id, agent_id);
-            crate::usage_watch::watch(state, project_id, agent_id);
             Ok(())
         }
         "sendTerminalInput" => {

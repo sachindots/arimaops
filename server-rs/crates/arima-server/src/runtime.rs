@@ -494,22 +494,36 @@ impl AgentRuntime {
             map.insert(Self::key(project_id, agent_id), session.clone());
         }
         let (state, project, agent) = (state.clone(), project_id.to_owned(), agent_id.to_owned());
+        let mut mask = crate::mask::Masker::new(plan.secrets.iter().map(String::as_str));
         tokio::spawn(async move {
             let mut buf = vec![0u8; 8192];
             loop {
-                let n = match reader.read(&mut buf).await {
-                    Ok(0) | Err(_) => break,
-                    Ok(n) => n,
+                // A held tail is shown after a short quiet, so a prompt that merely looks like a key's start appears.
+                let (shown, ended) = tokio::select! {
+                    read = reader.read(&mut buf) => match read {
+                        Ok(0) | Err(_) => (mask.flush(), true),
+                        Ok(n) => (mask.push(&buf[..n]), false),
+                    },
+                    () = tokio::time::sleep(std::time::Duration::from_millis(250)), if mask.holds_back() => (mask.flush(), false),
                 };
+                if shown.is_empty() {
+                    if ended {
+                        break;
+                    }
+                    continue;
+                }
                 if let Ok(mut sb) = session.scrollback.lock() {
-                    sb.extend_from_slice(&buf[..n]);
+                    sb.extend_from_slice(&shown);
                     let over = sb.len().saturating_sub(SCROLLBACK_BYTES);
                     if over > 0 {
                         sb.drain(..over);
                     }
                 }
-                let event = json!({ "type": "terminal.output", "projectId": project, "agentId": agent, "data": String::from_utf8_lossy(&buf[..n]) });
+                let event = json!({ "type": "terminal.output", "projectId": project, "agentId": agent, "data": String::from_utf8_lossy(&shown) });
                 state.inner.ws_hub.broadcast_project_streams(&project, &event.to_string());
+                if ended {
+                    break;
+                }
             }
             state.inner.runtime.finished(&state, &project, &agent, &session).await;
         });
@@ -598,12 +612,21 @@ impl AgentRuntime {
         arima_agents::docker::validate_launch(&program, &args).map_err(|e| e.to_string())?;
 
         let mut env: HashMap<String, String> = crate::secrets::env_for(state, project_id, agent_id);
+        // Everything secret that goes into this container, so its terminal can blank it.
+        let mut secrets: Vec<String> = env.values().cloned().collect();
+        secrets.extend(token.clone());
         env.extend([("TERM".to_owned(), "xterm-256color".to_owned()), ("HOME".to_owned(), crate::cli::AGENT_HOME.to_owned())]);
         env.extend(mcp.env);
         env.extend(token.map(|t| (crate::cli::TOKEN_ENV.to_owned(), t)));
         if let Some(account) = agent["account"].as_str().filter(|a| !a.is_empty()) {
             let row = state.inner.vault_secrets.get_by_id(&format!("acct-{account}")).ok().flatten().ok_or_else(|| format!("The account \"{account}\" this agent uses doesn't exist."))?;
             let secret = state.inner.auth.vault().decrypt(format!("vault-secret:{}", row.id).as_bytes(), &row.secret_enc).map_err(|e| e.to_string())?;
+            let text = String::from_utf8_lossy(&secret).into_owned();
+            // A cloud account is a JSON object: its fields are secret on their own too.
+            if let Ok(Value::Object(fields)) = serde_json::from_str(&text) {
+                secrets.extend(fields.values().filter_map(|v| v.as_str().map(str::to_owned)));
+            }
+            secrets.push(text);
             for var in adapter.provider_env(&row.provider) {
                 env.insert((*var).to_owned(), String::from_utf8_lossy(&secret).into_owned());
             }
@@ -616,6 +639,7 @@ impl AgentRuntime {
         if let Some(hq) = self.config.hq_url.as_deref().filter(|_| egress != crate::egress::EgressMode::Off) {
             let policy = crate::egress::policy(egress, adapter.egress, agent);
             let token = state.inner.egress.admit(project_id, agent_id, &container, policy);
+            secrets.push(token.clone());
             env.extend(crate::egress::proxy_env(hq, self.config.egress_port, agent_id, &token));
         }
         std::fs::create_dir_all(dir.join(".agent-home")).map_err(|e| e.to_string())?;
@@ -729,6 +753,7 @@ impl AgentRuntime {
             mounted_trees: mounted_trees.into_iter().collect(),
             link_view,
             agent_view,
+            secrets,
         })
     }
 
@@ -764,6 +789,7 @@ pub(crate) struct Plan {
     mounted_trees: Vec<String>,
     link_view: Option<String>,
     agent_view: Option<String>,
+    pub(crate) secrets: Vec<String>,
 }
 
 #[cfg(test)]

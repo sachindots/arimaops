@@ -369,6 +369,16 @@ async fn handing_a_task_to_a_teammate_does_not_let_its_worker_sign_the_review() 
     let done = run("ghost", "update_task", json!({ "id": "T1", "title": "Feature", "status": "done" })).await;
     assert_eq!(done["error"]["code"], -32002, "the owner's own pass doesn't count: {done}");
 
+    // The lead can reassign, but work it submitted as its own still can't be signed by it afterwards.
+    run("cipher", "update_task", json!({ "id": "T3", "title": "Lead's own", "status": "review" })).await;
+    run("cipher", "update_task", json!({ "id": "T3", "title": "Lead's own", "status": "review", "ownerId": "ghost" })).await;
+    run("cipher", "record_gate", pass("T3")).await;
+    let done = run("ghost", "update_task", json!({ "id": "T3", "title": "Lead's own", "status": "done" })).await;
+    assert_eq!(done["error"]["code"], -32002, "whoever worked on it can't pass it: {done}");
+    run("nyx", "record_gate", pass("T3")).await;
+    let done = run("ghost", "update_task", json!({ "id": "T3", "title": "Lead's own", "status": "done" })).await;
+    assert_eq!(done["result"]["structuredContent"]["task"]["status"], "done", "{done}");
+
     // A reviewer who only moves the status doesn't become the owner, so its pass still counts.
     run("cipher", "update_task", json!({ "id": "T2", "title": "Fix", "status": "doing", "ownerId": "ghost" })).await;
     let moved = run("cipher", "update_task", json!({ "id": "T2", "title": "Fix", "status": "review" })).await;
