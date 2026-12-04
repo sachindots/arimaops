@@ -739,7 +739,8 @@ impl AgentRuntime {
                 "PidsLimit": 512,
                 "CapDrop": ["ALL"],
                 "SecurityOpt": ["no-new-privileges"],
-                "Tmpfs": { "/tmp": "rw,nosuid,size=256m" },
+                // `exec`: Docker's default is noexec, and CLIs load libraries from /tmp. The agent can already run files in its workspace.
+                "Tmpfs": { "/tmp": "rw,exec,nosuid,size=256m" },
                 "NetworkMode": if enforce.is_some() { self.config.internal_network(&slug) } else { self.config.network.clone() },
                 "Init": true,
                 "RestartPolicy": { "Name": "no" }

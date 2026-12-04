@@ -34,7 +34,7 @@ async fn an_agent_runs_in_a_container_and_its_terminal_round_trips() {
     let tag = uuid::Uuid::new_v4().simple().to_string();
     let image = format!("arima-rt-test-agent:{tag}");
     let network = format!("arima-rt-test-{tag}");
-    assert!(docker(&["build", "-t", &image, "-"], Some("FROM busybox:1.36\nRUN printf '#!/bin/sh\\nexec cat\\n' > /bin/opencode && chmod +x /bin/opencode\n")), "the test image builds");
+    assert!(docker(&["build", "-t", &image, "-"], Some("FROM busybox:1.36\nRUN printf '#!/bin/sh\\ncp /bin/echo-ok /tmp/lib && /tmp/lib || exit 7\\nexec cat\\n' > /bin/opencode && printf '#!/bin/sh\\n' > /bin/echo-ok && chmod +x /bin/opencode /bin/echo-ok\n")), "the test image builds");
     let root = tempfile::TempDir::new().unwrap();
     // SAFETY: this test binary has one test and sets these before any other thread reads the environment.
     unsafe {
