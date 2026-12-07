@@ -380,6 +380,8 @@ export function createMockSource(): OfficeDataSource {
       world.activity("config", agentId, `Stored the ${service} key ${agentId ? `for ${world.name(agentId)}` : "for every sandbox"} (mock)`);
     },
 
+    shareSignIn: () => {},
+    forgetSignIn: () => {},
     removeSecret(agentId, service) {
       const sbx = world.snap.sbx;
       if (agentId === null) sbx.globalKeys = sbx.globalKeys.filter((k) => k !== service);

@@ -159,6 +159,36 @@ export function AgentDrawer({ id, initialTab }: { id: string; initialTab?: Agent
                 Apply & Restart
               </button>
             )}
+            {agent.cli === "agy" && !isViewer &&
+              (snap.sbx.sharedSignIns?.includes(agent.cli) ? (
+                <button
+                  type="button"
+                  className="btn px-2 py-0.5 text-[12px]"
+                  onClick={() =>
+                    void ask
+                      .confirm("Forget the team sign-in?", "Every Antigravity agent in this project has to sign in again at its next start.", { ok: "Forget", danger: true })
+                      .then((ok) => ok && officeActions.forgetSignIn(agent.cli))
+                  }
+                >
+                  Team sign-in on · Forget
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn px-2 py-0.5 text-[12px]"
+                  onClick={() =>
+                    void ask
+                      .confirm(
+                        "Use this sign-in for the whole team?",
+                        `Sign in as ${agent.name} first. Every Antigravity agent in this project gets this sign-in at its next start. Agents can read it and run commands without asking.`,
+                        { ok: "Use for team" },
+                      )
+                      .then((ok) => ok && officeActions.shareSignIn(agent.id))
+                  }
+                >
+                  Use this sign-in for the team
+                </button>
+              ))}
           </div>
         </div>
       </DrawerHeader>

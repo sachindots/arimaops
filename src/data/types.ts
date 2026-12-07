@@ -736,6 +736,7 @@ export interface SbxState {
   /** Absent from the v1 server. */
   egress?: EgressState;
   globalKeys: string[]; // service keys available to every sandbox
+  sharedSignIns?: AgentCli[]; // CLIs whose one sign-in the whole project uses
   projectEnv?: { path: string; exists: boolean; keys: string[] };
   agents: Record<string, SbxAgentState>;
   checkedAt: string;

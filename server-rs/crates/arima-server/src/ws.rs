@@ -692,6 +692,8 @@ async fn execute_ws_command(
         "setSecret" => crate::secrets::set_secret(state, project_id, args),
         "removeSecret" => crate::secrets::remove_secret(state, project_id, args),
         "openEnvFile" => crate::secrets::open_env_file(),
+        "shareSignIn" => crate::secrets::share_sign_in(state, project_id, args),
+        "forgetSignIn" => crate::secrets::forget_sign_in(state, project_id, args),
         "saveAccount" => crate::secrets::save_account(state, project_id, args),
         "testAccountKey" => crate::key_test::run(state, project_id, args).await,
         "removeAccount" => crate::secrets::remove_account(state, project_id, args),

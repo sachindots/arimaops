@@ -1374,6 +1374,7 @@ async fn delete_project(
         state.inner.config.data_root.as_deref(),
     )?;
     state.inner.preview_registry.remove_project(&project_id);
+    crate::secrets::forget_project_logins(&state, &project_id);
 
     let _ = record_audit(
         &state.inner.db,

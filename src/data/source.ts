@@ -183,6 +183,8 @@ export interface OfficeDataSource {
   /** A service key for one agent's sandbox, or every sandbox (agentId null). The value goes to sbx via stdin; HQ never keeps it. */
   setSecret(agentId: string | null, service: string, value: string): void;
   removeSecret(agentId: string | null, service: string): void;
+  shareSignIn(agentId: string): void;
+  forgetSignIn(cli: AgentCli): void;
   /** Write-only app variables (.env) for all agents (agentId null) or one agent. HQ never echoes values back. */
   setEnvVar(agentId: string | null, name: string, value: string): void;
   removeEnvVar(agentId: string | null, name: string): void;

@@ -15,6 +15,7 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
+use arima_core::PreviewMode;
 use axum::body::Body;
 use axum::extract::ws::{Message as AxumWsMsg, WebSocket, WebSocketUpgrade};
 use axum::extract::{FromRequestParts, Query, Request, State};
@@ -629,6 +630,11 @@ async fn proxy_http_request(
             continue;
         }
         upstream_req = upstream_req.header(name.clone(), value.clone());
+    }
+
+    // Dev servers refuse host names they don't know, such as a container's.
+    if target.mode == PreviewMode::Container {
+        upstream_req = upstream_req.header(axum::http::header::HOST, format!("localhost:{}", target.port));
     }
 
     if !body_bytes.is_empty() {
