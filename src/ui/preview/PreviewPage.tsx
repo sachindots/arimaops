@@ -80,7 +80,7 @@ export function PreviewPage() {
   const [targetId, setTargetId] = useState<string>(targets[0]?.id ?? "");
   const activeTarget = targets.find((t) => t.id === targetId) ?? targets[0] ?? null;
 
-  const [urlInput, setUrlInput] = useState<string>(activeTarget?.previewUrl ?? "http://localhost:3000/knowledge/upload");
+  const [urlInput, setUrlInput] = useState<string>(activeTarget?.previewUrl ?? "");
   const [viewport, setViewport] = useState<ViewportPreset>("desktop");
   const [mode, setMode] = useState<PreviewInteractMode>("browse");
   const [tool, setTool] = useState<DrawTool>("pen");
@@ -647,7 +647,7 @@ export function PreviewPage() {
                   <p className="m-0 max-w-[420px] text-[13px] text-muted">
                     {tokenError
                       ? tokenError
-                      : "Start a local, container, or sandbox dev server (e.g. port 3000, 5173, or 4173) and click Refresh to load it inside the origin-isolated preview proxy."}
+                      : "Ask the lead to start the app for preview, then press Refresh."}
                   </p>
                   <button
                     type="button"

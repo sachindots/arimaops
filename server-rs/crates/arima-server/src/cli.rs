@@ -76,6 +76,8 @@ pub struct CliAdapter {
     /// Native file format rendered into `agents_dir` for this CLI.
     pub agent_format: AgentFormat,
     /// Hosts the CLI needs for its model providers' APIs and its own sign-in (egress rules, see `crate::egress`).
+    /// Where the CLI keeps its sign-in inside its home, when one sign-in can serve the whole team.
+    pub login_file: Option<&'static str>,
     pub egress: &'static [&'static str],
 }
 
@@ -105,6 +107,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         skills_dir: Some("/workspace/.agent-home/.claude/skills"),
         agents_dir: Some("/workspace/.agent-home/.claude/agents"),
         agent_format: AgentFormat::ClaudeMd,
+        login_file: None,
         egress: &["anthropic.com", "*.anthropic.com", "claude.ai", "*.claude.ai", "claude.com", "*.claude.com"],
     },
     CliAdapter {
@@ -118,6 +121,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         skills_dir: Some("/workspace/.agent-home/.agents/skills"),
         agents_dir: Some("/workspace/.agent-home/.codex/agents"),
         agent_format: AgentFormat::CodexToml,
+        login_file: None,
         egress: &["openai.com", "*.openai.com", "chatgpt.com", "*.chatgpt.com"],
     },
     CliAdapter {
@@ -131,6 +135,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         skills_dir: Some("/workspace/.agent-home/.config/opencode/skills"),
         agents_dir: Some("/workspace/.agent-home/.config/opencode/agents"),
         agent_format: AgentFormat::OpencodeMd,
+        login_file: None,
         egress: &["opencode.ai", "*.opencode.ai", "models.dev", "openai.com", "*.openai.com", "openrouter.ai", "*.openrouter.ai", "api.deepseek.com"],
     },
     CliAdapter {
@@ -144,6 +149,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         skills_dir: Some("/workspace/.agent-home/.gemini/skills"),
         agents_dir: Some("/workspace/.agent-home/.gemini/agents"),
         agent_format: AgentFormat::GeminiMd,
+        login_file: None,
         egress: &["*.googleapis.com", "accounts.google.com", "*.google.com", "*.gstatic.com"],
     },
     CliAdapter {
@@ -157,6 +163,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         skills_dir: Some("/workspace/.agent-home/.copilot/skills"),
         agents_dir: Some("/workspace/.agent-home/.copilot/agents"),
         agent_format: AgentFormat::CopilotAgentMd,
+        login_file: None,
         egress: &["*.githubcopilot.com", "github.com", "*.github.com"],
     },
     CliAdapter {
@@ -170,6 +177,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         skills_dir: Some("/workspace/.agent-home/.gemini/config/skills"),
         agents_dir: Some("/workspace/.agent-home/.gemini/config/agents"),
         agent_format: AgentFormat::AgyMd,
+        login_file: Some(".gemini/antigravity-cli/antigravity-oauth-token"),
         egress: &["antigravity.google", "*.googleapis.com", "accounts.google.com", "*.google.com", "*.gstatic.com"],
     },
 ];

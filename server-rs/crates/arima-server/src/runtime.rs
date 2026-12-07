@@ -419,7 +419,13 @@ impl AgentRuntime {
         let _ = self.engine.remove_network(&net).await;
     }
 
-    fn container_name(&self, state: &AppState, project_id: &str, agent_id: &str) -> String {
+    /// One agent's private folder, as HQ sees it.
+    pub(crate) fn agent_dir(&self, state: &AppState, project_id: &str, agent_id: &str) -> std::path::PathBuf {
+        let slug = crate::team::project_slug(state, project_id).unwrap_or_else(|| project_id.to_owned());
+        self.config.workspaces_root.join(slug).join(agent_id)
+    }
+
+    pub(crate) fn container_name(&self, state: &AppState, project_id: &str, agent_id: &str) -> String {
         format!("hq-{}-{agent_id}", crate::team::project_slug(state, project_id).unwrap_or_else(|| project_id.to_owned()))
     }
 
@@ -565,7 +571,7 @@ impl AgentRuntime {
         let (program, mut args) = adapter.launch_args(&agent["model"]);
 
         let slug = crate::team::project_slug(state, project_id).unwrap_or_else(|| project_id.to_owned());
-        let dir = self.config.workspaces_root.join(&slug).join(agent_id);
+        let dir = self.agent_dir(state, project_id, agent_id);
         std::fs::create_dir_all(&dir).map_err(|e| format!("couldn't create the agent's folder: {e}"))?;
         let name = agent["name"].as_str().unwrap_or(agent_id);
         let role_id = agent["roleId"].as_str().unwrap_or_default();
@@ -585,6 +591,10 @@ impl AgentRuntime {
             checkout.display(),
             code.join("repo").display()
         ));
+        // The owner sees the work in Preview, which looks inside the agents' containers.
+        if lead {
+            role.push_str(&format!("\n\n## Showing your work\n\nOnce there is something to look at in a browser, serve the merged result from `{}` on port {}, listening on 0.0.0.0, and keep it running in the background. The owner opens it from Preview. Do this before you ask the owner to look.", code.join("repo").display(), crate::preview::AGENT_PREVIEW_PORT));
+        }
         role.push_str(&crate::subagents::role_note(adapter, &subagents));
         let body = refresh_role(std::fs::read_to_string(&role_path).ok().as_deref(), &role);
         std::fs::write(&role_path, body).map_err(|e| e.to_string())?;
@@ -630,6 +640,25 @@ impl AgentRuntime {
             for var in adapter.provider_env(&row.provider) {
                 env.insert((*var).to_owned(), String::from_utf8_lossy(&secret).into_owned());
             }
+        }
+        // An agent that has its own sign-in file keeps it: its CLI may have refreshed it since.
+        if let Some((file, token)) = adapter.login_file.zip(crate::secrets::shared_login(state, project_id, cli)) {
+            let path = dir.join(".agent-home").join(file);
+            no_links(&dir, &path)?;
+            if !path.exists() {
+                write_private(&path, &token)?;
+            }
+            if let Ok(parsed) = serde_json::from_str::<Value>(&token) {
+                let mut left = vec![&parsed];
+                while let Some(v) = left.pop() {
+                    match v {
+                        Value::String(s) if s.len() >= 16 => secrets.push(s.clone()),
+                        Value::Object(o) => left.extend(o.values()),
+                        _ => {}
+                    }
+                }
+            }
+            secrets.push(token);
         }
         let container = self.container_name(state, project_id, agent_id);
         let egress = crate::egress::mode(state, project_id);

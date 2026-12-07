@@ -97,6 +97,8 @@ pub fn authorize_command(cmd: &str, ctx: &AuthContext) -> CommandVerdict {
             | "openEnvFile"
             | "setSecret"
             | "removeSecret"
+            | "shareSignIn"
+            | "forgetSignIn"
             | "saveAccount"
             | "testAccountKey"
             | "removeAccount"

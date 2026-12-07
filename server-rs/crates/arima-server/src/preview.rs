@@ -7,12 +7,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
 use arima_core::{
+    PreviewMode,
     ConsoleErrorEntry, ElementSelection, FeedbackRoute, OutboxMessageKind, PreviewTarget,
     VisualFeedback, WsServerEvent,
 };
 use arima_db::DbError;
 use arima_proxy::{
-    build_subdomain_preview_origin, normalize_strict_origin, DEFAULT_LOCAL_PROBE_PORTS,
+    build_subdomain_preview_origin, normalize_strict_origin, DEFAULT_LOCAL_PROBE_PORTS, RegisteredUpstream,
 };
 use base64::engine::general_purpose::STANDARD as BASE64_STD;
 use base64::Engine;
@@ -181,6 +182,46 @@ pub fn preview_origin_for_request(
     (preview_origin, hq_origin)
 }
 
+/// The port the lead is told to serve the project's app on.
+pub(crate) const AGENT_PREVIEW_PORT: u16 = 4173;
+
+/// Registers the dev servers listening inside this project's agent containers, which HQ reaches by name on their
+/// shared network, and drops the ones that have gone.
+async fn register_agent_servers(state: &AppState, project_id: &str, slug: &str) {
+    let Some(model) = crate::team::load(state, project_id) else { return };
+    let mut probes = tokio::task::JoinSet::new();
+    for agent in &model.team {
+        let Some(agent_id) = agent["id"].as_str() else { continue };
+        let host = state.inner.runtime.container_name(state, project_id, agent_id);
+        let name = agent["name"].as_str().unwrap_or(agent_id).to_owned();
+        for &port in DEFAULT_LOCAL_PROBE_PORTS {
+            let (agent_id, host, name) = (agent_id.to_owned(), host.clone(), name.clone());
+            probes.spawn(async move {
+                let connect = tokio::net::TcpStream::connect((host.as_str(), port));
+                let live = tokio::time::timeout(std::time::Duration::from_millis(300), connect).await.is_ok_and(|r| r.is_ok());
+                (agent_id, host, name, port, live)
+            });
+        }
+    }
+    while let Some(Ok((agent_id, host, name, port, live))) = probes.join_next().await {
+        let id = format!("container-{slug}-{agent_id}-{port}");
+        if live {
+            state.inner.preview_registry.register(RegisteredUpstream {
+                id,
+                project_id: project_id.to_owned(),
+                project_slug: slug.to_owned(),
+                agent_id: Some(agent_id),
+                label: format!("{name}'s app (:{port})"),
+                mode: PreviewMode::Container,
+                upstream_host: host,
+                port,
+            });
+        } else {
+            state.inner.preview_registry.remove(&id);
+        }
+    }
+}
+
 /// Discovers and returns all live/registered [`PreviewTarget`] entries for `project_id`.
 pub async fn discover_project_targets(
     state: &AppState,
@@ -190,6 +231,7 @@ pub async fn discover_project_targets(
     let Some((slug, _)) = lookup_project_meta(state, project_id).map_err(|e| e.to_string())? else {
         return Err(format!("project '{project_id}' not found"));
     };
+    register_agent_servers(state, project_id, &slug).await;
     let excluded = [state.inner.config.port, state.inner.config.preview_port];
     let targets = state
         .inner
