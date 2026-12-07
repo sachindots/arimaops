@@ -1,9 +1,8 @@
 import { BRAND } from "../../data/brand";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { SetupCheck, SetupStatus } from "../../data/types";
 import { officeActions, useOffice } from "../../store/office";
 import { ui } from "../../store/ui";
-import { TerminalView } from "../drawers/TerminalView";
 
 const ICON: Record<SetupStatus, [string, string]> = {
   ok: ["✓", "#10b981"],
@@ -20,7 +19,7 @@ const NEEDED: Record<SetupCheck["neededFor"], string> = {
   github: "for PRs & reviews",
 };
 
-function CheckRow({ c, running, onRun }: { c: SetupCheck; running: boolean; onRun: () => void }) {
+function CheckRow({ c }: { c: SetupCheck }) {
   const [copied, setCopied] = useState(false);
   const [icon, color] = ICON[c.status];
   return (
@@ -50,11 +49,6 @@ function CheckRow({ c, running, onRun }: { c: SetupCheck; running: boolean; onRu
                   >
                     {copied ? "Copied" : "Copy"}
                   </button>
-                  {c.fix.runnable && (
-                    <button className="btn px-2 text-[12px]" disabled={running} onClick={onRun}>
-                      {running ? "Running…" : "Run in terminal"}
-                    </button>
-                  )}
                 </>
               )}
               {c.fix.docs && (
@@ -73,9 +67,6 @@ function CheckRow({ c, running, onRun }: { c: SetupCheck; running: boolean; onRu
 /** "Get ArimaOps ready": what's missing on this machine and how to fix it. */
 export function SetupChecklist() {
   const setup = useOffice((s) => s.snap?.setup);
-  const [runningId, setRunningId] = useState<string | null>(null);
-  const [big, setBig] = useState(false);
-  const termBox = useRef<HTMLDivElement>(null);
   if (!setup) return null;
 
   return (
@@ -89,12 +80,6 @@ export function SetupChecklist() {
         </div>
         <div className="scroll-thin min-h-0 overflow-y-auto px-4 py-2">
           <div className="mb-2 flex flex-wrap gap-2 text-[13px]">
-            <span className="chip chip-dot" style={{ ["--c" as string]: setup.sandboxReady ? "#10b981" : "#ef4444" }}>
-              Sandboxes {setup.sandboxReady ? "ready" : "not ready"}
-            </span>
-            <span className="chip chip-dot" style={{ ["--c" as string]: setup.localReady ? "#10b981" : "#6b7280" }}>
-              Local mode {setup.localReady ? "ready" : "not ready"}
-            </span>
             {setup.checks.some((c) => c.neededFor === "container") && (
               <span className="chip chip-dot" style={{ ["--c" as string]: setup.containerReady ? "#10b981" : "#ef4444" }}>
                 Containers {setup.containerReady ? "ready" : "not ready"}
@@ -103,42 +88,12 @@ export function SetupChecklist() {
           </div>
           <ul>
             {setup.checks.map((c) => (
-              <CheckRow
-                key={c.id}
-                c={c}
-                running={runningId === c.id}
-                onRun={() => {
-                  setRunningId(c.id);
-                  officeActions.runSetupFix(c.id);
-                  window.setTimeout(() => termBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-                }}
-              />
+              <CheckRow key={c.id} c={c} />
             ))}
           </ul>
-          {runningId && (
-            <div ref={termBox} className={big ? "fixed inset-0 z-[55] flex flex-col bg-cream" : "mb-2 mt-1 scroll-mt-2 overflow-hidden rounded-lg border border-[var(--border-hairline)]"}>
-              <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] bg-cream-2 px-3 py-1.5 text-[13px] text-ink">
-                <span className="min-w-0 flex-1 truncate">{setup.checks.find((c) => c.id === runningId)?.label ?? "Running"} · type here if it asks for input</span>
-                <button className="btn px-2 py-1 text-[12px]" onClick={() => setBig(!big)}>
-                  {big ? "Exit full screen" : "Full screen"}
-                </button>
-                <button className="btn px-2 py-1 text-[12px]" onClick={() => (setBig(false), setRunningId(null))}>
-                  Hide
-                </button>
-              </div>
-              <div className={big ? "min-h-0 flex-1" : "h-[min(62vh,520px)]"}>
-                <TerminalView key={runningId} agentId={`setup:${runningId}`} />
-              </div>
-            </div>
-          )}
-          {!setup.sandboxReady && setup.localReady && (
-            <p className="mb-2 border border-orange bg-[rgba(192,77,255,0.14)] px-3 py-2 text-[13px]">
-              Sandboxes aren't available here, but Local mode is. Set agents to <b>Local</b> in Settings → Team. They run plain Claude Code in their own folder, with permission prompts on.
-            </p>
-          )}
         </div>
         <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] px-4 py-2.5">
-          <span className="text-[12px] text-muted">{BRAND.name} never runs sudo or install scripts for you. "Run in terminal" shows exactly what runs.</span>
+          <span className="text-[12px] text-muted">{BRAND.name} never runs sudo or install scripts for you.</span>
           <button className="btn" onClick={() => ui.closeSetup()}>
             Continue
           </button>

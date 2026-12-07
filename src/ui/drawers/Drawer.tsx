@@ -5,10 +5,8 @@ import { Icon } from "../deck/Icon";
 import { AgentDrawer } from "./AgentDrawer";
 import { BoardsDrawer } from "./BoardsDrawer";
 import { CtoDrawer } from "./CtoDrawer";
-import { EnvironmentDrawer } from "./EnvironmentDrawer";
 import { PrDrawer } from "./PrDrawer";
 import { ActionItemsDrawer } from "./ActionItemsDrawer";
-import { TerminalDrawer } from "./TerminalDrawer";
 import { FindingsDrawer } from "./FindingsDrawer";
 import { FlowDrawer } from "./FlowDrawer";
 
@@ -126,7 +124,7 @@ export function DrawerHost() {
   const reduce = useReducedMotion();
   const width = useUi((s) => s.drawerWidth);
   const maximized = useUi((s) => s.drawerMaximized);
-  const key = drawer ? (drawer.kind === "agent" ? `agent:${drawer.id}` : drawer.kind === "env" ? `env:${drawer.name}` : drawer.kind) : null;
+  const key = drawer ? (drawer.kind === "agent" ? `agent:${drawer.id}` : drawer.kind) : null;
 
   // The task board needs room for its columns: it opens as a large centered modal, not a side drawer.
   if (drawer?.kind === "boards")
@@ -166,8 +164,6 @@ export function DrawerHost() {
           {drawer.kind === "agent" && <AgentDrawer id={drawer.id} initialTab={drawer.tab} />}
           {drawer.kind === "prs" && <PrDrawer />}
           {drawer.kind === "actions" && <ActionItemsDrawer />}
-          {drawer.kind === "env" && <EnvironmentDrawer name={drawer.name} />}
-          {drawer.kind === "terminal" && <TerminalDrawer />}
           {drawer.kind === "cto" && <CtoDrawer />}
           {drawer.kind === "findings" && <FindingsDrawer />}
           {drawer.kind === "flow" && <FlowDrawer />}

@@ -15,19 +15,15 @@ function EnvVarEditor({
   keys,
   inherited,
   filePath,
-  fileExists,
   onSet,
   onRemove,
-  onOpenFile,
   suggestGithubToken,
 }: {
   keys: string[];
   inherited?: string[];
   filePath?: string;
-  fileExists?: boolean;
   onSet: (name: string, value: string) => void;
   onRemove: (name: string) => void;
-  onOpenFile?: () => void;
   suggestGithubToken?: boolean;
 }) {
   const [name, setName] = useState("");
@@ -126,11 +122,6 @@ function EnvVarEditor({
         <code className="min-w-0 flex-1 truncate rounded-lg border border-white/10 bg-cream px-2 py-0.5 font-term text-[12px]" title={filePath}>
           {filePath ?? "—"}
         </code>
-        {onOpenFile && (
-          <button type="button" className="btn text-[12px]" onClick={onOpenFile}>
-            {fileExists ? "Open" : "Create & open"}
-          </button>
-        )}
       </div>
     </div>
   );
@@ -341,7 +332,6 @@ export function SandboxSettingsTab({ initialAgentId }: { initialAgentId?: string
         <EnvVarEditor
           keys={sbx.projectEnv?.keys ?? []}
           filePath={sbx.projectEnv?.path}
-          fileExists={sbx.projectEnv?.exists}
           suggestGithubToken
           onSet={(n, v) => officeActions.setEnvVar(null, n, v)}
           onRemove={(n) => officeActions.removeEnvVar(null, n)}
@@ -409,10 +399,8 @@ export function SandboxSettingsTab({ initialAgentId }: { initialAgentId?: string
           keys={state?.envFile.keys ?? []}
           inherited={sbx.projectEnv?.keys ?? []}
           filePath={state?.envFile.path}
-          fileExists={state?.envFile.exists}
           onSet={(n, v) => officeActions.setEnvVar(agent.id, n, v)}
           onRemove={(n) => officeActions.removeEnvVar(agent.id, n)}
-          onOpenFile={() => officeActions.openEnvFile(agent.id)}
         />
         <p className="mt-2 text-[12px] font-semibold text-orange">⚠ These values enter the agent's environment, and the agent can read them. Use test or development credentials.</p>
       </section>

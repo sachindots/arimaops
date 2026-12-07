@@ -2,7 +2,7 @@
 // age), and the selected PR's review summary beside it. Merging stays a human action on GitHub.
 import { useState } from "react";
 import type { PullRequest } from "../../data/types";
-import { isViewer, reviewToolLabel, useOffice } from "../../store/office";
+import { isViewer, useOffice } from "../../store/office";
 import { ui } from "../../store/ui";
 import { Icon } from "../deck/Icon";
 import { ago, Portrait, ReviewChip, useNow } from "../kit";
@@ -28,7 +28,6 @@ export function PrDrawer() {
   const [picked, setPicked] = useState<number | null>(null);
   const [mobileDetail, setMobileDetail] = useState(false);
   if (!snap) return null;
-  const wf = snap.config.workflow;
   const open = snap.pullRequests.filter((p) => !p.merged && !p.closed).sort((a, b) => b.number - a.number);
   const merged = snap.pullRequests.filter((p) => p.merged).sort((a, b) => b.number - a.number).slice(0, 30);
   const list = tab === "open" ? open : merged;
@@ -39,7 +38,7 @@ export function PrDrawer() {
   return (
     <>
       <DrawerHeader>
-        <PageTitle title="Pull requests" context={<>Review: {wf.review.enabled ? reviewToolLabel[wf.review.tool] : "off"} · Merge: {wf.merge.by === "lead" ? "the lead" : "you"}</>} />
+        <PageTitle title="Pull requests" />
       </DrawerHeader>
       <nav className="flex shrink-0 gap-1 border-b border-[var(--border-hairline)] px-4" aria-label="Pull request lists">
         {(["open", "merged"] as const).map((t) => (

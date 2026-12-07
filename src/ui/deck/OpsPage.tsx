@@ -15,7 +15,6 @@ export function OpsPage() {
   const openFindings = useOffice(
     (s) => (s.snap?.findings ?? []).filter((f) => f.status === "open" || f.status === "confirmed").length,
   );
-  const envs = useOffice((s) => s.snap?.environments ?? []);
 
   const item = (icon: string, label: string, sub: string, onClick: () => void, show = true): ReactNode =>
     show && (
@@ -39,21 +38,14 @@ export function OpsPage() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <DrawerHeader>
-        <PageTitle title="Ops & Tools" context="Telemetry, host shell, environments, and multi-project controls" />
+        <PageTitle title="Ops & Tools" context="Telemetry and multi-project controls" />
       </DrawerHeader>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
         <ul className="m-0 mx-auto grid w-full max-w-[1000px] list-none grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3 p-0">
           {item("precision_manufacturing", "Factory & Benchmarks", "14-day metrics, task scorers, nightly proposals & replay suite", () => ui.openFactory())}
           {item("query_stats", "Usage & budgets", "Tokens, cost by agent, and daily role budgets", () => ui.openUsage())}
-          {item("terminal", "Host terminal", "A shell on the server: the repo, an agent's folder, or any path", () => ui.openTerminal(), !isViewer)}
-          {item(
-            "cloud_done",
-            `Environments${envs.length ? ` · ${envs.length}` : ""}`,
-            "Deployed previews and per-agent environments",
-            () => (envs[0] ? ui.openEnv(envs[0].name) : ui.openSettings("workflow")),
-          )}
           {item("grid_view", "Command grid", "Every agent of every project, needs-you first", () => ui.setView("command", false))}
-          {item("folder_open", "Projects", "Switch, create, pause, archive, or delete projects", () => ui.openCto())}
+          {item("folder_open", "Projects", "Switch, create, or delete projects", () => ui.openCto())}
           {item("flag", "Goals & outcomes", "Project goals, metrics, and linked board tasks", () => ui.openGoals())}
           {item("groups", "Standups & meetings", "Lead-moderated rooms, voice call & 1-click minutes", () => ui.openMeetings())}
           {item("preview", "Live preview & draw", "Preview dev servers, pick DOM elements & annotate", () => ui.openPreview())}

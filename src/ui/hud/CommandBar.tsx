@@ -47,7 +47,6 @@ export function CommandBar({ snap }: { snap: OfficeSnapshot }) {
     ];
     if (!isViewer) {
       base.push(
-        { id: "terminal", label: "Ops — Host Terminal", sub: "Host shell & logs", tag: "OPS", run: () => ui.openTerminal() },
         { id: "settings", label: "System settings", sub: "Project, team & workflow, access & security, integrations", tag: "CFG", run: () => ui.openSettings("project") },
       );
     }

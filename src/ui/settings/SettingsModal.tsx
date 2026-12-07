@@ -1,4 +1,3 @@
-import { motion, useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
 import { ui, useUi, type SettingsTab } from "../../store/ui";
 import { Icon } from "../deck/Icon";
@@ -8,7 +7,6 @@ import { UsersSettings } from "./UsersSettings";
 import { BoardsSettings } from "./BoardsSettings";
 import { ProjectSettings } from "./ProjectSettings";
 import { SandboxSettingsTab } from "./SandboxSettings";
-import { StackSettings } from "./StackSettings";
 import { McpSettings } from "./McpSettings";
 import { PacksSettings } from "./PacksSettings";
 import { LicenseCard } from "./LicenseCard";
@@ -20,8 +18,7 @@ const GROUPS: { label: string; items: { id: SettingsTab; label: string; hint: st
   {
     label: "Project",
     items: [
-      { id: "project", label: "General", hint: "Name, repo, spend caps, scope, rituals" },
-      { id: "stack", label: "Stack", hint: "Frameworks and tools" },
+      { id: "project", label: "General", hint: "Name, repo, spend caps, goals" },
       { id: "boards", label: "Boards", hint: "Progress boards" },
     ],
   },
@@ -29,7 +26,7 @@ const GROUPS: { label: string; items: { id: SettingsTab; label: string; hint: st
     label: "Team & Workflow",
     items: [
       { id: "team", label: "Agents and roles", hint: "Models, budgets, skills" },
-      { id: "workflow", label: "Review and merge", hint: "Gates, merge, deploy" },
+      { id: "workflow", label: "GitHub", hint: "Pull request updates and security review" },
     ],
   },
   {
@@ -61,7 +58,6 @@ function Section({ tab, agentId }: { tab: SettingsTab; agentId?: string }) {
       {tab === "users" && <UsersSettings />}
       {tab === "license" && <LicenseCard />}
       {tab === "workflow" && <WorkflowSettings />}
-      {tab === "stack" && <StackSettings />}
       {tab === "mcp" && <McpSettings />}
       {tab === "packs" && <PacksSettings />}
       {tab === "sandbox" && <SandboxSettingsTab initialAgentId={agentId} />}
@@ -156,53 +152,6 @@ export function SettingsPage() {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Phones and tablets: the same sections, full screen. */
-export function SettingsModal() {
-  const settings = useUi((s) => s.settings);
-  const reduce = useReducedMotion();
-  if (!settings) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-40 grid grid-cols-[minmax(0,1fr)] place-items-center bg-black/45 p-0 backdrop-blur-xs md:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Settings"
-      onMouseDown={(e) => e.target === e.currentTarget && ui.closeSettings()}
-    >
-      <motion.div
-        initial={reduce ? false : { y: -12, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.15, ease: "easeOut" }}
-        className="hud-drawer flex h-[100dvh] w-full flex-col overflow-hidden border md:h-[min(760px,calc(100dvh-2rem))] md:w-[min(1080px,100%)] md:rounded-xl"
-      >
-        <div className="flex items-center gap-3 border-b border-[var(--border-hairline)] px-5 py-3">
-          <h2 className="m-0 flex-1 text-[15px] font-semibold text-ink">Settings</h2>
-          <span className="hidden items-center gap-1.5 text-[12px] text-muted sm:flex">
-            <i className="saved-dot h-1.5 w-1.5 rounded-full bg-green" />
-            Saved as you go
-          </span>
-          <button
-            type="button"
-            className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-muted transition-colors hover:bg-cream-2 hover:text-ink"
-            aria-label="Close settings"
-            onClick={() => ui.closeSettings()}
-          >
-            <Icon name="close" size={18} />
-          </button>
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-          <Nav tab={settings.tab} agentId={settings.agentId} />
-          <div className="scroll-thin min-w-0 flex-1 overflow-auto p-4 md:p-6">
-            <Heading tab={settings.tab} />
-            <Section tab={settings.tab} agentId={settings.agentId} />
-          </div>
-        </div>
-      </motion.div>
     </div>
   );
 }

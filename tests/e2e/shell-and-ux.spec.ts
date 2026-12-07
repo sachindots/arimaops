@@ -88,7 +88,7 @@ test.describe("Responsive Shell, Visual Invariants & Controls (?mock=1)", () => 
       await assertZeroNativeSelects(page, `${vp.name}:Settings/Team`);
       await assertNoHorizontalOverflow(page, `${vp.name}:Settings/Team`);
 
-      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Review and merge" }).click();
+      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "GitHub" }).click();
       await assertZeroNativeSelects(page, `${vp.name}:Settings/Workflow`);
       await assertNoHorizontalOverflow(page, `${vp.name}:Settings/Workflow`);
 
@@ -150,26 +150,25 @@ test.describe("Responsive Shell, Visual Invariants & Controls (?mock=1)", () => 
     // 3. Settings <Select> Escape isolation
     await openSettings(page);
     const settingsNav = page.getByRole("navigation", { name: "Settings sections" });
-    await settingsNav.getByRole("button", { name: "Review and merge" }).click();
+    await settingsNav.getByRole("button", { name: "Agents and roles" }).click();
 
-    const reviewSelect = page.locator('button[role="combobox"][aria-label="Review tool"]');
-    await expect(reviewSelect).toBeVisible();
-    await reviewSelect.click();
+    const cliPicker = page.locator('button[role="combobox"][aria-label="Agent CLI"]').first();
+    await expect(cliPicker).toBeVisible();
+    await cliPicker.click();
 
-    const reviewListbox = page.locator('[role="listbox"][aria-label="Review tool"]');
-    await expect(reviewListbox).toBeVisible();
+    const pickerList = page.locator('[role="listbox"][aria-label="Agent CLI"]');
+    await expect(pickerList).toBeVisible();
 
     // Press Escape: must close ONLY the Select popover, keeping Settings open
     await page.keyboard.press("Escape");
-    await expect(reviewListbox).toBeHidden();
+    await expect(pickerList).toBeHidden();
     await expect(settingsNav).toBeVisible();
 
-    // Reopen and select a different review tool
-    await reviewSelect.click();
-    await expect(reviewListbox).toBeVisible();
-    await reviewListbox.getByRole("option", { name: /Human review/i }).click();
-    await expect(reviewListbox).toBeHidden();
-    await expect(reviewSelect).toContainText(/Human review/i);
+    // Reopen and pick a different CLI
+    await cliPicker.click();
+    await pickerList.getByRole("option", { name: /Claude Code/i }).click();
+    await expect(pickerList).toBeHidden();
+    await expect(cliPicker).toContainText(/Claude Code/i);
 
     errors.assertClean("custom-select-and-escape");
   });

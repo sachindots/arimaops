@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ToolServer } from "../../data/generated";
-import { chosenTools, STACK_CATALOG } from "../../data/stack";
+import { STACK_CATALOG } from "../../data/stack";
 import { getsToolServers } from "../../data/types";
 import { useAuth } from "../../store/auth";
 import { officeActions, useOffice } from "../../store/office";
@@ -15,7 +15,6 @@ const status = (s: ToolServer): [string, string] =>
 export function McpSettings() {
   const mcp = useOffice((s) => s.snap?.mcp);
   const team = useOffice((s) => s.snap?.config.team) ?? [];
-  const stack = useOffice((s) => s.snap?.config.stack);
   const owner = useAuth((s) => s.role === "owner" || s.status === "none");
   const [deleting, setDeleting] = useState<string | null>(null);
   const [form, setForm] = useState({ name: "", url: "", apiKey: "" });
@@ -25,7 +24,6 @@ export function McpSettings() {
   const servers = mcp.servers;
   const seats = team.filter(getsToolServers);
   const copyable = mcp.others.filter((o) => !servers.some((s) => s.name === o.name));
-  const suggestions = chosenTools(stack).filter((t) => t.mcp && !servers.some((s) => s.name === t.id));
   const toggle = (agentId: string, name: string, on: boolean) => {
     const cur = team.find((a) => a.id === agentId)?.mcp ?? [];
     officeActions.setAgentMcp(agentId, on ? [...cur, name] : cur.filter((n) => n !== name));
@@ -175,16 +173,6 @@ export function McpSettings() {
 
       <section className="panel p-3">
         <SectionTitle>Add a server</SectionTitle>
-        {suggestions.length > 0 && (
-          <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[13px]">
-            <span className="text-muted">From your stack:</span>
-            {suggestions.map((t) => (
-              <button key={t.id} className="btn px-2 text-[12px]" onClick={() => setForm({ ...form, name: t.id, url: t.mcp ?? "" })}>
-                {t.name}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2">
           <Field label="Name" hint="Letters, numbers, - or _">
             <input className="field w-full font-term text-[13px]" value={form.name} placeholder="supabase" onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -214,7 +202,7 @@ export function McpSettings() {
   );
 }
 
-/** A stack tool's MCP URL without its suggested parameter (e.g. Supabase without project_ref): returns the tip. */
+/** A known tool's MCP URL without its suggested parameter (e.g. Supabase without project_ref): returns the tip. */
 function missingParam(url: string): string | null {
   let u: URL;
   try {

@@ -119,9 +119,8 @@ export function DeckRail({
   );
 }
 
-/** Compact Ops menu: Usage, Environments, Host Terminal, Command Grid & Setup Checklist. */
+/** Compact Ops menu: Factory, Usage, Command Grid & Setup Checklist. */
 export function OpsMenu({ expanded = false, activeUsage = false }: { expanded?: boolean; activeUsage?: boolean }) {
-  const snap = useOffice((s) => s.snap);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -137,8 +136,6 @@ export function OpsMenu({ expanded = false, activeUsage = false }: { expanded?: 
     };
   }, [open]);
 
-  const envs = snap?.environments ?? [];
-
   return (
     <div ref={box} className="relative w-full">
       <button
@@ -146,7 +143,7 @@ export function OpsMenu({ expanded = false, activeUsage = false }: { expanded?: 
         onClick={() => setOpen(!open)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Ops menu: Usage, Environments and Terminal"
+        aria-label="Ops menu: Usage, grid and setup"
         className={`deck-rail-btn flex w-full cursor-pointer items-center rounded-lg ${
           expanded ? "h-9 gap-2.5 px-2.5 text-left" : "flex-col justify-center gap-0.5 py-1.5"
         } ${activeUsage || open ? "is-on" : ""}`}
@@ -185,35 +182,6 @@ export function OpsMenu({ expanded = false, activeUsage = false }: { expanded?: 
           >
             <Icon name="query_stats" size={18} />
             <span>Usage & Budgets</span>
-          </button>
-
-          {!isViewer && (
-            <button
-              role="menuitem"
-              type="button"
-              className="deck-menu-item flex items-center gap-2 rounded-lg px-2.5 py-2 text-left"
-              onClick={() => {
-                setOpen(false);
-                ui.openTerminal();
-              }}
-            >
-              <Icon name="terminal" size={18} />
-              <span>Host terminal</span>
-            </button>
-          )}
-
-          <button
-            role="menuitem"
-            type="button"
-            className="deck-menu-item flex items-center gap-2 rounded-lg px-2.5 py-2 text-left"
-            onClick={() => {
-              setOpen(false);
-              if (envs[0]) ui.openEnv(envs[0].name);
-              else ui.openSettings("workflow");
-            }}
-          >
-            <Icon name="cloud_done" size={18} />
-            <span>Environments ({envs.length})</span>
           </button>
 
           <button

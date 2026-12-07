@@ -12,7 +12,6 @@ import { MessageText, shown, TagChip } from "../chat/MessageBody";
 import { ModelSelect } from "../primitives/ModelSelect";
 import { Select } from "../primitives/Select";
 import { DrawerHeader } from "./Drawer";
-import { PortBanner, PortsRow } from "./Ports";
 import { TerminalView } from "./TerminalView";
 import { ask } from "../dialog";
 
@@ -203,8 +202,6 @@ export function AgentDrawer({ id, initialTab }: { id: string; initialTab?: Agent
           </div>
         )
       )}
-      <BlockedRequests agent={agent} />
-      <PortBanner agent={agent} status={status} />
       <div className="border-b border-white/[0.08] px-3 py-2">
         <Tabs
           value={tab}
@@ -268,66 +265,6 @@ function ShellTab({ agent, status }: { agent: AgentConfig; status: AgentStatus }
   );
 }
 
-/** Requests this agent's sandbox blocked (sbx's approval queue), even ones the agent never asked about. */
-function BlockedRequests({ agent }: { agent: AgentConfig }) {
-  const approvals = useOffice((s) => s.snap?.sbx.agents[agent.id]?.approvals) ?? [];
-  const [open, setOpen] = useState(false);
-  // Buttons stay disabled from a click until HQ sends the updated list.
-  const [busy, setBusy] = useState(false);
-  const listKey = approvals.map((a) => a.id).join(",");
-  useEffect(() => setBusy(false), [listKey]);
-  if (!approvals.length) return null;
-  const act = (id: string, decision: "allow" | "dismiss") => {
-    setBusy(true);
-    officeActions.answerApproval(agent.id, id, decision);
-    window.setTimeout(() => setBusy(false), 15_000); // in case nothing changes (e.g. sbx refused)
-  };
-  const shown = open ? approvals : approvals.slice(0, 3);
-  return (
-    <div className="border-b border-white/[0.08] bg-[rgba(192,77,255,0.14)] px-3 py-1.5 text-[13px]">
-      <div className="flex items-center gap-2">
-        <b className="flex-1 text-orange">
-          Blocked by the sandbox · {approvals.length}
-        </b>
-        <button
-          className="text-[12px] underline disabled:opacity-50"
-          disabled={busy}
-          onClick={() => {
-            const hosts = [...new Set(approvals.map((a) => a.title ?? a.host))];
-            const list = hosts.slice(0, 15).join("\n") + (hosts.length > 15 ? `\n…and ${hosts.length - 15} more` : "");
-            void ask.confirm(`Allow all ${hosts.length} for ${agent.name}'s sandbox?`, `${list}\n\nOnly allow sites you trust. You can remove them later in Settings → Sandbox.`, { ok: "Allow all" }).then((ok) => ok && act("all", "allow"));
-          }}
-        >
-          Allow all
-        </button>
-        <button className="text-[12px] underline disabled:opacity-50" disabled={busy} onClick={() => act("all", "dismiss")}>
-          Dismiss all
-        </button>
-      </div>
-      <ul className="mt-1">
-        {shown.map((a) => (
-          <li key={a.id} className="flex items-center gap-2 py-0.5">
-            <span className="min-w-0 flex-1 truncate font-term text-[12px]" title={`${a.title ?? a.host} — ${a.detail}`}>
-              {a.title ?? a.host}
-            </span>
-            <button className="btn px-1.5 text-[12px]" disabled={busy} onClick={() => act(a.id, "allow")}>
-              Allow
-            </button>
-            <button className="btn px-1.5 text-[12px]" disabled={busy} onClick={() => act(a.id, "dismiss")}>
-              Dismiss
-            </button>
-          </li>
-        ))}
-      </ul>
-      {approvals.length > 3 && (
-        <button className="text-[12px] underline" onClick={() => setOpen(!open)}>
-          {open ? "Show fewer" : `Show all ${approvals.length}`}
-        </button>
-      )}
-    </div>
-  );
-}
-
 /** The agent asked (request_access) to reach a domain its sandbox blocks, or HQ's proxy refused it in enforce mode. */
 function AccessCard({ request, agent }: { request: AccessRequest; agent: AgentConfig }) {
   return (
@@ -353,10 +290,9 @@ function AccessCard({ request, agent }: { request: AccessRequest; agent: AgentCo
 
 const SESSION_COLOR = { running: "#10b981", starting: "#818cf8", stopped: "#6b7280", failed: "#ef4444" } as const;
 
-/** Session state + Start/Stop + the agent's folder. */
+/** Session state + Start/Stop. */
 function SessionBar({ agent, status }: { agent: AgentConfig; status: AgentStatus }) {
   const s = status.session;
-  const live = useOffice((st) => st.live);
   const [removing, setRemoving] = useState(false);
   return (
     <div className="flex items-center gap-2 border-b border-white/[0.08] bg-cream px-3 py-1.5 text-[13px]">
@@ -366,11 +302,6 @@ function SessionBar({ agent, status }: { agent: AgentConfig; status: AgentStatus
       <span className="min-w-0 flex-1 truncate font-term text-[12px] text-muted" title={s.workspace ?? undefined}>
         {s.state === "starting" ? s.detail : (s.workspace ?? "")}
       </span>
-      {s.workspace && live && (
-        <button className="btn px-2 text-[12px]" onClick={() => officeActions.openWorkspace(agent.id)} title="Open the agent's folder">
-          Open folder
-        </button>
-      )}
       {s.state === "running" || s.state === "starting" ? (
         <button className="btn px-2 text-[12px]" disabled={s.state === "starting"} onClick={() => officeActions.stopAgent(agent.id)}>
           Stop
@@ -522,8 +453,6 @@ function TaskTab({ snap, agent, taskId }: { snap: OfficeSnapshot; agent: AgentCo
 }
 
 function SandboxTab({ snap, agent }: { snap: OfficeSnapshot; agent: AgentConfig }) {
-  const env = snap.environments.find((e) => e.agentId === agent.id);
-  const now = useNow(5000);
   const sb = agent.sandbox;
   const actual = snap.agents.find((a) => a.agentId === agent.id)?.session.sandbox;
   const row = (k: string, v: ReactNode) => (
@@ -564,7 +493,6 @@ function SandboxTab({ snap, agent }: { snap: OfficeSnapshot; agent: AgentConfig 
             </button>
           ),
         )}
-        {row("Ports", <PortsRow agent={agent} running={snap.agents.find((a) => a.agentId === agent.id)?.session.state === "running"} />)}
         {row("HQ access", <span className="font-term text-[13px]">localhost / host.docker.internal :{snap.config.project.hqPort} (added by HQ)</span>)}
         {row(
           "Service keys",
@@ -584,17 +512,6 @@ function SandboxTab({ snap, agent }: { snap: OfficeSnapshot; agent: AgentConfig 
         )}
         {row("Skills", agent.skills.join(", ") || "—")}
       </div>
-      {env && (
-        <>
-          <SectionTitle>Environment</SectionTitle>
-          <button className="panel mb-4 block w-full px-3 py-2 text-left" onClick={() => ui.openEnv(env.name)}>
-            <div className="font-term text-[13px]">{env.url}</div>
-            <div className="text-[13px] text-muted">
-              {env.status} · deployed {ago(env.lastDeployAt, now)} ago
-            </div>
-          </button>
-        </>
-      )}
       <button className="btn" onClick={() => ui.openSettings("sandbox", agent.id)}>
         Edit sandbox settings
       </button>
