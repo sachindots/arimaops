@@ -25,7 +25,6 @@ export function CtoDrawer() {
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<{ id: string; typed: string } | null>(null);
-  const [auditSent, setAuditSent] = useState(false);
 
   const fetchProjects = useCallback(async () => {
     if (!live) {
@@ -104,16 +103,6 @@ export function CtoDrawer() {
     snap.config.team.find((a) => a.isLead) ??
     snap.config.team[0];
 
-  const askCtoToAudit = () => {
-    if (!ctoAgent) return;
-    officeActions.sendMessage(
-      ctoAgent.id,
-      "CTO Overwatch Directive: Call `list_projects` and `get_project_status` for every registered project on this machine. Audit task completion, active work, and any blockers across all projects, and reply with a short executive summary.",
-    );
-    setAuditSent(true);
-    window.setTimeout(() => setAuditSent(false), 4000);
-  };
-
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newName.trim();
@@ -182,13 +171,6 @@ export function CtoDrawer() {
         <div className="flex flex-wrap items-center gap-2">
           {ctoAgent && (
             <>
-              <button
-                type="button"
-                className="btn px-2.5 py-1 text-[12px]"
-                onClick={askCtoToAudit}
-              >
-                {auditSent ? `✓ Sent to ${ctoAgent.name}` : `Ask ${ctoAgent.name} to review all projects`}
-              </button>
               <button
                 type="button"
                 className="btn px-2 py-1 text-[12px]"

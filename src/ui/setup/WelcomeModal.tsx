@@ -1,13 +1,10 @@
 import { BRAND } from "../../data/brand";
 import { useEffect, useState } from "react";
-import { EMPTY_STACK, frameworks, STACK_CATEGORIES, toolsIn, type StackConfig } from "../../data/stack";
 import { BUILTIN_TEMPLATES } from "../../data/templates";
-import type { ReviewTool } from "../../data/types";
-import { officeActions, reviewToolLabel, useOffice } from "../../store/office";
+import { officeActions, useOffice } from "../../store/office";
 import { ui } from "../../store/ui";
 import { Icon } from "../deck/Icon";
 import { Field, RoleBadge } from "../kit";
-import { Select } from "../primitives/Select";
 import { TemplateImport } from "./TemplateImport";
 
 /** First run on a repo or folder: name the project and pick the team template it runs. */
@@ -16,11 +13,8 @@ export function WelcomeModal() {
   const lastCommandError = useOffice((s) => s.lastCommandError);
   const [projectName, setProjectName] = useState(snap?.config.project.name ?? "");
   const [templateId, setTemplateId] = useState(BUILTIN_TEMPLATES[0].id);
-  const [reviewEnabled, setReviewEnabled] = useState(snap?.config.workflow.review.enabled ?? true);
-  const [reviewTool, setReviewTool] = useState<ReviewTool>(snap?.config.workflow.review.tool ?? "human");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [stack, setStack] = useState<StackConfig>(EMPTY_STACK);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -53,20 +47,17 @@ export function WelcomeModal() {
   const library = snap.templateLibrary ?? BUILTIN_TEMPLATES.map((t) => ({ template: t, builtin: true, problems: [] as string[] }));
   const entry = library.find((e) => e.template.id === templateId) ?? library[0];
   const template = entry.template;
-  const usesPrs = template.flow.stages.some((st) => st.gates.some((g) => g.kind === "pr-merged"));
 
   const submit = () => {
     setError(null);
     officeActions.clearCommandError();
     setSending(true);
-    const hasStack = stack.frameworks.length > 0 || Object.values(stack.tools).some(Boolean);
     officeActions.completeWelcome({
       projectName: projectName.trim(),
       officeName: snap.config.project.officeName || BRAND.officeSign, // the office scene is gone; kept for old configs
       templateId: template.id,
-      reviewTool,
-      reviewEnabled,
-      ...(hasStack ? { stack } : {}),
+      reviewTool: snap.config.workflow.review.tool,
+      reviewEnabled: snap.config.workflow.review.enabled,
     });
   };
 
@@ -144,30 +135,6 @@ export function WelcomeModal() {
             </div>
           </section>
 
-          <WelcomeStack stack={stack} setStack={setStack} />
-
-          {usesPrs && (
-            <section>
-              <h3 className="mb-1 font-display text-[15px] font-semibold">Code review</h3>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-[13px]">
-                  <input type="checkbox" checked={reviewEnabled} onChange={(e) => setReviewEnabled(e.target.checked)} />
-                  Review PRs before merge
-                </label>
-                <Select
-                  className="w-[220px]"
-                  value={reviewTool}
-                  disabled={!reviewEnabled}
-                  aria-label="Review tool"
-                  options={(Object.keys(reviewToolLabel) as ReviewTool[]).map((t) => ({
-                    value: t,
-                    label: reviewToolLabel[t],
-                  }))}
-                  onChange={(v) => setReviewTool(v as ReviewTool)}
-                />
-              </div>
-            </section>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] px-4 py-2.5">
@@ -189,61 +156,5 @@ export function WelcomeModal() {
         </div>
       </div>
     </div>
-  );
-}
-
-/** Optional, collapsed by default: frameworks and tools. Everything else is in Settings → Stack. */
-function WelcomeStack({ stack, setStack }: { stack: StackConfig; setStack: (s: StackConfig) => void }) {
-  const [open, setOpen] = useState(false);
-  const chosen = (id: string) => stack.frameworks.some((f) => f.id === id);
-  return (
-    <section>
-      <div className="flex items-center gap-3">
-        <h3 className="m-0 font-display text-[15px] font-semibold">Stack</h3>
-        <span className="text-[13px] text-muted">Optional. Agents get the tools' skills and docs access.</span>
-        <button className="btn ml-auto px-2 text-[12px]" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "Hide" : "Choose"}
-        </button>
-      </div>
-      {open && (
-        <div className="mt-2 flex flex-col gap-2">
-          <div className="flex flex-wrap gap-1.5">
-            {frameworks().map((f) => (
-              <button
-                key={f.id}
-                className="btn px-2 py-0.5 text-[12px]"
-                aria-pressed={chosen(f.id)}
-                onClick={() => setStack({ ...stack, frameworks: chosen(f.id) ? stack.frameworks.filter((x) => x.id !== f.id) : [...stack.frameworks, { id: f.id }] })}
-              >
-                {f.name}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {STACK_CATEGORIES.map((c) => (
-              <label key={c.id} className="flex flex-col gap-0.5 text-[12px] font-semibold">
-                {c.label}
-                <Select
-                  size="sm"
-                  value={stack.tools[c.id]?.id ?? ""}
-                  aria-label={c.label}
-                  options={[
-                    { value: "", label: "None" },
-                    ...toolsIn(c.id).map((t) => ({ value: t.id, label: t.name })),
-                  ]}
-                  onChange={(v) => {
-                    const tools = { ...stack.tools };
-                    if (v) tools[c.id] = { id: v };
-                    else delete tools[c.id];
-                    setStack({ ...stack, tools });
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-          <span className="text-[12px] text-muted">"Other" tools, where each framework lives, and network access are in Settings → Stack.</span>
-        </div>
-      )}
-    </section>
   );
 }

@@ -8,7 +8,6 @@ import { SafeMarkdown } from "../decisions/SafeMarkdown";
 import { createPortal } from "react-dom";
 import type { Gate } from "../../data/model";
 import { SCORERS, type TaskScore } from "../../data/scorers";
-import { benchmarkKind } from "../../data/suite";
 import { AGENT_CLIS, CLI_LABEL, CLI_MODELS, cliPickerLabel, type AgentCli, type Task, type TaskStatus } from "../../data/types";
 import { isViewer, officeActions, useOffice } from "../../store/office";
 import { Icon } from "../deck/Icon";
@@ -504,20 +503,6 @@ export function TaskSheet({ taskId, onClose }: { taskId: string; onClose: () => 
             </Section>
           )}
 
-          {task.status === "done" && template && benchmarkKind(template) && (
-            <Section title="Benchmark">
-              {task.benchmark ? (
-                <p className="m-0 text-[12px] text-muted">
-                  In the suite. Replay it on other models from a terminal (paid, asks first):
-                  <code className="mt-1 block break-all rounded-lg border border-[var(--border-hairline)] bg-cream-2 px-2 py-1 text-[12px] text-ink">pnpm bench task:{task.benchmark} --run --models &lt;role&gt;=&lt;cli&gt;/&lt;model&gt;</code>
-                </p>
-              ) : isViewer ? null : (
-                <button className="btn min-h-[40px] px-3 text-[12px]" onClick={() => officeActions.addToSuite(task.id)} title="Save this task (brief, base commit, template, checks) to ~/.arima-bench/suite so it can be replayed on other models. Free.">
-                  Add to benchmark suite
-                </button>
-              )}
-            </Section>
-          )}
         </div>
       </div>
     </div>,

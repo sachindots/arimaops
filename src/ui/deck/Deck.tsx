@@ -8,8 +8,6 @@ import { FactoryPage } from "../command/Factory";
 import { ActionItemsDrawer } from "../drawers/ActionItemsDrawer";
 import { AgentDrawer } from "../drawers/AgentDrawer";
 import { CtoDrawer } from "../drawers/CtoDrawer";
-import { EnvironmentDrawer } from "../drawers/EnvironmentDrawer";
-import { TerminalDrawer } from "../drawers/TerminalDrawer";
 import { AgentOrbit } from "../hud/AgentOrbit";
 import { ParticleCore } from "../hud/ParticleCore";
 import { UsagePage } from "../hud/UsagePage";
@@ -107,19 +105,13 @@ export function Deck() {
   const side =
     drawer?.kind === "agent" ? (
       <AgentDrawer id={drawer.id} initialTab={drawer.tab} />
-    ) : drawer?.kind === "env" ? (
-      <EnvironmentDrawer name={drawer.name} />
-    ) : drawer?.kind === "terminal" ? (
-      <TerminalDrawer />
     ) : drawer?.kind === "cto" ? (
       <CtoDrawer />
     ) : null;
   const sideKey = drawer
     ? drawer.kind === "agent"
       ? `agent:${drawer.id}`
-      : drawer.kind === "env"
-        ? `env:${drawer.name}`
-        : drawer.kind
+      : drawer.kind
     : null;
   const mainKey = settings ? "settings" : current;
 

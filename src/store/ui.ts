@@ -5,9 +5,7 @@ export type DrawerState =
   | { kind: "agent"; id: string; tab?: AgentTab }
   | { kind: "boards"; boardId?: string; stageId?: string; taskId?: string }
   | { kind: "prs" }
-  | { kind: "env"; name: string }
   | { kind: "actions" }
-  | { kind: "terminal" }
   | { kind: "cto" }
   | { kind: "findings" }
   | { kind: "flow" }
@@ -25,20 +23,10 @@ export type FocusTarget =
   | { kind: "wing"; project: string }
   | { kind: "home" };
 
-export interface HoverInfo {
-  title: string;
-  sub?: string;
-  x: number;
-  y: number;
-}
-
 interface UiState {
   drawer: DrawerState;
   settings: { tab: SettingsTab; agentId?: string } | null;
-  hover: HoverInfo | null;
   focus: { target: FocusTarget; nonce: number } | null;
-  zoomRequest: { delta: number; nonce: number } | null;
-  debugOpen: boolean;
   setupOpen: boolean;
   /** Steps 2 to 4 of first-run (src/ui/setup/SetupWizard.tsx). */
   wizardOpen: boolean;
@@ -148,10 +136,7 @@ function savedWidth(): number {
 export const useUi = create<UiState>(() => ({
   drawer: null,
   settings: null,
-  hover: null,
   focus: null,
-  zoomRequest: null,
-  debugOpen: false,
   setupOpen: false,
   wizardOpen: false,
   welcomeDismissed: (() => {
@@ -315,9 +300,6 @@ export const ui = {
   toggleRail() {
     useUi.setState((s) => ({ railExpanded: !s.railExpanded }));
   },
-  openTerminal() {
-    useUi.setState({ drawer: { kind: "terminal" } });
-  },
   openActions(decisionId?: string) {
     useUi.setState((s) => ({
       workspace: "inbox",
@@ -356,9 +338,6 @@ export const ui = {
       settings: null,
     });
   },
-  openEnv(name: string) {
-    useUi.setState({ drawer: { kind: "env", name } });
-  },
   closeDrawer() {
     useUi.setState({ drawer: null });
     ui.focus({ kind: "home" });
@@ -368,13 +347,6 @@ export const ui = {
   },
   closeSettings() {
     useUi.setState({ settings: null });
-  },
-  setHover(hover: HoverInfo | null) {
-    useUi.setState({ hover });
-  },
-  zoom(delta: number) {
-    nonce += 1;
-    useUi.setState({ zoomRequest: { delta, nonce } });
   },
   openSetup() {
     useUi.setState({ setupOpen: true });
@@ -452,8 +424,5 @@ export const ui = {
       /* private window */
     }
     useUi.setState({ layoutChoice: choice, compact: isCompact(choice), drawer: null });
-  },
-  toggleDebug() {
-    useUi.setState((s) => ({ debugOpen: !s.debugOpen }));
   },
 };

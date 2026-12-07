@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import type { AgentConfig, AgentStatus, MachineInfo } from "../../data/types";
 import { officeActions } from "../../store/office";
 import { SectionTitle } from "../kit";
-import { effective, fmtGb, maxMemory, defaultSize, sizeMismatch, teamBudget } from "../resources";
-import { ask } from "../dialog";
+import { effective, fmtGb, maxMemory, defaultSize, teamBudget } from "../resources";
 
 /** CPU + memory for one agent's sandbox, plus the whole team's budget. */
 export function ResourcesSection({ agent, status, team, machine }: { agent: AgentConfig; status: AgentStatus | undefined; team: AgentConfig[]; machine: MachineInfo }) {
@@ -19,7 +18,6 @@ export function ResourcesSection({ agent, status, team, machine }: { agent: Agen
 
   const budget = teamBudget(team, machine);
   const session = status?.session;
-  const mismatch = session ? sizeMismatch(r, session, machine) : false;
 
   return (
     <section className="panel p-3">
@@ -79,26 +77,6 @@ export function ResourcesSection({ agent, status, team, machine }: { agent: Agen
         {budget.overMemory && <div className="text-orange">More than fits at once (3 GB stays free for the system). HQ starts agents only while they fit and queues the rest; give agents less with Custom to run more at once.</div>}
       </div>
 
-      {agent.mode === "sandbox" && session?.sandbox && (
-        <div className={`mt-3 flex items-center gap-2 text-[13px] ${mismatch ? "border-2 border-orange bg-[rgba(192,77,255,0.14)] px-2.5 py-1.5" : "text-muted"}`}>
-          <span className="flex-1">
-            The sandbox now has {session.sandbox.cpus} CPUs · {fmtGb(session.sandbox.memoryGb)}.
-            {mismatch && " Size is fixed when a sandbox is created, so recreate it to apply the new size."}
-          </span>
-          {mismatch && (
-            <button
-              className="btn px-2 text-[12px]"
-              onClick={() =>
-                void ask
-                  .confirm(`Recreate ${agent.name}'s sandbox with ${eff.cpus} CPUs and ${fmtGb(eff.memoryGb)}?`, "The agent's folder and code are kept. Anything installed inside the VM is lost, and the current session restarts.", { ok: "Recreate", danger: true })
-                  .then((ok) => ok && officeActions.recreateSandbox(agent.id))
-              }
-            >
-              Recreate sandbox
-            </button>
-          )}
-        </div>
-      )}
       {agent.mode === "sandbox" && !session?.sandbox && <p className="mt-2 text-[12px] text-muted">Applied when {agent.name}'s sandbox is created on first Start.</p>}
     </section>
   );

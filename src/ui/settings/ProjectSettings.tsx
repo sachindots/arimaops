@@ -1,10 +1,8 @@
-import { BRAND } from "../../data/brand";
 import { useState } from "react";
 import { officeActions, useOffice } from "../../store/office";
 import { Field, SectionTitle } from "../kit";
 import { Select } from "../primitives/Select";
-import { CommitInput, Toggle } from "./controls";
-import { ritualWhen } from "../../data/rituals";
+import { CommitInput } from "./controls";
 
 /** Engagement scope: one entry per line. The server keeps only domains, IPs and CIDRs. */
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -200,80 +198,12 @@ export function ProjectSettings() {
           {/* HQ sends the project's short name when no repository is set. */}
           <CommitInput className="field font-term text-[13px]" value={project.repo.includes("/") ? project.repo : ""} placeholder="owner/name" onCommit={(v) => officeActions.updateProject({ repo: v.trim() })} />
         </Field>
-        <Field label="Local path">
-          <CommitInput className="field font-term text-[13px]" value={project.path} onCommit={(v) => v.trim() && officeActions.updateProject({ path: v.trim() })} />
-        </Field>
-        <Field label="HQ port" hint="Agents reach HQ on this port.">
-          <CommitInput
-            className="field font-term text-[13px]"
-            value={String(project.hqPort)}
-            onCommit={(v) => {
-              const n = Number(v);
-              if (Number.isInteger(n) && n > 1023 && n < 65536) officeActions.updateProject({ hqPort: n });
-            }}
-          />
-        </Field>
       </section>
       <SpendCaps />
       {snap?.config.rules.findings && <ScopeEditor />}
       <Goals />
-      <section className="flex flex-col gap-3">
-        <SectionTitle>How the team works</SectionTitle>
-        <Toggle
-          checked={project.standup !== false}
-          onChange={(v) => officeActions.updateProject({ standup: v })}
-          label="Morning (09:00) and evening (18:00) note from the team"
-        />
-        {(snap?.config.template?.rituals?.length ?? 0) > 0 && (
-          <div className="flex flex-col gap-1">
-            <Toggle checked={project.rituals !== false} onChange={(v) => officeActions.updateProject({ rituals: v })} label="Scheduled rituals: HQ hands the lead these on time" />
-            <ul className="m-0 list-none pl-1 text-[13px] text-muted">
-              {snap!.config.template!.rituals!.map((r) => (
-                <li key={r.id}>
-                  <span className="text-ink">{r.title}</span> · {ritualWhen(r)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <Field
-          label="The company"
-          hint={`What every agent in every project knows: the product, customers, voice, prices, do and don't. Owner only; up to 3000 characters. Agents get it at their next start.`}
-        >
-          <CommitInput
-            multiline
-            className="field h-[140px] text-[13px]"
-            maxLength={3000}
-            value={snap?.company ?? ""}
-            placeholder={"We build Askwell, a support inbox for small shops.\nCustomers: 2-20 person e-commerce teams.\nVoice: plain, friendly, no hype. Never promise dates."}
-            onCommit={(v) => officeActions.setCompany(v)}
-          />
-        </Field>
-        <Field
-          label="Team charter"
-          hint="This project's rules for working together: who owns which area, how to disagree, when to ask you. Up to 1500 characters; agents get it at their next start."
-        >
-          <CommitInput
-            multiline
-            className="field h-[110px] text-[13px]"
-            maxLength={1500}
-            value={project.charter ?? ""}
-            placeholder={"Ghost owns server/, Vortex owns src/ui/.\nDisagree in one message with evidence; the lead decides.\nAsk the owner only for money, accounts and anything sent outside."}
-            onCommit={(v) => officeActions.updateProject({ charter: v })}
-          />
-        </Field>
-      </section>
-      <section>
-        <SectionTitle>Plan</SectionTitle>
-        <Toggle checked={!!project.exportPlan} onChange={(v) => officeActions.updateProject({ exportPlan: v })} label="Export plan to docs/plan.md" />
-        <p className="mt-1 text-[13px] text-muted">
-          {BRAND.name} keeps the plan in its database. With this on, it also writes a readable copy to docs/plan.md every time the plan changes, so you can commit it or read it on GitHub. Edits to that file are overwritten.
-        </p>
-      </section>
       <section className="panel p-3 text-[13px]">
         <SectionTitle>Multiple projects and teams</SectionTitle>
-        <Toggle checked={!!project.crossProject} onChange={(v) => officeActions.updateProject({ crossProject: v })} label="Let the lead see and change other projects' tasks" />
-        <p className="mt-1 text-muted">Off by default. With it on, this project's lead can list the other projects on this machine and create or update their tasks. Only the owner can change it; agents pick it up on their next session.</p>
         <p className="mt-1 text-muted">
           Every project has its own team, agent workspaces and containers (named <code>hq-{project.id}-&lt;agent&gt;</code>). A project&apos;s agents share one git repository, each with its own checkout. Agents in one project can&apos;t see another&apos;s files.
         </p>
