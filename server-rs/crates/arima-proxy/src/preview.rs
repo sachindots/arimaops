@@ -582,6 +582,13 @@ async fn proxy_request_handler(
     proxy_http_request(state, rebuilt, target, claims, path_and_query).await
 }
 
+/// The app is told its host is `localhost:<port>`, so a request from the preview page itself must name the same
+/// origin or the app's cross-site check refuses it. Any other origin is passed on unchanged.
+fn upstream_origin(origin: &HeaderValue, host: Option<&HeaderValue>, port: u16) -> Option<String> {
+    let (_, authority) = origin.to_str().ok()?.split_once("://")?;
+    (authority == host?.to_str().ok()?).then(|| format!("http://localhost:{port}"))
+}
+
 async fn proxy_http_request(
     state: Arc<PreviewState>,
     req: Request,
@@ -628,6 +635,12 @@ async fn proxy_http_request(
                 }
             }
             continue;
+        }
+        if lower == "origin" && target.mode == PreviewMode::Container {
+            if let Some(local) = upstream_origin(value, req_headers.get(axum::http::header::HOST), target.port) {
+                upstream_req = upstream_req.header(name.clone(), local);
+                continue;
+            }
         }
         upstream_req = upstream_req.header(name.clone(), value.clone());
     }
@@ -777,4 +790,18 @@ async fn bridge_websocket(
     });
 
     let _ = tokio::join!(c2u, u2c);
+}
+
+#[cfg(test)]
+mod origin_tests {
+    use super::*;
+
+    #[test]
+    fn only_the_preview_pages_own_origin_is_rewritten() {
+        let h = |v: &'static str| HeaderValue::from_static(v);
+        let own = |o| upstream_origin(&h(o), Some(&h("127.0.0.1:7421")), 4173);
+        assert_eq!(own("http://127.0.0.1:7421").as_deref(), Some("http://localhost:4173"));
+        assert_eq!(own("http://evil.test"), None);
+        assert_eq!(own("null"), None);
+    }
 }
