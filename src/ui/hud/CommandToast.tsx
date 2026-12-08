@@ -9,7 +9,8 @@ export function CommandToast() {
   const seq = useOffice((s) => s.commandErrorSeq);
   const welcome = useOffice((s) => s.live && !!s.snap?.welcome);
   const welcomeDismissed = useUi((s) => s.welcomeDismissed);
-  const welcomeOpen = welcome && !welcomeDismissed;
+  const projectId = useOffice((s) => s.snap?.config.project.id ?? "");
+  const welcomeOpen = welcome && !welcomeDismissed.includes(projectId);
   const [shownSeq, setShownSeq] = useState(0);
   const visible = !!error && !welcomeOpen && seq !== shownSeq;
 

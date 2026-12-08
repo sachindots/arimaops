@@ -138,10 +138,10 @@ export function DeckHeader({
           </button>
         )}
 
-        {live && snap.welcome && welcomeDismissed && !isViewer && (
+        {live && snap.welcome && welcomeDismissed.includes(snap.config.project.id) && !isViewer && (
           <button
             type="button"
-            onClick={() => ui.openWelcome()}
+            onClick={() => ui.openWelcome(snap.config.project.id)}
             className="deck-pill flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold text-accent sm:px-3 sm:py-1.5"
             title="Pick a team template"
           >

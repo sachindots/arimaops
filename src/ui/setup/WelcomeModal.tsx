@@ -21,7 +21,7 @@ export function WelcomeModal() {
       if (e.key !== "Escape") return;
       if (document.querySelector('[data-select-popover="true"]')) return;
       e.preventDefault();
-      ui.dismissWelcome();
+      ui.dismissWelcome(useOffice.getState().snap?.config.project.id ?? "");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -76,7 +76,7 @@ export function WelcomeModal() {
           </div>
           <button
             type="button"
-            onClick={() => ui.dismissWelcome()}
+            onClick={() => ui.dismissWelcome(useOffice.getState().snap?.config.project.id ?? "")}
             aria-label="Close"
             title="Skip for now"
             className="cursor-pointer rounded-lg p-1 text-muted transition-colors hover:bg-cream-2 hover:text-ink"
@@ -146,7 +146,7 @@ export function WelcomeModal() {
             <span className="text-[12px] text-muted">Agents don't start until you press Start.</span>
           )}
           <div className="flex items-center gap-2">
-            <button type="button" className="btn" onClick={() => ui.dismissWelcome()}>
+            <button type="button" className="btn" onClick={() => ui.dismissWelcome(useOffice.getState().snap?.config.project.id ?? "")}>
               Skip for now
             </button>
             <button type="button" className="btn btn-primary" disabled={sending || entry.problems.length > 0} onClick={submit}>

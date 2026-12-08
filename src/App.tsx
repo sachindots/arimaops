@@ -83,7 +83,7 @@ function useSetupPrompt() {
         const snap = useOffice.getState().snap;
         if (!snap || snap.welcome) return;
         // Only what this team needs: a Sandbox item doesn't pop up for a team that runs in containers.
-        const modes = new Set<string>(snap.config.team.map((a) => a.mode));
+        const modes = new Set<string>(["container", ...snap.config.team.map((a) => a.mode)]);
         const missing = snap.setup.checks
           .filter((c) => c.status !== "ok" && c.status !== "unsupported" && c.neededFor !== "local" && (c.neededFor === "all" || modes.has(c.neededFor)))
           .map((c) => c.id)
@@ -158,6 +158,7 @@ export function App() {
 function AppBody() {
   const auth = useAuth((s) => s.status);
   const welcomeDismissed = useUi((s) => s.welcomeDismissed);
+  const projectId = useOffice((s) => s.snap?.config.project.id ?? "");
   const forceMock = new URLSearchParams(location.search).get("mock") === "1";
   const pushError = useNativePush(auth === "signed-in");
   useDeepLink();
@@ -171,7 +172,7 @@ function AppBody() {
   // A server somebody else could reach: the owner sign-in comes first, on top of the welcome.
   const remoteHost = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const welcome = useOffice((s) => s.live && !!s.snap?.welcome);
-  const showWelcome = welcome && !welcomeDismissed;
+  const showWelcome = welcome && !welcomeDismissed.includes(projectId);
   const readOnly = useOffice((s) => s.live && !!s.snap && !s.snap.welcome && !s.snap.config.template);
   const readOnlyNote = "Read-only: this project was made before team templates. You can watch, answer and stop its agents.";
   const compact = useUi((s) => s.compact);

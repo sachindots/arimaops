@@ -74,7 +74,7 @@ export function ModelSetup() {
       )}
       {proposal.keysToAdd.length > 0 && (
         <div className="text-[13px]">
-          <div className="text-muted">More free models with a key (add it in Settings → Accounts):</div>
+          <div className="text-muted">More free models with a key (add it in Settings → API accounts):</div>
           <ul className="mt-1 flex flex-col gap-1">
             {proposal.keysToAdd.map((k) => (
               <li key={k.source}>

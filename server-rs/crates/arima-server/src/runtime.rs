@@ -8,7 +8,8 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
+use std::time::{Duration, Instant};
 
 use arima_agents::{DockerEngine, DEFAULT_CONTAINER_CPUS, DEFAULT_CONTAINER_MEMORY_MB};
 use serde_json::{json, Value};
@@ -161,10 +162,47 @@ struct Session {
     container: String,
     writer: tokio::sync::Mutex<OwnedWriteHalf>,
     scrollback: Mutex<Vec<u8>>,
+    /// When the current burst of terminal output began and when it last printed.
+    output_burst: Mutex<Option<(Instant, Instant)>>,
     workspace: String,
     mounted_trees: Vec<String>,
     link_view: Option<String>,
     agent_view: Option<String>,
+}
+
+/// Output closer together than this is one burst; a burst this old is work, not a redraw or an echo.
+const QUIET: Duration = Duration::from_secs(5);
+const SUSTAINED: Duration = Duration::from_secs(3);
+
+fn extend_burst(burst: Option<(Instant, Instant)>, now: Instant) -> (Instant, Instant) {
+    match burst {
+        Some((since, last)) if now.duration_since(last) < QUIET => (since, now),
+        _ => (now, now),
+    }
+}
+
+fn busy(burst: Option<(Instant, Instant)>, now: Instant) -> bool {
+    burst.is_some_and(|(since, last)| now.duration_since(last) < QUIET && last.duration_since(since) >= SUSTAINED)
+}
+
+/// Tells watching clients when a running agent starts working, stops, or asks for something.
+fn report_activity(state: AppState, project_id: String, agent_id: String, session: Weak<Session>) {
+    tokio::spawn(async move {
+        let mut last = ("idle", None);
+        loop {
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let current = state.inner.runtime.session(&project_id, &agent_id);
+            if !current.is_some_and(|s| session.upgrade().is_some_and(|mine| Arc::ptr_eq(&s, &mine))) {
+                break;
+            }
+            let now = crate::team::activity(&state, &project_id, &agent_id);
+            if now != last {
+                let event = json!({ "type": "agent-status", "projectId": project_id, "agentId": agent_id, "state": now.0, "currentTaskId": now.1, "note": null });
+                state.inner.ws_hub.broadcast_project(&project_id, &event.to_string());
+                last = now;
+            }
+        }
+    });
 }
 
 /// What the last Docker check found; the setup checklist reads this instead of probing on every snapshot.
@@ -300,6 +338,12 @@ impl AgentRuntime {
     #[must_use]
     pub fn is_running(&self, project_id: &str, agent_id: &str) -> bool {
         self.session(project_id, agent_id).is_some()
+    }
+
+    /// Whether the agent's CLI is busy: it has been printing for a while and has not gone quiet.
+    #[must_use]
+    pub fn is_busy(&self, project_id: &str, agent_id: &str) -> bool {
+        self.session(project_id, agent_id).is_some_and(|s| s.output_burst.lock().ok().is_some_and(|b| busy(*b, Instant::now())))
     }
 
     /// `AgentStatus.session` for the snapshot.
@@ -491,6 +535,7 @@ impl AgentRuntime {
             container: id.clone(),
             writer: tokio::sync::Mutex::new(writer),
             scrollback: Mutex::new(Vec::new()),
+            output_burst: Mutex::new(None),
             workspace: plan.workspace_host,
             mounted_trees: plan.mounted_trees,
             link_view: plan.link_view,
@@ -499,6 +544,7 @@ impl AgentRuntime {
         if let Ok(mut map) = self.sessions.lock() {
             map.insert(Self::key(project_id, agent_id), session.clone());
         }
+        report_activity(state.clone(), project_id.to_owned(), agent_id.to_owned(), Arc::downgrade(&session));
         let (state, project, agent) = (state.clone(), project_id.to_owned(), agent_id.to_owned());
         let mut mask = crate::mask::Masker::new(plan.secrets.iter().map(String::as_str));
         tokio::spawn(async move {
@@ -517,6 +563,9 @@ impl AgentRuntime {
                         break;
                     }
                     continue;
+                }
+                if let Ok(mut burst) = session.output_burst.lock() {
+                    *burst = Some(extend_burst(*burst, Instant::now()));
                 }
                 if let Ok(mut sb) = session.scrollback.lock() {
                     sb.extend_from_slice(&shown);
@@ -564,7 +613,7 @@ impl AgentRuntime {
         let agent = model.team.iter().find(|a| a["id"] == agent_id).ok_or_else(|| format!("No agent \"{agent_id}\"."))?;
         let mode = agent["mode"].as_str().unwrap_or("local");
         if mode != "container" {
-            return Err(format!("{} runs in {mode} mode. Agents run in container mode in this HQ build: switch the team's mode in Settings → Sandbox.", agent["name"].as_str().unwrap_or(agent_id)));
+            return Err(format!("{} runs in {mode} mode. Agents run in container mode in this HQ build: switch the team's mode in Settings → Agents and roles.", agent["name"].as_str().unwrap_or(agent_id)));
         }
         let cli = agent["cli"].as_str().unwrap_or("");
         let adapter = crate::cli::adapter(cli).ok_or_else(|| format!("HQ doesn't know how to launch \"{cli}\"."))?;
@@ -1251,5 +1300,25 @@ mod tests {
         assert_eq!(resolve_hq_container(None, None, Some(&cgroup_libpod), Some("arima-hq")), Some(id_cgroup.into()));
         assert_eq!(resolve_hq_container(None, Some("0::/"), Some("0::/"), Some("0123abcd")), Some("0123abcd".into()));
         assert_eq!(resolve_hq_container(None, None, None, None), None);
+    }
+}
+
+#[cfg(test)]
+mod activity_tests {
+    use super::*;
+
+    #[test]
+    fn busy_needs_sustained_output_that_is_still_going() {
+        let start = Instant::now();
+        let at = |s| start + Duration::from_secs(s);
+        let redraw = Some(extend_burst(None, at(0)));
+        assert!(!busy(redraw, at(1)), "one redraw is not work");
+        let mut b = None;
+        for s in 0..=4 {
+            b = Some(extend_burst(b, at(s)));
+        }
+        assert!(busy(b, at(5)), "steady output is work");
+        assert!(!busy(b, at(20)), "quiet again is idle");
+        assert!(!busy(Some(extend_burst(b, at(20))), at(21)), "a gap starts a new burst");
     }
 }

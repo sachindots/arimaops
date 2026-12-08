@@ -51,6 +51,8 @@ pub enum WsServerEvent {
         #[serde(rename = "agentId")]
         agent_id: String,
         state: String,
+        #[serde(rename = "currentTaskId", default)]
+        current_task_id: Option<String>,
         note: Option<String>,
     },
     Error {

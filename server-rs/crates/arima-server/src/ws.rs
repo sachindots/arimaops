@@ -626,7 +626,7 @@ fn send_ack(tx: &mpsc::Sender<WsOutbound>, id: &str, ok: bool, error: Option<Str
 /// Starts the agent's container and everything that follows a start.
 async fn launch_agent(state: &AppState, project_id: &str, agent_id: &str) -> Result<(), String> {
     state.inner.runtime.start(state, project_id, agent_id).await?;
-    state.inner.ws_hub.broadcast_project(project_id, &json!({ "type": "agent-status", "projectId": project_id, "agentId": agent_id, "state": "running", "note": null }).to_string());
+    state.inner.ws_hub.broadcast_project(project_id, &json!({ "type": "agent-status", "projectId": project_id, "agentId": agent_id, "state": "idle", "note": null }).to_string());
     refresh(state, project_id);
     crate::delivery::kick_after_start(state, project_id, agent_id);
     crate::usage_watch::watch(state, project_id, agent_id);
@@ -1543,6 +1543,9 @@ pub fn build_initial_snapshot(state: &AppState, requested_project: Option<&str>)
             let mut status = crate::team::fresh_status(id);
             status["session"] = state.inner.runtime.session_info(project_id, id);
             if state.inner.runtime.is_running(project_id, id) {
+                let (word, task) = crate::team::activity(state, project_id, id);
+                status["state"] = json!(word);
+                status["currentTaskId"] = json!(task);
                 status["note"] = json!("Session running");
             }
             status
