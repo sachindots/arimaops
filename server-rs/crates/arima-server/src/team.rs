@@ -166,6 +166,30 @@ pub fn fresh_status(agent_id: &str) -> Value {
     })
 }
 
+/// A running agent's `state` and `currentTaskId`: asking the owner beats working, working beats idle.
+#[must_use]
+pub fn activity(state: &AppState, project_id: &str, agent_id: &str) -> (&'static str, Option<String>) {
+    let asking = state
+        .inner
+        .decisions
+        .list_by_project(project_id, Some(arima_core::DecisionStatus::Open))
+        .unwrap_or_default()
+        .iter()
+        .any(|d| d.waiting && d.from_id == agent_id);
+    let task = tasks_for(state, project_id)
+        .iter()
+        .find(|t| t["ownerId"] == agent_id && t["status"] == "in-progress")
+        .and_then(|t| t["id"].as_str().map(str::to_owned));
+    let word = if asking {
+        "needs-input"
+    } else if state.inner.runtime.is_busy(project_id, agent_id) {
+        "working"
+    } else {
+        "idle"
+    };
+    (word, task)
+}
+
 /// Loads the project's team config, or `None` while the welcome is still open.
 /// The ids of the gates of kind `reviewer` in a project's flow: a task is not done until one of them is passed by someone else.
 #[must_use]

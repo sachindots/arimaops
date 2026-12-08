@@ -117,10 +117,12 @@ export function CtoDrawer() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: trimmed, slug }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; id?: string; project?: { id?: string } };
       if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       setNewName("");
       await fetchProjects();
+      const created = data.id ?? data.project?.id;
+      if (created) openProject(created);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

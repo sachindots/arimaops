@@ -30,7 +30,8 @@ interface UiState {
   setupOpen: boolean;
   /** Steps 2 to 4 of first-run (src/ui/setup/SetupWizard.tsx). */
   wizardOpen: boolean;
-  welcomeDismissed: boolean;
+  /** Project ids whose welcome was skipped in this tab. */
+  welcomeDismissed: string[];
   /** Active top-level workspace preserved across desktop <-> tablet resize. */
   workspace: WorkspaceId;
   /** Sub-tab inside Work workspace (Board | PRs/Findings | Goals | Flow). */
@@ -133,19 +134,30 @@ function savedWidth(): number {
   }
 }
 
+function readDismissed(): string[] {
+  try {
+    return JSON.parse(sessionStorage.getItem("arima.welcomeSkipped") ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
+function saveDismissed(ids: string[]) {
+  try {
+    sessionStorage.setItem("arima.welcomeSkipped", JSON.stringify(ids));
+  } catch {
+    /* private mode */
+  }
+  useUi.setState({ welcomeDismissed: ids });
+}
+
 export const useUi = create<UiState>(() => ({
   drawer: null,
   settings: null,
   focus: null,
   setupOpen: false,
   wizardOpen: false,
-  welcomeDismissed: (() => {
-    try {
-      return sessionStorage.getItem("arima.welcomeDismissed") === "1";
-    } catch {
-      return false;
-    }
-  })(),
+  welcomeDismissed: readDismissed(),
   workspace: "home",
   workTab: "board",
   boardFilter: null,
@@ -343,7 +355,8 @@ export const ui = {
     ui.focus({ kind: "home" });
   },
   openSettings(tab: SettingsTab = "team", agentId?: string) {
-    useUi.setState({ settings: { tab, agentId } });
+    // Drawers sit above the settings page, so close any that is open.
+    useUi.setState({ settings: { tab, agentId }, drawer: null });
   },
   closeSettings() {
     useUi.setState({ settings: null });
@@ -360,21 +373,11 @@ export const ui = {
   closeWizard() {
     useUi.setState({ wizardOpen: false });
   },
-  dismissWelcome() {
-    try {
-      sessionStorage.setItem("arima.welcomeDismissed", "1");
-    } catch {
-      /* private mode */
-    }
-    useUi.setState({ welcomeDismissed: true });
+  dismissWelcome(projectId: string) {
+    saveDismissed([...useUi.getState().welcomeDismissed.filter((id) => id !== projectId), projectId]);
   },
-  openWelcome() {
-    try {
-      sessionStorage.removeItem("arima.welcomeDismissed");
-    } catch {
-      /* private mode */
-    }
-    useUi.setState({ welcomeDismissed: false });
+  openWelcome(projectId: string) {
+    saveDismissed(useUi.getState().welcomeDismissed.filter((id) => id !== projectId));
   },
   setDrawerWidth(px: number) {
     const w = Math.round(Math.min(drawerMax(), Math.max(DRAWER_MIN, px)));

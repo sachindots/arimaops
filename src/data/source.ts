@@ -104,7 +104,7 @@ export type OfficeEvent =
   | { type: "preview-targets"; targets: PreviewTarget[] }
   | { type: "feedback.created"; feedback: VisualFeedback }
   | { type: "feedback-created"; feedback: VisualFeedback }
-  | { type: "agent-status"; agentId: string; state: string; note: string | null }
+  | { type: "agent-status"; agentId: string; state: string; currentTaskId?: string | null; note: string | null }
   | { type: "command.ack"; id: string; ok: boolean; error: string | null }
   /** Remote step-up: a risky command from a tablet/phone needs a TOTP code. Handled inside wsSource. */
   | { type: "remote.stepup"; status: "required" | "ok" | "denied"; cmd?: string; args?: unknown[]; until?: number };

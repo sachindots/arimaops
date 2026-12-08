@@ -135,7 +135,8 @@ const loggedIn = (() => {
 })();
 /** Setup checks still to do for this team: Sandbox or Local items don't count when no agent runs that way. */
 export function setupToDo(snap: OfficeSnapshot): number {
-  const modes = new Set<string>(snap.config.team.map((a) => a.mode));
+  // Agents only run in containers, so the container checks always count.
+  const modes = new Set<string>(["container", ...snap.config.team.map((a) => a.mode)]);
   return snap.setup.checks.filter((c) => c.status !== "ok" && c.status !== "unsupported" && (c.neededFor === "all" || c.neededFor === "github" || modes.has(c.neededFor))).length;
 }
 
@@ -289,7 +290,7 @@ export function reduce(snap: OfficeSnapshot, e: OfficeEvent): OfficeSnapshot {
         ...snap,
         agents: upsert(
           snap.agents,
-          { ...cur, state: e.state as AgentStatus["state"], note: e.note },
+          { ...cur, state: e.state as AgentStatus["state"], currentTaskId: e.currentTaskId ?? null, note: e.note },
           (a) => a.agentId === e.agentId,
         ),
       };

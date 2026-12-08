@@ -1,4 +1,5 @@
 import { BRAND } from "../../data/brand";
+import { ModeSelect } from "../settings/TeamSettings";
 import { tooLong } from "../../data/messageTags";
 import { UsageTab } from "./UsageTab";
 import { clisFor, PROVIDER_SPECS } from "../../data/providers";
@@ -100,17 +101,10 @@ export function AgentDrawer({ id, initialTab }: { id: string; initialTab?: Agent
               />
             </div>
             <label className="flex min-w-0 flex-col gap-1 text-muted">Runs in
-            <Select
-              size="sm"
+            <ModeSelect
               value={agent.mode}
-              aria-label={`${agent.name} runtime mode`}
-              options={[
-                { value: "sandbox", label: "Docker Sandbox" },
-                { value: "container", label: "Container" },
-                { value: "local", label: "Local mode" },
-              ]}
               onChange={(v) => {
-                officeActions.updateAgent(agent.id, { mode: v as AgentConfig["mode"] });
+                officeActions.updateAgent(agent.id, { mode: v });
                 if (isRunning) setPendingRestart(true);
               }}
             />

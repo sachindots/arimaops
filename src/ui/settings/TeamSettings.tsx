@@ -25,7 +25,7 @@ export function CliSelect({ value, onChange }: { value: AgentCli; onChange: (v: 
   );
 }
 
-function ModeSelect({ value, onChange }: { value: AgentMode; onChange: (v: AgentMode) => void }) {
+export function ModeSelect({ value, onChange }: { value: AgentMode; onChange: (v: AgentMode) => void }) {
   const setup = useOffice((s) => s.snap?.setup);
   // Only modes this server can run, plus the one already chosen (so it never shows as blank).
   const can = (m: AgentMode) => m === value || m === "container" || (m === "sandbox" ? !!setup?.sandboxReady : !!setup?.localReady);

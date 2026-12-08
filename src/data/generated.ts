@@ -285,5 +285,5 @@ export type WsClientMessage = { id: string, cmd: string, args: Array<JsonValue>,
 
 export type WsCommandAck = { id: string, ok: boolean, error: string | null, };
 
-export type WsServerEvent = { "type": "command-ack" } & WsCommandAck | { "type": "decision-updated", decision: VisualDecision, } | { "type": "feedback-created", feedback: VisualFeedback, } | { "type": "preview-targets", targets: Array<PreviewTarget>, } | { "type": "meeting-updated", meeting: MeetingSession, } | { "type": "meeting-turn-added", turn: MeetingTurn, } | { "type": "agent-status", agentId: string, state: string, note: string | null, } | { "type": "error", message: string, };
+export type WsServerEvent = { "type": "command-ack" } & WsCommandAck | { "type": "decision-updated", decision: VisualDecision, } | { "type": "feedback-created", feedback: VisualFeedback, } | { "type": "preview-targets", targets: Array<PreviewTarget>, } | { "type": "meeting-updated", meeting: MeetingSession, } | { "type": "meeting-turn-added", turn: MeetingTurn, } | { "type": "agent-status", agentId: string, state: string, currentTaskId: string | null, note: string | null, } | { "type": "error", message: string, };
 

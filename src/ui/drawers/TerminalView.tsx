@@ -64,6 +64,8 @@ export function TerminalView({ agentId, autoFocus = true }: { agentId: string; a
   const [link, setLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [signIn, setSignIn] = useState<SignIn | null>(null);
+  // Not every CLI prints that sign-in worked, so sending the code or pressing Hide puts the card away.
+  const [hidden, setHidden] = useState<string | null>(null);
   const [pasted, setPasted] = useState("");
 
   useEffect(() => {
@@ -188,10 +190,14 @@ export function TerminalView({ agentId, autoFocus = true }: { agentId: string; a
     officeActions.sendTerminalInput(agentId, code);
     window.setTimeout(() => officeActions.sendTerminalInput(agentId, "\r"), 150);
     setPasted("");
+    setHidden(signIn?.link ?? null);
   };
-  const card = signIn && (
+  const card = signIn && signIn.link !== hidden && (
     <div className="shrink-0 border-b border-[var(--border-hairline)] bg-cream-2 px-3 py-2.5 text-ink" role="region" aria-label="Sign in">
-      <div className="text-[13px] font-semibold">Sign in to continue</div>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[13px] font-semibold">Sign in to continue</div>
+        <button type="button" className="btn px-2 py-0.5 text-[12px]" onClick={() => setHidden(signIn.link)}>Hide</button>
+      </div>
       <ol className="mt-1.5 grid gap-2 text-[13px]">
         <li className="flex flex-wrap items-center gap-2">
           <span className="text-muted">1.</span>
