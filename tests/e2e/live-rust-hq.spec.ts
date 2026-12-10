@@ -618,7 +618,7 @@ test.describe("Live Isolated Rust HQ + Preview Proxy E2E", () => {
 
     // 7c. Encrypted Backup -> Verify -> Restore live UI + API guard round-trip
     await openSettings(page);
-    await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Memory" }).click();
+    await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Advanced" }).click();
     const backupSection = page.getByRole("region", { name: "Encrypted backups and restore" });
     await expect(backupSection).toBeVisible();
 

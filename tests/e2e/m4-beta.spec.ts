@@ -16,7 +16,7 @@ test.describe("Milestone 4 (v2.0-beta): Memory FTS5, Encrypted Backups, Voice Ad
     await gotoMock(page, { width: 1440, height: 900 });
 
     await openSettings(page);
-    await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Memory" }).click();
+    await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Advanced" }).click();
     await expect(page.getByRole("region", { name: "Team memory explorer" })).toBeVisible();
     await assertZeroNativeSelects(page, "Settings/Memory");
     await assertNoHorizontalOverflow(page, "Settings/Memory");

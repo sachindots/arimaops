@@ -208,7 +208,7 @@ export function OpsMenu({ expanded = false, activeUsage = false }: { expanded?: 
             }}
           >
             <Icon name="checklist" size={18} />
-            <span>Setup checklist</span>
+            <span>Guided setup</span>
           </button>
         </div>
       )}

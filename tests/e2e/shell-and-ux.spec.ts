@@ -84,11 +84,11 @@ test.describe("Responsive Shell, Visual Invariants & Controls (?mock=1)", () => 
       await assertZeroNativeSelects(page, `${vp.name}:Settings/General`);
       await assertNoHorizontalOverflow(page, `${vp.name}:Settings/General`);
 
-      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Agents and roles" }).click();
+      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Team" }).click();
       await assertZeroNativeSelects(page, `${vp.name}:Settings/Team`);
       await assertNoHorizontalOverflow(page, `${vp.name}:Settings/Team`);
 
-      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "GitHub" }).click();
+      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Project" }).click();
       await assertZeroNativeSelects(page, `${vp.name}:Settings/Workflow`);
       await assertNoHorizontalOverflow(page, `${vp.name}:Settings/Workflow`);
 
@@ -150,7 +150,7 @@ test.describe("Responsive Shell, Visual Invariants & Controls (?mock=1)", () => 
     // 3. Settings <Select> Escape isolation
     await openSettings(page);
     const settingsNav = page.getByRole("navigation", { name: "Settings sections" });
-    await settingsNav.getByRole("button", { name: "Agents and roles" }).click();
+    await settingsNav.getByRole("button", { name: "Team" }).click();
 
     const cliPicker = page.locator('button[role="combobox"][aria-label="Agent CLI"]').first();
     await expect(cliPicker).toBeVisible();

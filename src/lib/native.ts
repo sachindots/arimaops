@@ -46,8 +46,8 @@ export async function switchServer(): Promise<void> {
 }
 
 export function closeTopPanel(): boolean {
-  const { setupOpen, settings, drawer } = useUi.getState();
-  if (setupOpen) ui.closeSetup();
+  const { wizardOpen, settings, drawer } = useUi.getState();
+  if (wizardOpen) ui.closeWizard();
   else if (settings) ui.closeSettings();
   else if (drawer) ui.closeDrawer();
   else return false;

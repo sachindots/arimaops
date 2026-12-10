@@ -12,7 +12,7 @@ export type DrawerState =
   | null;
 
 export type AgentTab = "terminal" | "shell" | "task" | "sandbox" | "messages" | "usage";
-export type SettingsTab = "team" | "users" | "license" | "accounts" | "memory" | "workflow" | "stack" | "mcp" | "packs" | "sandbox" | "boards" | "project";
+export type SettingsTab = "project" | "team" | "keys" | "users" | "advanced";
 export type WorkspaceId = "home" | "work" | "inbox" | "team" | "preview" | "usage" | "factory" | "ops";
 export type WorkTab = "board" | "prs" | "findings" | "goals" | "flow";
 export type TeamTab = "agents" | "chat" | "meetings";
@@ -27,7 +27,8 @@ interface UiState {
   drawer: DrawerState;
   settings: { tab: SettingsTab; agentId?: string } | null;
   focus: { target: FocusTarget; nonce: number } | null;
-  setupOpen: boolean;
+  /** Which wizard step to open at: 1 sign-in, 2 readiness, 3 start. */
+  wizardStep: number;
   /** Steps 2 to 4 of first-run (src/ui/setup/SetupWizard.tsx). */
   wizardOpen: boolean;
   /** Project ids whose welcome was skipped in this tab. */
@@ -155,7 +156,7 @@ export const useUi = create<UiState>(() => ({
   drawer: null,
   settings: null,
   focus: null,
-  setupOpen: false,
+  wizardStep: 1,
   wizardOpen: false,
   welcomeDismissed: readDismissed(),
   workspace: "home",
@@ -362,13 +363,10 @@ export const ui = {
     useUi.setState({ settings: null });
   },
   openSetup() {
-    useUi.setState({ setupOpen: true });
-  },
-  closeSetup() {
-    useUi.setState({ setupOpen: false });
+    useUi.setState({ wizardOpen: true, wizardStep: 2 });
   },
   openWizard() {
-    useUi.setState({ wizardOpen: true });
+    useUi.setState({ wizardOpen: true, wizardStep: 1 });
   },
   closeWizard() {
     useUi.setState({ wizardOpen: false });

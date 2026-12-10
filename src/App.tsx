@@ -9,7 +9,6 @@ import { ui, useUi } from "./store/ui";
 import { DrawerHost } from "./ui/drawers/Drawer";
 import { CommandToast } from "./ui/hud/CommandToast";
 import { ConnectionBanner } from "./ui/hud/ConnectionBanner";
-import { SetupChecklist } from "./ui/setup/SetupChecklist";
 import { AnimatePresence } from "framer-motion";
 import { BootScreen } from "./ui/brand/BootScreen";
 import { SetupWizard } from "./ui/setup/SetupWizard";
@@ -32,12 +31,12 @@ function useKeyboard() {
         if (e.key === "Escape" && el.closest(".xterm")) el.blur();
         return;
       }
-      const { settings, setupOpen } = useUi.getState();
+      const { settings, wizardOpen } = useUi.getState();
       if (e.key === "Escape") {
         closeTopPanel();
         return;
       }
-      if (settings || setupOpen) return;
+      if (settings || wizardOpen) return;
       let handled = true;
       if ((e.key === "o" || e.key === "O") && !useUi.getState().compact) ui.setView("command");
       else if (/^[1-9]$/.test(e.key)) {
@@ -167,7 +166,6 @@ function AppBody() {
   useWizardAfterWelcome();
   useProjectTheme(useOffice((s) => s.snap)); // <html data-theme>: the accent follows the open project
   const ready = useOffice((s) => s.snap !== null);
-  const setupOpen = useUi((s) => s.setupOpen);
   const wizardOpen = useUi((s) => s.wizardOpen);
   // A server somebody else could reach: the owner sign-in comes first, on top of the welcome.
   const remoteHost = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -207,7 +205,7 @@ function AppBody() {
               </>
             )}
             {/* One dialog at a time: the owner sign-in waits for the welcome and the setup checklist. */}
-            {(remoteHost || (!showWelcome && !setupOpen && !wizardOpen)) && <OwnerPrompt />}
+            {(remoteHost || (!showWelcome && !wizardOpen)) && <OwnerPrompt />}
             {wizardOpen && !showWelcome && <SetupWizard />}
             <DialogHost />
           </>
@@ -230,8 +228,8 @@ function AppBody() {
           <>
             <Deck />
             {/* One dialog at a time: the owner sign-in waits for the welcome and the setup checklist. */}
-            {showWelcome ? <WelcomeModal /> : wizardOpen ? <SetupWizard /> : setupOpen && <SetupChecklist />}
-            {(remoteHost || (!showWelcome && !setupOpen && !wizardOpen)) && <OwnerPrompt />}
+            {showWelcome ? <WelcomeModal /> : wizardOpen && <SetupWizard />}
+            {(remoteHost || (!showWelcome && !wizardOpen)) && <OwnerPrompt />}
             <DialogHost />
           </>
         )}

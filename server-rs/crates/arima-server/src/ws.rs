@@ -1610,7 +1610,7 @@ pub fn build_initial_snapshot(state: &AppState, requested_project: Option<&str>)
             "pullRequests": github_sync.pull_requests,
             "environments": [],
             "messages": crate::delivery::messages_for(state, &proj.0),
-            "activity": [],
+            "activity": crate::team::activity_for(state, project_id),
             "findings": findings,
             "memory": {
                 "extraction": mem_settings.extraction,

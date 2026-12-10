@@ -352,7 +352,7 @@ export function SandboxSettingsTab({ initialAgentId }: { initialAgentId?: string
 
       {agent.mode === "local" && (
         <p className="border border-orange bg-[rgba(192,77,255,0.14)] px-3 py-2 text-[13px]">
-          {agent.name} runs in Local mode, which this server can't start. Switch it to Container in Settings → Agents and roles.
+          {agent.name} runs in Local mode, which this server can't start. Switch it to Container in Settings → Team.
         </p>
       )}
 
