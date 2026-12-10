@@ -217,7 +217,7 @@ pub(crate) fn forget_project_logins(state: &AppState, project_id: &str) {
 
 /// HQ runs on a server, so there is no local editor to open; variables live in the vault.
 pub fn open_env_file() -> Result<(), String> {
-    Err("There is no env file to open here. Add variables in Settings → Sandbox → App variables.".into())
+    Err("There is no env file to open here. Add variables in Settings → Keys.".into())
 }
 
 fn names(state: &AppState, project_id: &str, agent_id: &str, kind: &str) -> Vec<String> {

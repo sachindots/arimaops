@@ -91,7 +91,7 @@ pub fn cap_message(state: &AppState, project_id: &str) -> Option<String> {
     let which = spend["paused"].as_str()?;
     let (usd, cap) = (spend[which]["usd"].as_f64().unwrap_or(0.0), spend[which]["cap"].as_f64().unwrap_or(0.0));
     let (period, until) = if which == "month" { ("monthly", "next month") } else { ("daily", "tomorrow") };
-    Some(format!("The {period} spend cap is reached (${usd:.2} of ${cap:.2}). Agents stay stopped until {until}. Raise the cap in Settings, General."))
+    Some(format!("The {period} spend cap is reached (${usd:.2} of ${cap:.2}). Agents stay stopped until {until}. Raise the cap in Settings → Project."))
 }
 
 /// Stops every running agent of the project once a cap is reached.

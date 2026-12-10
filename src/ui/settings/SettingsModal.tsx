@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ui, useUi, type SettingsTab } from "../../store/ui";
 import { Icon } from "../deck/Icon";
 import { AccountsSettings } from "./AccountsSettings";
@@ -13,58 +13,60 @@ import { LicenseCard } from "./LicenseCard";
 import { TeamSettings } from "./TeamSettings";
 import { WorkflowSettings } from "./WorkflowSettings";
 
-/** The sections, grouped into 4 clear categories; each item is one tab. */
-const GROUPS: { label: string; items: { id: SettingsTab; label: string; hint: string }[] }[] = [
-  {
-    label: "Project",
-    items: [
-      { id: "project", label: "General", hint: "Name, repo, spend caps, goals" },
-      { id: "boards", label: "Boards", hint: "Progress boards" },
-    ],
-  },
-  {
-    label: "Team & Workflow",
-    items: [
-      { id: "team", label: "Agents and roles", hint: "Models, budgets, skills" },
-      { id: "workflow", label: "GitHub", hint: "Pull request updates and security review" },
-    ],
-  },
-  {
-    label: "Access & Security",
-    items: [
-      { id: "users", label: "People", hint: "Roles, passkeys, active devices and sign-in" },
-      { id: "license", label: "License & Plan", hint: "Ed25519 tier, seat quota and feature entitlements" },
-      { id: "sandbox", label: "Sandbox", hint: "Network, secrets, CPU, memory" },
-      { id: "accounts", label: "API accounts", hint: "Keys, cloud, free models" },
-    ],
-  },
-  {
-    label: "Integrations & Data",
-    items: [
-      { id: "mcp", label: "Tool servers", hint: "MCP servers for agents" },
-      { id: "packs", label: "Packs", hint: "Skills and tool servers from git catalogs" },
-      { id: "memory", label: "Memory", hint: "Extraction, keep-out, backups" },
-    ],
-  },
+/** Five sections; the smaller pages of the old layout sit inside them under their own headings. */
+const ITEMS: { id: SettingsTab; label: string; hint: string }[] = [
+  { id: "project", label: "Project", hint: "Name, repository, spend caps, goals, boards and GitHub updates" },
+  { id: "team", label: "Team", hint: "Agents, roles, models, budgets and skills" },
+  { id: "keys", label: "Keys", hint: "Model accounts, API keys, app variables, network and sandbox limits" },
+  { id: "users", label: "People", hint: "Roles, passkeys, devices, sign-in and license" },
+  { id: "advanced", label: "Advanced", hint: "Tool servers, packs, memory and backups" },
 ];
-const ITEMS = GROUPS.flatMap((g) => g.items);
+const GROUPS = [{ label: "Settings", items: ITEMS }];
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-8 last:mb-0">
+      <h2 className="m-0 mb-3 border-b border-[var(--border-hairline)] pb-1.5 text-[15px] font-semibold text-ink">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 function Section({ tab, agentId }: { tab: SettingsTab; agentId?: string }) {
-  return (
-    <>
-      {tab === "team" && <TeamSettings />}
-      {tab === "accounts" && <AccountsSettings />}
-      {tab === "memory" && <MemorySettings />}
-      {tab === "users" && <UsersSettings />}
-      {tab === "license" && <LicenseCard />}
-      {tab === "workflow" && <WorkflowSettings />}
-      {tab === "mcp" && <McpSettings />}
-      {tab === "packs" && <PacksSettings />}
-      {tab === "sandbox" && <SandboxSettingsTab initialAgentId={agentId} />}
-      {tab === "boards" && <BoardsSettings />}
-      {tab === "project" && <ProjectSettings />}
-    </>
-  );
+  switch (tab) {
+    case "project":
+      return (
+        <>
+          <ProjectSettings />
+          <Part title="Boards"><BoardsSettings /></Part>
+          <Part title="GitHub"><WorkflowSettings /></Part>
+        </>
+      );
+    case "team":
+      return <TeamSettings />;
+    case "keys":
+      return (
+        <>
+          <Part title="Model accounts"><AccountsSettings /></Part>
+          <Part title="App variables, network and sandbox"><SandboxSettingsTab initialAgentId={agentId} /></Part>
+        </>
+      );
+    case "users":
+      return (
+        <>
+          <UsersSettings />
+          <Part title="License and plan"><LicenseCard /></Part>
+        </>
+      );
+    case "advanced":
+      return (
+        <>
+          <Part title="Tool servers"><McpSettings /></Part>
+          <Part title="Packs"><PacksSettings /></Part>
+          <Part title="Memory and backups"><MemorySettings /></Part>
+        </>
+      );
+  }
 }
 
 function Nav({ tab, agentId }: { tab: SettingsTab; agentId?: string }) {

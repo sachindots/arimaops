@@ -47,7 +47,7 @@ export function CommandBar({ snap }: { snap: OfficeSnapshot }) {
     ];
     if (!isViewer) {
       base.push(
-        { id: "settings", label: "System settings", sub: "Project, team & workflow, access & security, integrations", tag: "CFG", run: () => ui.openSettings("project") },
+        { id: "settings", label: "System settings", sub: "Project, team, keys, people and advanced", tag: "CFG", run: () => ui.openSettings("project") },
       );
     }
     for (const a of snap.config.team) {

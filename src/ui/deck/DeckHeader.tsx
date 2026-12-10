@@ -150,27 +150,15 @@ export function DeckHeader({
           </button>
         )}
 
-        {live && !snap.welcome && !isViewer && !snap.agents.some((a) => a.session.state === "running") && (
+        {live && !snap.welcome && !isViewer && (setup > 0 || !snap.agents.some((a) => a.session.state === "running")) && (
           <button
             type="button"
-            onClick={() => ui.openWizard()}
+            onClick={() => (setup > 0 ? ui.openSetup() : ui.openWizard())}
             className="deck-pill flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold text-accent sm:px-3 sm:py-1.5"
             title="Sign in, check this machine and start your first agent"
           >
             <Icon name="rocket_launch" size={16} />
-            <span className="hidden lg:inline">Guided setup</span>
-          </button>
-        )}
-
-        {setup > 0 && (
-          <button
-            type="button"
-            onClick={() => ui.openSetup()}
-            className="deck-pill hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold text-amber sm:flex"
-            title="Open the setup checklist"
-          >
-            <Icon name="checklist" size={16} />
-            <span><span className="hidden lg:inline">Setup · </span>{setup}</span>
+            <span className="hidden lg:inline">Guided setup{setup > 0 ? ` · ${setup}` : ""}</span>
           </button>
         )}
 

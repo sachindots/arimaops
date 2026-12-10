@@ -4,7 +4,7 @@ import { BRAND } from "../../data/brand";
 import { clisFor, PROVIDER_SPECS, PROVIDERS, type Provider } from "../../data/providers";
 import { CLI_LABEL, type AgentCli, type SetupCheck } from "../../data/types";
 import { officeActions, useOffice } from "../../store/office";
-import { ui } from "../../store/ui";
+import { ui, useUi } from "../../store/ui";
 import { PasswordInput } from "../auth/PasswordInput";
 import { Icon } from "../deck/Icon";
 import { Select } from "../primitives/Select";
@@ -28,7 +28,7 @@ const keyProviders = (cli: AgentCli): Provider[] => PROVIDERS.filter((p) => PROV
  */
 export function SetupWizard() {
   const snap = useOffice((s) => s.snap);
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(() => useUi.getState().wizardStep);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [starting, setStarting] = useState(false);
   const [keyStates, setKeyStates] = useState<Record<string, KeyState>>({});

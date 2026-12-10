@@ -613,7 +613,7 @@ impl AgentRuntime {
         let agent = model.team.iter().find(|a| a["id"] == agent_id).ok_or_else(|| format!("No agent \"{agent_id}\"."))?;
         let mode = agent["mode"].as_str().unwrap_or("local");
         if mode != "container" {
-            return Err(format!("{} runs in {mode} mode. Agents run in container mode in this HQ build: switch the team's mode in Settings → Agents and roles.", agent["name"].as_str().unwrap_or(agent_id)));
+            return Err(format!("{} runs in {mode} mode. Agents run in container mode in this HQ build: switch the team's mode in Settings → Team.", agent["name"].as_str().unwrap_or(agent_id)));
         }
         let cli = agent["cli"].as_str().unwrap_or("");
         let adapter = crate::cli::adapter(cli).ok_or_else(|| format!("HQ doesn't know how to launch \"{cli}\"."))?;
@@ -696,6 +696,13 @@ impl AgentRuntime {
             no_links(&dir, &path)?;
             if !path.exists() {
                 write_private(&path, &token)?;
+            }
+            if let Some((setup_file, body)) = adapter.login_setup {
+                let setup = dir.join(".agent-home").join(setup_file);
+                no_links(&dir, &setup)?;
+                if !setup.exists() {
+                    write_private(&setup, body)?;
+                }
             }
             if let Ok(parsed) = serde_json::from_str::<Value>(&token) {
                 let mut left = vec![&parsed];

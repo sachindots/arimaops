@@ -24,9 +24,9 @@ Object.defineProperty(globalThis, "window", { value: { matchMedia: () => ({ matc
 Object.defineProperty(globalThis, "location", { value: new URL("http://localhost/") });
 const { useUi } = await import("../src/store/ui");
 const { closeTopPanel } = await import("../src/lib/native");
-useUi.setState({ setupOpen: true, settings: { tab: "team" }, drawer: { kind: "prs" } });
+useUi.setState({ wizardOpen: true, settings: { tab: "team" }, drawer: { kind: "prs" } });
 assert.equal(closeTopPanel(), true);
-assert.equal(useUi.getState().setupOpen, false);
+assert.equal(useUi.getState().wizardOpen, false);
 assert.ok(useUi.getState().settings);
 assert.ok(useUi.getState().drawer);
 assert.equal(closeTopPanel(), true);

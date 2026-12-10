@@ -58,8 +58,8 @@ export function OpsPage() {
           )}
           {item("account_tree", "Flow", "Stages, who works them, and the gates between", () => ui.openFlow())}
           {item("merge_type", "Pull requests", "Reviews and what's ready to merge", () => ui.openPrs())}
-          {item("checklist", "Setup checklist", "Check host tools, sandboxes, and containers", () => ui.openSetup())}
-          {item("settings", "Settings", "Project, team & workflow, access & security, integrations", () => ui.openSettings("project"), !isViewer)}
+          {item("checklist", "Guided setup", "Sign in, check Docker and start your team", () => ui.openSetup())}
+          {item("settings", "Settings", "Project, team, keys, people and advanced", () => ui.openSettings("project"), !isViewer)}
           {item(
             scheme === "light" ? "dark_mode" : "light_mode",
             scheme === "light" ? "Dark mode" : "Light mode",

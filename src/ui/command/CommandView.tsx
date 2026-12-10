@@ -103,7 +103,7 @@ export function CommandView() {
       const el = e.target as HTMLElement | null;
       if (el?.closest("input, textarea, select, [contenteditable], .xterm") || e.metaKey || e.ctrlKey || e.altKey) return;
       const st = useUi.getState();
-      if (st.settings || st.setupOpen || st.drawer) return;
+      if (st.settings || st.wizardOpen || st.drawer) return;
       if (/^[1-9]$/.test(e.key)) {
         const r = ordered[Number(e.key) - 1];
         if (r) setFocusKey(r.key);

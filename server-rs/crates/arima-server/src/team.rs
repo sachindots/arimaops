@@ -313,6 +313,35 @@ pub(crate) fn normalize_task_status(raw: &str) -> &'static str {
 }
 
 /// Tasks of a project in creation order, shaped as the UI's `Task`.
+/// Recent task moves, newest first, for Home's "Today" list.
+#[must_use]
+pub fn activity_for(state: &AppState, project_id: &str) -> Vec<Value> {
+    state
+        .inner
+        .db
+        .read(|conn| {
+            let mut stmt = conn.prepare("SELECT id, status, title, owner_id, updated_at FROM tasks WHERE project_id = ?1 ORDER BY updated_at DESC LIMIT 50")?;
+            let rows = stmt.query_map([project_id], |r| {
+                let (id, raw, title) = (r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?);
+                let ms = r.get::<_, i64>(4)?;
+                let (kind, words) = match normalize_task_status(&raw) {
+                    "in-progress" => ("task.started", "is being worked on"),
+                    "in-review" => ("review.started", "is in review"),
+                    "done" => ("review.passed", "is done"),
+                    "blocked" => ("agent.needs-input", "is blocked"),
+                    _ => ("task.created", "was added"),
+                };
+                Ok(json!({
+                    "id": format!("{id}-{ms}"), "type": kind, "agentId": r.get::<_, Option<String>>(3)?,
+                    "at": chrono::DateTime::from_timestamp_millis(ms).unwrap_or_default().to_rfc3339(),
+                    "text": format!("\"{title}\" {words}")
+                }))
+            })?;
+            rows.collect::<Result<Vec<_>, _>>().map_err(DbError::from)
+        })
+        .unwrap_or_default()
+}
+
 pub fn tasks_for(state: &AppState, project_id: &str) -> Vec<Value> {
     state
         .inner

@@ -77,7 +77,7 @@ test.describe("Milestone 5 (v2.0-GA): Factory & Benchmarks, Vaulted Connections 
     await openSettings(page);
     await page
       .getByRole("navigation", { name: "Settings sections" })
-      .getByRole("button", { name: "Tool servers" })
+      .getByRole("button", { name: "Advanced" })
       .click();
 
     await assertZeroNativeSelects(page, "Settings/Tool servers");
@@ -100,7 +100,7 @@ test.describe("Milestone 5 (v2.0-GA): Factory & Benchmarks, Vaulted Connections 
     await openSettings(page);
     await page
       .getByRole("navigation", { name: "Settings sections" })
-      .getByRole("button", { name: "License & Plan" })
+      .getByRole("button", { name: "People" })
       .click();
 
     const licenseRegion = page.locator('[aria-label="License and Plan"]');

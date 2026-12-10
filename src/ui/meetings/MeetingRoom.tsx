@@ -222,11 +222,11 @@ export function MeetingRoom({
         next === "open-ai" ? Boolean(voiceStatus?.providers.openai) : Boolean(voiceStatus?.providers.gemini);
       if (!live) {
         setVoiceNotice(
-          `${label} selected — configure an API key in Settings → API accounts on live HQ; using Browser Web Speech fallback in Demo mode.`,
+          `${label} selected — configure an API key in Settings → Keys on live HQ; using Browser Web Speech fallback in Demo mode.`,
         );
       } else if (!configured) {
         setVoiceNotice(
-          `${label} has no vaulted key configured yet — add an account in Settings → API accounts. Falling back to Browser Web Speech.`,
+          `${label} has no vaulted key configured yet — add an account in Settings → Keys. Falling back to Browser Web Speech.`,
         );
       } else {
         setVoiceNotice(`${label} active via vaulted API credentials.`);

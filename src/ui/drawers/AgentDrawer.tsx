@@ -349,7 +349,7 @@ function NotRunning({ agent, status }: { agent: AgentConfig; status: AgentStatus
               </button>
               {blocked && (
                 <button className="btn text-ink" onClick={() => ui.openSetup()}>
-                  Setup checklist
+                  Check setup
                 </button>
               )}
             </div>
@@ -482,8 +482,8 @@ function SandboxTab({ snap, agent }: { snap: OfficeSnapshot; agent: AgentConfig 
               </span>
             ))
           ) : (
-            <button className="min-h-[40px] text-left text-[13px] underline" onClick={() => ui.openSettings("mcp")}>
-              None — add in Settings → MCP
+            <button className="min-h-[40px] text-left text-[13px] underline" onClick={() => ui.openSettings("advanced")}>
+              None — add in Settings → Advanced
             </button>
           ),
         )}
@@ -506,7 +506,7 @@ function SandboxTab({ snap, agent }: { snap: OfficeSnapshot; agent: AgentConfig 
         )}
         {row("Skills", agent.skills.join(", ") || "—")}
       </div>
-      <button className="btn" onClick={() => ui.openSettings("sandbox", agent.id)}>
+      <button className="btn" onClick={() => ui.openSettings("keys", agent.id)}>
         Edit sandbox settings
       </button>
     </div>

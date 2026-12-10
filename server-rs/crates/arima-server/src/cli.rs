@@ -78,6 +78,8 @@ pub struct CliAdapter {
     /// Hosts the CLI needs for its model providers' APIs and its own sign-in (egress rules, see `crate::egress`).
     /// Where the CLI keeps its sign-in inside its home, when one sign-in can serve the whole team.
     pub login_file: Option<&'static str>,
+    /// A small settings file (path in the home, contents) written along with a shared sign-in so teammates skip first-run screens.
+    pub login_setup: Option<(&'static str, &'static str)>,
     pub egress: &'static [&'static str],
 }
 
@@ -108,6 +110,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         agents_dir: Some("/workspace/.agent-home/.claude/agents"),
         agent_format: AgentFormat::ClaudeMd,
         login_file: None,
+        login_setup: None,
         egress: &["anthropic.com", "*.anthropic.com", "claude.ai", "*.claude.ai", "claude.com", "*.claude.com"],
     },
     CliAdapter {
@@ -122,6 +125,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         agents_dir: Some("/workspace/.agent-home/.codex/agents"),
         agent_format: AgentFormat::CodexToml,
         login_file: None,
+        login_setup: None,
         egress: &["openai.com", "*.openai.com", "chatgpt.com", "*.chatgpt.com"],
     },
     CliAdapter {
@@ -136,6 +140,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         agents_dir: Some("/workspace/.agent-home/.config/opencode/agents"),
         agent_format: AgentFormat::OpencodeMd,
         login_file: None,
+        login_setup: None,
         egress: &["opencode.ai", "*.opencode.ai", "models.dev", "openai.com", "*.openai.com", "openrouter.ai", "*.openrouter.ai", "api.deepseek.com"],
     },
     CliAdapter {
@@ -150,6 +155,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         agents_dir: Some("/workspace/.agent-home/.gemini/agents"),
         agent_format: AgentFormat::GeminiMd,
         login_file: None,
+        login_setup: None,
         egress: &["*.googleapis.com", "accounts.google.com", "*.google.com", "*.gstatic.com"],
     },
     CliAdapter {
@@ -164,6 +170,7 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         agents_dir: Some("/workspace/.agent-home/.copilot/agents"),
         agent_format: AgentFormat::CopilotAgentMd,
         login_file: None,
+        login_setup: None,
         egress: &["*.githubcopilot.com", "github.com", "*.github.com"],
     },
     CliAdapter {
@@ -178,6 +185,8 @@ pub const ADAPTERS: [CliAdapter; 6] = [
         agents_dir: Some("/workspace/.agent-home/.gemini/config/agents"),
         agent_format: AgentFormat::AgyMd,
         login_file: Some(".gemini/antigravity-cli/antigravity-oauth-token"),
+        // The owner accepted the terms and data-sharing screens when they signed in once: skip them for the teammates.
+        login_setup: Some((".gemini/antigravity-cli/cache/onboarding.json", "{\"consumerOnboardingComplete\":true,\"enterpriseOnboardingComplete\":false,\"onboardingComplete\":true}")),
         egress: &["antigravity.google", "*.googleapis.com", "accounts.google.com", "*.google.com", "*.gstatic.com"],
     },
 ];
