@@ -287,8 +287,12 @@ test.describe("Live Isolated Rust HQ + Preview Proxy E2E", () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     const errors = attachErrorCollector(page);
-    await page.addLocatorHandler(page.getByRole("dialog", { name: "Setup checklist" }), async (dialog) => {
-      await dialog.getByRole("button", { name: "Continue" }).click();
+    // Without Docker (as in CI) the wizard opens by itself at its readiness step: close it when it gets in the way.
+    const readiness = page
+      .getByRole("dialog", { name: /Set up ArimaOps/i })
+      .filter({ has: page.getByRole("heading", { name: "Can this machine run them?" }) });
+    await page.addLocatorHandler(readiness, async (dialog) => {
+      await dialog.getByRole("button", { name: "Finish later" }).click();
     });
 
     // 1. Sign in via ?token= and verify token is stripped from the browser URL
