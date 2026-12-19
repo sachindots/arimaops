@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ArimaOps · Agentic workspace for every project</title>
-<meta name="description" content="Run Claude, Codex, Antigravity, and Copilot in isolated sandboxes. Track sprints on a Goal Board, review diffs and Markdown, and keep final control on your machine.">
-<meta property="og:title" content="ArimaOps · Agentic workspace for every project">
-<meta property="og:description" content="Run coding agents in isolated sandboxes, track sprints on a Goal Board, and review every diff before it lands.">
+<title>ArimaOps · Agentic Development Environment</title>
+<meta name="description" content="Local-first ADE built on Rust. Run Claude, Codex, Antigravity, and Copilot in isolated copies of your repo with Goal Boards, Sprints, Markdown reviews, and MCP/Skills discovery.">
+<meta property="og:title" content="ArimaOps · Agentic Development Environment">
+<meta property="og:description" content="Run coding agents in isolated sandboxes, track sprints on a Goal Board, and approve every change yourself.">
 <meta property="og:image" content="https://arimaops.tech/assets/video/tour-poster.jpg">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/lion.svg" type="image/svg+xml">
@@ -24,27 +24,23 @@
     </a>
     <nav class="nav" aria-label="Site">
       <a class="hide-sm" href="features.html">Features</a>
-      <a class="hide-sm" href="case-studies.html">Case studies</a>
-      <a class="hide-sm" href="#install">Install</a>
+      <a class="hide-sm" href="#benchmarks">Benchmarks</a>
+      <a class="hide-sm" href="#downloads">Downloads</a>
       <a href="https://github.com/sachindots/arimaops">GitHub</a>
     </nav>
-    <a class="btn primary sm" href="#install">Get started</a>
+    <a class="btn primary sm" href="#downloads">Download v2.4</a>
   </div>
 </header>
 
 <main id="main">
   <section class="hero" data-scene="0" data-x="0.82" data-glow="0.72">
     <div class="wrap">
-      <div class="hero-meta">Open source · Rust · Linux &amp; Docker</div>
+      <div class="hero-meta">v2.4.0 · Open source · Rust · Linux, macOS &amp; Windows</div>
       <h1>An agentic workspace for every project.</h1>
-      <p class="lede">Run Claude, Codex, Antigravity, and Copilot in isolated sandboxes on your machine. Track sprints on a Goal Board, review diffs and rendered Markdown, and approve every merge yourself.</p>
+      <p class="lede">Run Claude, Codex, Antigravity, and Copilot in isolated copies of your repository. Track sprints on a Goal Board, review diffs and rendered Markdown, and approve every change yourself.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="#install">Install</a>
+        <a class="btn primary" href="#downloads">Download v2.4.0</a>
         <a class="btn" href="#tour">Watch tour (1:14)</a>
-      </div>
-      <div class="cmd">
-        <code id="cmd-hero">curl -fsSL https://raw.githubusercontent.com/sachindots/arimaops/main/install.sh | sh</code>
-        <button type="button" data-copy="cmd-hero">Copy</button>
       </div>
 
       <div class="tour-wrap" id="tour">
@@ -59,7 +55,7 @@
           <li><button type="button" data-seek="16.4"><span class="t">0:16</span><b>Goal Board</b></button></li>
           <li><button type="button" data-seek="28.3"><span class="t">0:28</span><b>Markdown &amp; Diffs</b></button></li>
           <li><button type="button" data-seek="41.8"><span class="t">0:41</span><b>Setup &amp; MCP</b></button></li>
-          <li><button type="button" data-seek="52.4"><span class="t">0:52</span><b>Daily Briefing &amp; D</b></button></li>
+          <li><button type="button" data-seek="52.4"><span class="t">0:52</span><b>Daily Briefing</b></button></li>
           <li><button type="button" data-seek="65.3"><span class="t">1:05</span><b>Get Started</b></button></li>
         </ol>
       </div>
@@ -87,7 +83,7 @@
           data-cap="Agent replies render as GitHub-flavored Markdown — tables, checklists, blockquotes, and copyable code blocks.">Markdown</button>
         <button type="button" role="tab" aria-selected="false" data-shot-tab
           data-src="assets/shots/ade-setup.webp"
-          data-alt="Four-step Setup wizard for folders, keys, voice avatar, and MCP"
+          data-alt="Four-step Setup wizard for folders, keys, voice preferences, and MCP"
           data-cap="Four-step setup connects folders, accounts, optional voice settings, and local extensions.">Setup</button>
         <button type="button" role="tab" aria-selected="false" data-shot-tab
           data-src="assets/shots/ade-settings.webp"
@@ -96,7 +92,7 @@
         <button type="button" role="tab" aria-selected="false" data-shot-tab
           data-src="assets/shots/ade-dot.webp"
           data-alt="Dot quick command overlay above the workspace"
-          data-cap="Dot opens over any screen to ask for status, start a coding task, or run a live session.">Dot</button>
+          data-cap="Dot opens over any screen to ask for status, start a coding task, or review results.">Dot</button>
       </div>
       <div class="shot-stage">
         <img id="shot-preview" src="assets/shots/ade-home.webp" alt="ArimaOps Desk Home with Daily Briefing card and task composer" width="1920" height="1080">
@@ -112,7 +108,7 @@
     <div class="wrap">
       <div class="section-head">
         <h2>How it works</h2>
-        <p>Same loop for solo repos and multi-agent teams.</p>
+        <p>Same loop for every repository you manage.</p>
       </div>
       <div class="grid-3">
         <article class="card">
@@ -121,57 +117,67 @@
         </article>
         <article class="card">
           <h3>Run</h3>
-          <p>Agents execute in isolated worktrees or Docker containers using your own CLI logins, API keys, or free models.</p>
+          <p>Agents execute in isolated copies of your project using your own CLI logins and existing subscriptions.</p>
         </article>
         <article class="card">
           <h3>Review</h3>
-          <p>Read the diff, automated check output, and rendered Markdown reply. Nothing merges or sends until you approve it.</p>
+          <p>Read the diff, automated check output, and rendered Markdown reply. Nothing applies to your working tree until you approve it.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <section class="section" id="numbers" data-scene="3" data-x="-0.85" data-glow="0.24">
+  <section class="section" id="benchmarks" data-scene="3" data-x="-0.85" data-glow="0.24">
     <div class="wrap">
       <div class="section-head">
         <h2>Benchmarks</h2>
-        <p>HQ server measured against our earlier Node build on the same machine (2 CPUs, 1 GB limit).</p>
+        <p>Measured on ArimaOps Desk v2.4.0 (Ryzen 7 5800H, Linux x86-64) against a real clone of <code>exposecheck</code>.</p>
       </div>
       <div class="grid-4">
-        <div class="stat"><b>3 MiB</b><span>idle memory (Node: 78–95)</span></div>
-        <div class="stat"><b>37.8k</b><span>requests/sec (Node: 15.2k)</span></div>
-        <div class="stat"><b>14 ms</b><span>p99 latency (Node: 37 ms)</span></div>
-        <div class="stat"><b>0</b><span>unapproved merges</span></div>
+        <div class="stat"><b>6.21 MiB</b><span>stripped Rust binary</span></div>
+        <div class="stat"><b>35.9 ms</b><span>cold startup time</span></div>
+        <div class="stat"><b>42.4 MiB</b><span>idle RSS memory</span></div>
+        <div class="stat"><b>514 KiB</b><span>self-contained UI</span></div>
       </div>
       <div class="inline-links">
-        <a href="https://github.com/sachindots/arimaops/blob/main/docs/benchmarks.md">Benchmark method →</a>
-        <a href="case-studies.html#rolefit">RoleFit case study (6 PRs, 202 tests) →</a>
+        <a href="https://github.com/sachindots/arimaops/blob/main/docs/benchmarks.md">Full benchmark &amp; real-project report →</a>
       </div>
     </div>
   </section>
 
-  <section class="section" id="install" data-scene="0" data-x="0.85" data-glow="0.32">
+  <section class="section" id="downloads" data-scene="0" data-x="0.85" data-glow="0.32">
     <div class="wrap">
       <div class="section-head">
-        <h2>Install</h2>
-        <p>Run the desktop app locally, or start HQ in Docker for team and mobile access.</p>
+        <h2>Downloads &amp; Setup</h2>
+        <p>Grab the installer for your platform from the <code>v2.4.0</code> release and follow its quick guide.</p>
       </div>
-      <div class="grid-2">
+      <div class="grid-3">
         <article class="card">
-          <h3>ArimaOps Desk (Linux desktop)</h3>
-          <p>Build the native Rust + GTK/WebKitGTK app from <code>apps/desk</code>.</p>
-          <pre>cd apps/desk
-node build.cjs
-cargo build --release</pre>
+          <h3>Linux (x86-64)</h3>
+          <p>Native Rust + GTK/WebKitGTK workspace. Ships as <code>.deb</code> (Ubuntu/Debian) and <code>.AppImage</code>.</p>
+          <pre>sudo apt install ./ArimaOps-Desk-2.4.0-amd64.deb</pre>
+          <div class="inline-links">
+            <a href="https://github.com/sachindots/arimaops/releases/tag/v2.4.0">Download →</a>
+            <a href="https://github.com/sachindots/arimaops/blob/main/docs/setup-linux.md">Setup guide →</a>
+          </div>
         </article>
         <article class="card">
-          <h3>ArimaOps HQ (Docker)</h3>
-          <p>Run the server and web UI inside any git repo with Docker Compose v2.</p>
-          <div class="cmd">
-            <code id="cmd-hq">curl -fsSL https://raw.githubusercontent.com/sachindots/arimaops/main/install.sh | sh</code>
-            <button type="button" data-copy="cmd-hq">Copy</button>
+          <h3>macOS</h3>
+          <p>Tauri v2 desktop app (<code>.dmg</code>) with built-in ADE workspace and SSH Desk-host support.</p>
+          <pre>xattr -cr /Applications/ArimaOps.app</pre>
+          <div class="inline-links">
+            <a href="https://github.com/sachindots/arimaops/releases/tag/v2.4.0">Download →</a>
+            <a href="https://github.com/sachindots/arimaops/blob/main/docs/setup-macos.md">Setup guide →</a>
           </div>
-          <p>Or try the browser demo without Docker: <code>pnpm install &amp;&amp; pnpm dev</code>.</p>
+        </article>
+        <article class="card">
+          <h3>Windows</h3>
+          <p>Tauri v2 desktop app (<code>.msi</code> / <code>.exe</code>) with built-in workspace and seamless WSL2 Ubuntu backend support.</p>
+          <pre>arimaops --serve-http 8765 ~/repo</pre>
+          <div class="inline-links">
+            <a href="https://github.com/sachindots/arimaops/releases/tag/v2.4.0">Download →</a>
+            <a href="https://github.com/sachindots/arimaops/blob/main/docs/setup-windows.md">Setup guide →</a>
+          </div>
         </article>
       </div>
     </div>
@@ -180,12 +186,12 @@ cargo build --release</pre>
 
 <footer class="foot">
   <div class="wrap">
-    <span>ArimaOps · MIT / AGPL-3.0-or-later</span>
+    <span>ArimaOps · v2.4.0 · MIT / AGPL-3.0-or-later</span>
     <nav aria-label="Footer">
       <a href="features.html">Features</a>
-      <a href="case-studies.html">Case studies</a>
+      <a href="https://github.com/sachindots/arimaops/releases/tag/v2.4.0">Releases</a>
       <a href="https://github.com/sachindots/arimaops">GitHub</a>
-      <a href="https://github.com/sachindots/arimaops/blob/main/docs/getting-started.md">Docs</a>
+      <a href="https://github.com/sachindots/arimaops/blob/main/docs/benchmarks.md">Benchmarks</a>
       <a href="https://github.com/sachindots/arimaops/blob/main/SECURITY.md">Security</a>
     </nav>
   </div>

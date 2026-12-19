@@ -1,66 +1,101 @@
 name: Release
 
-# Push a tag like v2.0.0 to build & push the v2 HQ container image and attach install.sh, compose.yaml,
-# SHA256SUMS, and signed build-provenance attestations to the GitHub release.
-# Verify a download: sha256sum -c SHA256SUMS
-#                    gh attestation verify install.sh --repo <owner>/<repo>
-
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v2.4.0)"
+        required: false
 
 permissions:
   contents: write
-  packages: write
-  id-token: write
-  attestations: write
-
-env:
-  IMAGE: ghcr.io/sachindots/arimaops-v2
 
 jobs:
-  release:
+  build-linux-deb:
+    name: Build Linux .deb (ArimaOps Desk)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - name: Check tag matches package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install build dependencies
         run: |
-          v="$(node -p "require('./package.json').version")"
-          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME but package.json says $v"; exit 1; }
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v6
-        with:
-          images: ${{ env.IMAGE }}
-          tags: |
-            type=ref,event=tag
-            type=raw,value=latest
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: docker/hq.v2.Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Prepare installer artifacts
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libvte-2.91-dev libsqlite3-dev desktop-file-utils
+      - name: Build UI & .deb
+        working-directory: apps/desk
         run: |
-          mkdir -p dist-release
-          cp install.sh compose.yaml dist-release/
-          chmod +x dist-release/install.sh
-          (cd dist-release && sha256sum install.sh compose.yaml > SHA256SUMS && cat SHA256SUMS)
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v4
+          npm install --no-save esbuild lucide-react preact
+          node build.cjs
+          mkdir -p "$PWD/../../dist-release"
+          CARGO_TARGET_DIR="$PWD/target" ./packaging/build-deb.sh "$PWD/../../dist-release/ArimaOps-Desk-$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)-amd64.deb"
+      - uses: actions/upload-artifact@v7
         with:
-          subject-path: dist-release/install.sh,dist-release/compose.yaml
-      - name: GitHub release
+          name: arimaops-linux-deb
+          path: dist-release/*.deb
+
+  build-desktop:
+    name: Build Desktop (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: linux
+          - os: macos-latest
+            target: macos
+          - os: windows-latest
+            target: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux bundle dependencies
+        if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Install Tauri CLI v2
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build desktop installers
+        working-directory: apps/desktop
+        run: cargo tauri build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arimaops-desktop-${{ matrix.target }}
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            apps/desktop/src-tauri/target/release/bundle/deb/*.deb
+            apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            apps/desktop/src-tauri/target/release/bundle/msi/*.msi
+            apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-linux-deb, build-desktop]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Generate SHA256SUMS & publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist-release/install.sh dist-release/compose.yaml dist-release/SHA256SUMS --title "ArimaOps $GITHUB_REF_NAME" --generate-notes --verify-tag
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir -p release-files
+          find artifacts -type f \( -name '*.deb' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.msi' -o -name '*.exe' \) -exec cp {} release-files/ \;
+          cd release-files
+          sha256sum * > SHA256SUMS
+          ls -lh
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" * --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "$TAG" * --title "ArimaOps $TAG" --generate-notes --repo "${{ github.repository }}"
+          fi

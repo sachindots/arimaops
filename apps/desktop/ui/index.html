@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>ArimaOps ADE</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --panel: #080808;
+    --card: #0f0f10;
+    --line: #222226;
+    --line-hi: #38383f;
+    --ink: #f1f1f1;
+    --muted: #8e8e98;
+    --cyan: #61dced;
+    --green: #7adbb3;
+    --red: #fa928d;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .shell {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 48px 22px 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--line-hi);
+    background: var(--card);
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+  }
+  .logo svg { width: 22px; height: 22px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+  .sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  .badge {
+    font: 12px/1 var(--mono);
+    color: var(--cyan);
+    border: 1px solid #1f3b42;
+    background: #071417;
+    padding: 6px 10px;
+    border-radius: 999px;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--panel);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button, input { font: inherit; color: inherit; }
+  .btn {
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid var(--line-hi);
+    background: var(--card);
+    color: var(--ink);
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .btn:hover { border-color: var(--cyan); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: #000000; }
+  .btn.primary:hover { background: #ffffff; }
+  input {
+    flex: 1;
+    min-width: 200px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line-hi);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  input:focus { outline: 2px solid var(--cyan); outline-offset: 1px; }
+  .hint { font-size: 12.5px; color: var(--muted); }
+  .hint code { font-family: var(--mono); color: #d4d4d8; background: #141417; padding: 1px 5px; border-radius: 4px; }
+  .status { font-size: 12.5px; min-height: 18px; }
+  .status.err { color: var(--red); }
+  .status.ok { color: var(--green); }
+  .saved { display: grid; gap: 8px; }
+  .saved-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+  }
+  .saved-item small { display: block; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="head">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="m8.585 8.58l2 1l-.67 1.34l-2-1zm5.5 2.34l2-1l-.67-1.34l-2 1z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M6.471 6.148A2.75 2.75 0 0 1 8.94 5.135l3.06.36l3.06-.36a2.75 2.75 0 0 1 2.469 1.013L19 7.987v4.99l-1.532 2.298a2.75 2.75 0 0 1-1.978 1.207A2.75 2.75 0 0 1 12.75 19h-1.5a2.75 2.75 0 0 1-2.74-2.518a2.75 2.75 0 0 1-1.978-1.207L5 12.977v-4.99zM12 15.652a2.75 2.75 0 0 0 1.975.848c-.116.57-.62 1-1.225 1h-1.5a1.25 1.25 0 0 1-1.225-1A2.75 2.75 0 0 0 12 15.652M8.765 6.625a1.25 1.25 0 0 0-1.123.46L6.5 8.513v4.01l1.28 1.92A1.25 1.25 0 0 0 8.82 15h1.194a1.25 1.25 0 0 0 1.118-.691l.118-.236V13.5h-.75V12h3v1.5h-.75v.573l.118.236a1.25 1.25 0 0 0 1.118.691h1.194a1.25 1.25 0 0 0 1.04-.557l1.28-1.92v-4.01l-1.142-1.428a1.25 1.25 0 0 0-1.123-.46L12 7.005z"/></svg>
+      </div>
+      <div>
+        <h1>ArimaOps ADE</h1>
+        <p class="sub">Goal Boards, Sprints, Markdown reviews, and sandboxed coding agents.</p>
+      </div>
+    </div>
+    <span class="badge">v2.4.0</span>
+  </header>
+
+  <section class="card">
+    <h2>Built-in ADE Workspace</h2>
+    <p>Launch the full ArimaOps Desk interface immediately with sample projects — no server or login required.</p>
+    <div class="row">
+      <a class="btn primary" href="workspace.html">Open Built-in Workspace</a>
+      <a class="btn" href="https://arimaops.tech" target="_blank" rel="noopener noreferrer">arimaops.tech</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Connect to ArimaOps Desk Host</h2>
+    <p>Run <code>arimaops --serve-http 8765 /path/to/repo</code> on Linux, WSL2, or a remote box over SSH, then connect below.</p>
+    <form class="row" id="connect-form">
+      <input id="server-url" type="url" placeholder="http://127.0.0.1:8765" required />
+      <button type="submit" class="btn primary">Connect</button>
+    </form>
+    <div id="status" class="status" role="status"></div>
+    <p class="hint">Tip: on Windows, run <code>arimaops --serve-http 8765 ~/repo</code> inside WSL2 Ubuntu and connect to <code>http://127.0.0.1:8765</code>.</p>
+    <div id="saved" class="saved"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const KEY = 'arimaops_desktop_hosts_v1'
+  const form = document.getElementById('connect-form')
+  const input = document.getElementById('server-url')
+  const status = document.getElementById('status')
+  const savedEl = document.getElementById('saved')
+
+  const load = () => {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch { return [] }
+  }
+  const save = list => localStorage.setItem(KEY, JSON.stringify(list.slice(0, 8)))
+
+  function render() {
+    const list = load()
+    savedEl.innerHTML = ''
+    for (const url of list) {
+      const row = document.createElement('div')
+      row.className = 'saved-item'
+      const info = document.createElement('div')
+      info.innerHTML = `<strong>Desk Host</strong><small>${url.replace(/[<>&"]/g, '')}</small>`
+      const btns = document.createElement('div')
+      btns.className = 'row'
+      const open = document.createElement('button')
+      open.className = 'btn sm'
+      open.textContent = 'Open'
+      open.onclick = () => { location.href = url }
+      const del = document.createElement('button')
+      del.className = 'btn sm'
+      del.textContent = 'Remove'
+      del.onclick = () => { save(load().filter(u => u !== url)); render() }
+      btns.append(open, del)
+      row.append(info, btns)
+      savedEl.append(row)
+    }
+  }
+
+  form.addEventListener('submit', e => {
+    e.preventDefault()
+    const raw = input.value.trim().replace(/\/+$/, '')
+    try {
+      const parsed = new URL(raw)
+      if (!/^https?:$/.test(parsed.protocol)) throw new Error('Use http:// or https://')
+      const list = [raw, ...load().filter(u => u !== raw)]
+      save(list)
+      status.className = 'status ok'
+      status.textContent = 'Connecting to ' + raw + '…'
+      location.href = raw
+    } catch (err) {
+      status.className = 'status err'
+      status.textContent = err.message || 'Invalid URL'
+    }
+  })
+
+  render()
+})()
+</script>
+</body>
+</html>

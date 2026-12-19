@@ -1,35 +1,39 @@
-# HQ server benchmarks
+# ArimaOps Desk Benchmarks & Real-Project Test
 
-Measured on 2026-11-23, one 16-core Linux machine. Both servers ran in Docker with `--cpus 2 --memory 1g`. The load generators ran on the same machine, outside the containers (`scripts/load-http.mjs`, 4 processes of 64 keep-alive connections each, 10 seconds per run).
+Measured on **ArimaOps Desk v2.4.0** (stripped Rust release binary) against a fresh clone of [`sachindots/exposecheck`](https://github.com/sachindots/exposecheck) (Go repository with real Git history, tests, and fixtures).
 
-- **v1:** the Node 22 server (`arimaops:latest`).
-- **v2:** the Rust server (release build of this repository) on Ubuntu 24.04.
+## Machine
 
-| What | Node v1 | Rust v2 |
+- **CPU:** AMD Ryzen 7 5800H with Radeon Graphics (16 threads)
+- **RAM:** 22.3 GiB
+- **OS:** Linux x86-64
+
+## Measured Numbers
+
+| Metric | Value | Notes |
 | --- | --- | --- |
-| Memory at idle | 78 to 95 MiB | 3 MiB |
-| `/api/health`, requests per second | 15,200 | 37,800 |
-| `/api/health`, slowest 1% of requests | 37 ms | 14 ms |
-| The web app's start page, requests per second | 5,900 | 37,100 |
-| The web app's start page, slowest 1% | 59 ms | 14 ms |
-| Memory while serving that load | 96 to 104 MiB | 9 to 11 MiB |
-| Memory with 300 live browser connections | 105 MiB | 27 MiB |
-| Time until all 300 connections got their first screen | 0.40 s | 0.48 s |
-| Server image size | 3.5 GB (includes agent tooling) | 167 MB |
+| Release binary (`arimaops-desk`) | **6.21 MiB** | Stripped Rust binary |
+| Self-contained UI (`public/index.html`) | **514.1 KiB** | Preact + Lucide + embedded Geist & Geist Mono |
+| Cold startup to HTTP ready | **35.9 ms** | `--serve-http` against real Git repo |
+| Idle RSS memory | **42.41 MiB** | `VmRSS` from `/proc/<pid>/status` |
+| RSS under load | **45.19 MiB** | After 500 concurrent requests (concurrency 10) |
+| SQLite base footprint | **4.0 KiB** | `workspace.sqlite3` (WAL mode) |
+| HTTP `/` throughput (517.4 KiB HTML) | **32 req/s** | `p50: 311.5 ms`, `p95: 315.7 ms`, `p99: 318.5 ms` (500/500 HTTP 200) |
 
-## What this does and does not say
+## Manual Real-Project Walkthrough (`exposecheck`)
 
-- It is a synthetic test of the HQ server. Agents, models and the browser dominate what a person waits for, and none of that is measured here.
-- One machine ran both the servers and the load, so absolute numbers will differ on other hardware. The ratios are the point.
-- A single-process load generator tops out near 12,700 requests per second, which hid the difference at first. The table uses four processes.
-- The 3.5 GB v1 image bundles agent tooling that the v2 server image does not, so image size is not a like-for-like comparison.
-- Rust was not faster at opening 300 connections (0.40 s against 0.48 s).
+Tested interactively in Chromium (`1440×900`) against the live `--serve-http` binary:
 
-## What the benchmark found and fixed
+- **Home & Daily Briefing:** `exposecheck` detected cleanly on branch `main`; Daily Briefing card dynamically populated all 3 open sprint goals (`review`, `active`, `active`).
+- **Files browser:** Real Go source (`main.go`, `internal/sockets/`, `internal/firewall/`, `testdata/`) browsed cleanly with Geist Mono rendering.
+- **Goal Board & Sprints:** Created `Sprint 1 · Security Hardening`, added 5 real security goals across columns, moved a card `To Do → In Progress`, verified progress updated to `1/5 done · 20%`, **reloaded the page**, and confirmed full SQLite persistence.
+- **Setup & Settings:** Stepped through all 4 Setup steps, all 6 Settings tabs, and the `Ctrl+Space` Dot overlay with **zero console errors and zero page errors**.
 
-The first run of 300 live connections made the Rust server grow to 133 to 178 MiB, and it did not shrink afterwards. Each new connection built its own copy of the 53 KB starting snapshot, so 300 at once held 300 copies in memory, and each socket kept 256 KB of buffers. Two changes fixed it:
+## Known Gaps & Next Improvements
 
-- The first screen for new connections is now built once and shared until something changes (any event clears it, and it never lives past 5 seconds).
-- Per-socket buffers are 16 KiB instead of 128 KiB.
+These real findings came directly from the `exposecheck` walkthrough and benchmark:
 
-After that, 300 connections cost 27 MiB and stay there across repeated rounds. Swapping the memory allocator made no difference and was dropped.
+1. **Private notes in Chats render raw Markdown:** Agent replies render full GFM Markdown (headings, tables, checklists, blockquotes, code blocks), while user-authored private notes still display plain text.
+2. **HTTP `/` recomputes live repo snapshot per request:** Embedding the live state directly on every `GET /` causes `~311 ms` `p50` latency (`32 req/s`). Caching the snapshot or splitting `/api/state` will improve throughput substantially.
+3. **Narrow file tree wrapping:** Long relative paths like `internal/report/testdata/mixed.json` wrap awkwardly inside the `Files` sidebar; truncation with a full-path tooltip will tighten layout.
+4. **Board polish:** Drag-and-drop card reordering and inline goal editing are natural follow-ups to the current button-based column moves.
