@@ -4,144 +4,160 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Features · ArimaOps</title>
-<meta name="description" content="Every ArimaOps screen and who it helps: Home, Chat, Board, Inbox, Agents and Grid, Goals, Flow, Pull requests, Usage, Findings and Settings.">
+<meta name="description" content="ArimaOps Desk features: Daily Briefing, Goal Board and Sprints, rendered GFM Markdown, guided Setup, MCP and Skills discovery, and Dot overlay.">
 <meta property="og:title" content="Features · ArimaOps">
-<meta property="og:description" content="Every ArimaOps screen and who it helps: Home, Chat, Board, Inbox, Agents and Grid, Goals, Flow, Pull requests, Usage, Findings and Settings.">
-<meta property="og:image" content="https://arimaops.tech/assets/shots/home.webp">
+<meta property="og:description" content="Daily Briefing, Goal Board & Sprints, GFM Markdown, MCP/Skills discovery, and isolated sandboxes.">
+<meta property="og:image" content="https://arimaops.tech/assets/shots/ade-board.webp">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/lion.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="assets/site.css">
-<link rel="stylesheet" href="assets/deck.css">
+<link rel="stylesheet" href="assets/orca.css">
 </head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
+
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8.585 8.58l2 1l-.67 1.34l-2-1zm5.5 2.34l2-1l-.67-1.34l-2 1z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M6.471 6.148A2.75 2.75 0 0 1 8.94 5.135l3.06.36l3.06-.36a2.750 2.75 0 0 1 2.469 1.013L19 7.987v4.99l-1.532 2.298a2.75 2.75 0 0 1-1.978 1.207A2.75 2.75 0 0 1 12.75 19h-1.5a2.75 2.75 0 0 1-2.74-2.518a2.75 2.75 0 0 1-1.978-1.207L5 12.977v-4.99zM12 15.652a2.75 2.75 0 0 0 1.975.848c-.116.57-.62 1-1.225 1h-1.5a1.250 1.25 0 0 1-1.225-1A2.75 2.75 0 0 0 12 15.652M8.765 6.625a1.25 1.25 0 0 0-1.123.46L6.5 8.513v4.01l1.28 1.92A1.25 1.25 0 0 0 8.820 15h1.194a1.25 1.25 0 0 0 1.118-.691l.118-.236V13.5h-.75V12h3v1.5h-.75v.573l.118.236a1.25 1.25 0 0 0 1.118.691h1.194a1.25 1.25 0 0 0 1.04-.557l1.28-1.92v-4.01l-1.142-1.428a1.25 1.25 0 0 0-1.123-.46L12 7.005z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M7.037 1.696a2.75 2.75 0 0 0-2.605 1.027l-3.02 3.883l.566 1.699l-1.049 5.767l2.111 1.583l.518 4.66l8.45 2.726l7.883-2.719l1.031-4.638l2.149-1.612l-1.049-5.767l.567-1.699l-3.020-3.883a2.75 2.75 0 0 0-2.606-1.027L12 2.49zM5.616 3.644A1.25 1.25 0 0 1 6.8 3.178l5.2.832l5.2-.832a1.25 1.25 0 0 1 1.184.466l2.528 3.250l-.434 1.301l.951 5.233l-1.85 1.388l-.97 4.362l-6.617 2.281l-7.050-2.274l-.482-4.34l-1.89-1.417l.952-5.233l-.434-1.301z"/></svg> ArimaOps</a>
+    <a class="brand" href="./">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8.585 8.58l2 1l-.67 1.34l-2-1zm5.5 2.34l2-1l-.67 1.34l-2 1z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M6.471 6.148A2.75 2.75 0 0 1 8.94 5.135l3.06.36l3.06-.36a2.75 2.75 0 0 1 2.469 1.013L19 7.987v4.99l-1.532 2.298a2.75 2.75 0 0 1-1.978 1.207A2.75 2.75 0 0 1 12.75 19h-1.5a2.75 2.75 0 0 1-2.74-2.518a2.75 2.75 0 0 1-1.978-1.207L5 12.977v-4.99zM12 15.652a2.75 2.75 0 0 0 1.975.848c-.116.57-.62 1-1.225 1h-1.5a1.25 1.25 0 0 1-1.225-1A2.75 2.75 0 0 0 12 15.652M8.765 6.625a1.25 1.25 0 0 0-1.123.46L6.5 8.513v4.01l1.28 1.92A1.25 1.25 0 0 0 8.82 15h1.194a1.25 1.25 0 0 0 1.118-.691l.118-.236V13.5h-.75V12h3v1.5h-.75v.573l.118.236a1.25 1.25 0 0 0 1.118.691h1.194a1.25 1.25 0 0 0 1.04-.557l1.28-1.92v-4.01l-1.142-1.428a1.25 1.25 0 0 0-1.123-.46L12 7.005z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M7.037 1.696a2.75 2.75 0 0 0-2.605 1.027l-3.02 3.883l.566 1.699l-1.049 5.767l2.111 1.583l.518 4.66l8.45 2.726l7.883-2.719l1.031-4.638l2.149-1.612l-1.049-5.767l.567-1.699l-3.02-3.883a2.75 2.75 0 0 0-2.606-1.027L12 2.49zM5.616 3.644A1.25 1.25 0 0 1 6.8 3.178l5.2.832l5.2-.832a1.25 1.25 0 0 1 1.184.466l2.528 3.25l-.434 1.301l.951 5.233l-1.85 1.388l-.97 4.362l-6.617 2.281l-7.05-2.274l-.482-4.34l-1.89-1.417l.952-5.233l-.434-1.301z"/></svg>
+      ArimaOps
+    </a>
     <nav class="nav" aria-label="Site">
-      <a class="hide-sm" href="features.html" aria-current="page">Features</a><a class="hide-sm" href="case-studies.html">Case studies</a><a class="hide-sm" href="index.html#start">Install</a>
+      <a class="hide-sm" href="features.html" aria-current="page">Features</a>
+      <a class="hide-sm" href="case-studies.html">Case studies</a>
+      <a class="hide-sm" href="index.html#install">Install</a>
       <a href="https://github.com/sachindots/arimaops">GitHub</a>
     </nav>
-    <a class="btn primary sm" href="index.html#start">Get started</a>
+    <a class="btn primary sm" href="index.html#install">Get started</a>
   </div>
 </header>
+
 <main id="main">
-
-<section class="hero" style="padding-bottom:24px">
-  <div class="wrap">
-    <span class="eyebrow">Features</span>
-    <h1 style="margin-top:14px;font-size:clamp(32px,4.4vw,48px)">Every screen, and who it helps</h1>
-    <p class="lede">ArimaOps is one app on your machine with the same screens on desktop and phone. Here's what each one does. The screenshots are from the built-in demo.</p>
-    <nav class="toc" aria-label="On this page" style="margin-top:24px">
-      <a href="#home">Home</a><a href="#chat">Chat</a><a href="#board">Board</a><a href="#inbox">Inbox</a><a href="#agents">Agents and Grid</a><a href="#goals">Goals</a><a href="#flow">Flow</a><a href="#prs">Pull requests</a><a href="#usage">Usage</a><a href="#findings">Findings</a><a href="#settings">Settings</a>
-    </nav>
-  </div>
-</section>
-<section class="band first" style="padding-top:8px">
-  <div class="wrap">
-    <section class="feature" id="ade-desk">
-      <div><span class="eyebrow">ArimaOps Desk · ADE</span><h3>Pure Orca-black desktop workspace</h3><p>A frameless Rust + WebKitGTK desktop app uniting your coding agents, Goal Board &amp; Sprints, Daily Briefing (Yesterday completed / Today pending), and unified Dot command overlay.</p><ul><li><b>Goal Board &amp; Sprints</b>: 5-column Kanban per project with progress bar and one-click Run with Agent.</li><li><b>Daily Briefing &amp; Takeover</b>: jump straight into the highest-priority pending task or open sprint goal.</li><li><b>Full GFM Markdown</b>: tables, blockquotes, checklists, inline code, and copyable fenced blocks on every agent reply.</li></ul><p class="who"><b>Useful for:</b> developers managing multiple projects and coding agents daily.</p></div>
-      <div class="shot"><img src="assets/shots/ade-board.webp" alt="ArimaOps Desk Goal Board with active Sprint 4 progress and 5-column Kanban" loading="lazy" width="1920" height="1080"></div>
-    </section>
-    <section class="feature flip" id="ade-setup">
-      <div><span class="eyebrow">Setup &amp; Extensions</span><h3>Zero-config MCP, Plugins &amp; Skills</h3><p>A guided 4-step Setup wizard and full-page Settings organize folders, agent logins, and voice settings while automatically discovering local Skills, Plugins, and MCP servers without ever reading secrets.</p><ul><li>Auto-scans <code>~/.agents</code>, <code>~/.claude</code>, <code>~/.codex</code>, and <code>~/.gemini</code>.</li><li>Toggle individual skills and MCP servers per session.</li><li>Add custom local stdio or HTTPS MCP servers in seconds.</li></ul><p class="who"><b>Useful for:</b> teams bringing custom tools and agent workflows.</p></div>
-      <div class="shot"><img src="assets/shots/ade-settings.webp" alt="Settings MCP and Skills auto-discovery screen" loading="lazy" width="1920" height="1080"></div>
-    </section>
-    <section class="feature" id="home">
-      <div><span class="eyebrow">Home</span><h3>The team at a glance</h3><p>Your agents orbit a live core that speeds up while they work. Each card shows the agent's role, its task and what it has spent today.</p><ul><li><b>Needs you</b>: every request, question, access ask and PR ready to merge, each one click from where you act.</li><li><b>Goals</b>: progress on each goal under the list.</li><li><b>Today</b>: what the team did, newest first.</li></ul><p class="who"><b>Useful for:</b> everyone: it's the first screen.</p></div>
-      <div class="shot"><img src="assets/shots/home.webp" alt="Home: agent cards around a live core, Needs you on the left and Today on the right" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature flip" id="chat">
-      <div><span class="eyebrow">Chat</span><h3>Short, tagged messages</h3><p>A Team channel and a direct thread with each agent. Agents write at most three lines and tag each message Done, Blocked, Question, FYI or Disagrees, so you can scan it.</p><ul><li>Task IDs are links that open the task.</li><li>Type @ to address an agent; without one, the lead gathers an answer from whoever knows.</li><li>A question nobody answers goes to the lead; disagreements on one task go to the lead too.</li></ul><p class="who"><b>Useful for:</b> solo developers and team leads who want to read the team, not wade through it.</p></div>
-      <div class="shot"><img src="assets/shots/chat.webp" alt="Chat: the Team channel with Done, Blocked and Question tags" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature" id="board">
-      <div><span class="eyebrow">Board</span><h3>Tasks by status, filtered your way</h3><p>Columns for To do, Doing, Review and Done on the board you pick. Each card shows its owner, its goal and how long it has waited.</p><ul><li>Filter by agent, goal or stage; group by agent.</li><li>A task opens beside the board: its spec items, files, gates, checks and history.</li><li>Agents only pick tasks from active boards.</li></ul><p class="who"><b>Useful for:</b> anyone planning or checking progress.</p></div>
-      <div class="shot"><img src="assets/shots/board.webp" alt="Board: compact task cards with a filter bar" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature flip" id="inbox">
-      <div><span class="eyebrow">Inbox</span><h3>Everything waiting on you, in one list</h3><p>Specs and plans to approve, sends, usage limits, memories to certify, access requests and PRs ready to merge. Pick one and read it in full beside the list.</p><ul><li><b>j</b> and <b>k</b> to move, <b>a</b> to approve, <b>r</b> to send back.</li><li>Marked <b>cannot undo</b> where it's final, <b>undoable</b> where the lead already acted.</li><li>Sends and spend never take a stray key press.</li></ul><p class="who"><b>Useful for:</b> owners and operators.</p></div>
-      <div class="shot"><img src="assets/shots/inbox.webp" alt="Inbox: a triage list and the selected item in full" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature" id="agents">
-      <div><span class="eyebrow">Agents and Grid</span><h3>Who runs on what</h3><p>One table for the team: role, CLI and model (with a free tag), status, current task, and today's tokens and cost. The Grid shows every project's agents the same way, beside the selected agent's live terminal.</p><ul><li>Start and stop agents, open their terminal or chat.</li><li>Keys 1 to 9 pick an agent on the Grid.</li><li>Pop the Grid out to another monitor.</li></ul><p class="who"><b>Useful for:</b> anyone running more than one project.</p></div>
-      <div class="shot"><img src="assets/shots/agents.webp" alt="Agents: one row per agent with model, status, task and cost" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature flip" id="goals">
-      <div><span class="eyebrow">Goals</span><h3>Work that moves a number</h3><p>Each goal has a metric, a target and where it is now. The lead links every task to a goal and records the number as it changes.</p><ul><li>Progress and spend per goal.</li><li>Open tasks with no goal, each one click from being linked.</li><li>The Startup template plans the week against goals every Monday.</li></ul><p class="who"><b>Useful for:</b> startups and small teams.</p></div>
-      <div class="shot"><img src="assets/shots/goals.webp" alt="Goals: one row per goal with its number, progress, linked tasks and spend" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature" id="flow">
-      <div><span class="eyebrow">Flow</span><h3>Stages and gates you control</h3><p>The stages a task goes through, who works each one and the gates it must pass to leave. Drag a stage to reorder it; click to edit its roles and gates.</p><ul><li>11 gates: tests and CI, reviewer, second opinion, your approval, screenshots of the app, merged PR, scope set and more.</li><li>HQ checks a flow before it saves.</li><li>Changes reach agents at their next start.</li></ul><p class="who"><b>Useful for:</b> anyone adapting a template to how they work.</p></div>
-      <div class="shot"><img src="assets/shots/flow.webp" alt="Flow: stages in a row with roles and gates" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature flip" id="prs">
-      <div><span class="eyebrow">Pull requests</span><h3>Every PR, its review and its checks</h3><p>Open and merged pull requests with their task, author, review state, CI and age. The selected PR shows its review note, whether it can merge, the tests it changes and its files.</p><ul><li>Reviews from your review tool or a reviewer agent.</li><li>Merging stays yours, on GitHub.</li><li>Conflicts and failing checks stand out.</li></ul><p class="who"><b>Useful for:</b> solo developers and reviewers.</p></div>
-      <div class="shot"><img src="assets/shots/prs.webp" alt="Pull requests: a table with review and checks, and a summary panel" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature" id="usage">
-      <div><span class="eyebrow">Usage</span><h3>What it costs, and where it went</h3><p>Tokens and estimated cost by agent for today, 7 or 30 days, the share that ran on free models, and how much of today's budget is left.</p><ul><li>One chart of tokens by agent over time.</li><li>Daily and monthly spend caps; workers stop at the cap.</li><li>A budget per role, with that role paused when it's spent.</li></ul><p class="who"><b>Useful for:</b> anyone on API keys, and anyone curious.</p></div>
-      <div class="shot"><img src="assets/shots/usage.webp" alt="Usage: tiles, a stacked chart by agent and a table" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature flip" id="findings">
-      <div><span class="eyebrow">Findings</span><h3>Security findings you can hand over</h3><p>Findings by severity with CVSS, status and whether a second model verified them. A finding opens with its description, impact, evidence and fix.</p><ul><li>Scope and rules of engagement one click away.</li><li>Export Markdown, JSON, SARIF, HackerOne or Bugcrowd, or a report to print as PDF.</li><li>Out-of-scope targets are refused by HQ.</li></ul><p class="who"><b>Useful for:</b> security testers.</p></div>
-      <div class="shot"><img src="assets/shots/findings.webp" alt="Findings: severity bar and a table of findings" loading="lazy" width="1600" height="1000"></div>
-    </section><section class="feature" id="settings">
-      <div><span class="eyebrow">Settings</span><h3>Everything in one place, grouped</h3><p>Project, team, workflow, sandbox, accounts and people, integrations and memory, each a section with the setting, what it does and the control side by side.</p><ul><li>Set up models for every role in one step.</li><li>Sandbox size, network allow-lists and secrets per agent.</li><li>Changes save as you go.</li></ul><p class="who"><b>Useful for:</b> owners.</p></div>
-      <div class="shot"><img src="assets/shots/settings.webp" alt="Settings: grouped sections with label, help and control" loading="lazy" width="1600" height="1000"></div>
-    </section>
-  </div>
-</section>
-<section class="band alt" id="templates">
-  <div class="wrap">
-    <div class="head"><span class="eyebrow">Team templates</span><h2>Eight teams to start from</h2><p>A template sets the roles, the stages a task goes through, the gates between them and the tool rules. Change any of it per project, or save your own.</p></div>
-    <div class="grid g4">
-      <div class="card"><h3>Dev</h3><p>Spec, plan, build, review, merge. One task, one branch, one pull request, with tests and green CI.</p></div>
-      <div class="card"><h3>Security · Red</h3><p>Scope first, then recon, threat model, exploitation and a scored report checked by a second model.</p></div>
-      <div class="card"><h3>Security · Purple</h3><p>Red's engagement plus a defender who writes the detection for each finding.</p></div>
-      <div class="card"><h3>Security · Blue</h3><p>Incident response: detect, contain only with your approval, recover, then lessons learned.</p></div>
-      <div class="card"><h3>Research</h3><p>Sources logged first, claims that cite them, a fact-check by a different model.</p></div>
-      <div class="card"><h3>Marketing</h3><p>Drafts against a brief, checked by an editor on another model. You send.</p></div>
-      <div class="card"><h3>Sales</h3><p>Accounts qualified from public sources, outreach drafts the lead checks. You send.</p></div>
-      <div class="card"><h3>Startup</h3><p>A chief of staff and five makers working to your goals, with a Monday plan and a Friday retro.</p></div>
+  <section class="page-hero" data-scene="0" data-x="0.82" data-glow="0.45">
+    <div class="wrap">
+      <h1>Features</h1>
+      <p>Every core view in ArimaOps Desk, built on Rust, GTK/WebKitGTK, and Preact.</p>
     </div>
-    <p class="note">Security templates test only what you put in scope; HQ's proxy refuses the rest. Only test systems you own or are authorised to test.</p>
-  </div>
-</section>
+  </section>
 
-<section class="band" id="phone">
-  <div class="wrap phone-row">
-    <div>
-      <div class="head" style="margin-bottom:20px"><span class="eyebrow">Anywhere</span><h2>Steer it from your phone</h2></div>
-      <ul class="card" style="box-shadow:none">
-        <li>Run HQ with <code>--remote</code> and open the link on your phone or tablet. Below 1000 px the app switches to a touch layout with the same data and actions.</li>
-        <li>The Android app adds push alerts when an agent waits on you.</li>
-        <li>Risky actions from a phone need your authenticator code. Viewer links are read-only.</li>
-        <li>Agents keep running in tmux if you close the laptop lid on HQ's browser tab.</li>
-      </ul>
-    </div>
-    <div class="phone"><img src="assets/shots/phone-home.webp" alt="ArimaOps on a phone: the team on Home" loading="lazy" width="780" height="1688"></div>
-  </div>
-</section>
-
-<section class="band alt">
   <div class="wrap">
-    <div class="head"><h2>Try it on your own repo</h2><p>Start HQ inside any git repo, pick a template and brief the lead.</p></div>
-    <div class="btns" style="margin-top:0"><a class="btn primary" href="index.html#start">Get started</a><div class="cmd"><code id="cmd-f">curl -fsSL https://raw.githubusercontent.com/sachindots/arimaops/main/install.sh | sh</code><button type="button" data-copy="cmd-f">Copy</button></div></div>
-  </div>
-</section>
+    <section class="feature-row" id="home">
+      <div class="feature-copy">
+        <h2>Home &amp; Daily Briefing</h2>
+        <p>Start the day with what finished yesterday and what is still pending across all repositories.</p>
+        <ul>
+          <li>Task composer targeting any connected project and coding agent.</li>
+          <li>Daily Briefing split by completed yesterday and pending today.</li>
+          <li>One-click takeover launches the next pending goal or failed run.</li>
+        </ul>
+      </div>
+      <div class="feature-shot">
+        <img src="assets/shots/ade-home.webp" alt="Home screen showing Daily Briefing card" width="1920" height="1080" loading="lazy">
+      </div>
+    </section>
 
+    <section class="feature-row flip" id="board">
+      <div class="feature-copy">
+        <h2>Goal Board &amp; Sprints</h2>
+        <p>Keep sprints and agent runs together instead of juggling a separate tracker.</p>
+        <ul>
+          <li>Five columns: Backlog, To Do, In Progress, Review, and Done.</li>
+          <li>Create and close sprints with live completion progress.</li>
+          <li>Dispatch any card directly to Claude, Codex, Antigravity, or Copilot.</li>
+        </ul>
+      </div>
+      <div class="feature-shot">
+        <img src="assets/shots/ade-board.webp" alt="Goal Board with active sprint and five Kanban columns" width="1920" height="1080" loading="lazy">
+      </div>
+    </section>
+
+    <section class="feature-row" id="markdown" data-scene="1" data-x="-0.85" data-glow="0.18">
+      <div class="feature-copy">
+        <h2>Sandboxed Agents &amp; Markdown</h2>
+        <p>Compare replies side by side or run a single agent in an isolated copy of your repository.</p>
+        <ul>
+          <li>Renders headings, tables, checklists, blockquotes, and code blocks with Copy.</li>
+          <li>Pure virtual DOM rendering with no raw HTML injection.</li>
+          <li>Consistent Geist and Geist Mono spacing across chats, diffs, and notes.</li>
+        </ul>
+      </div>
+      <div class="feature-shot">
+        <img src="assets/shots/ade-markdown.webp" alt="Rendered Markdown replies in a project chat" width="1920" height="1080" loading="lazy">
+      </div>
+    </section>
+
+    <section class="feature-row flip" id="setup">
+      <div class="feature-copy">
+        <h2>Guided Setup</h2>
+        <p>Configure a fresh workspace in four steps without editing config files by hand.</p>
+        <ul>
+          <li>Add local Git folders and inspect detected agent logins.</li>
+          <li>Set optional API keys and voice preferences.</li>
+          <li>Re-open the wizard anytime from the sidebar or Settings.</li>
+        </ul>
+      </div>
+      <div class="feature-shot">
+        <img src="assets/shots/ade-setup.webp" alt="Four-step Setup wizard" width="1920" height="1080" loading="lazy">
+      </div>
+    </section>
+
+    <section class="feature-row" id="extensions" data-scene="2" data-x="0.85" data-glow="0.18">
+      <div class="feature-copy">
+        <h2>MCP, Plugins &amp; Skills</h2>
+        <p>Use the tools and playbooks already installed on your machine.</p>
+        <ul>
+          <li>Scans <code>~/.agents</code>, <code>~/.claude</code>, <code>~/.codex</code>, and <code>~/.gemini</code>.</li>
+          <li>Reads structural MCP definitions only; credentials and tokens are never read.</li>
+          <li>Toggle skills or add custom stdio and HTTPS MCP servers from Settings.</li>
+        </ul>
+      </div>
+      <div class="feature-shot">
+        <img src="assets/shots/ade-settings.webp" alt="Settings MCP and Skills auto-discovery page" width="1920" height="1080" loading="lazy">
+      </div>
+    </section>
+
+    <section class="feature-row flip" id="dot">
+      <div class="feature-copy">
+        <h2>Dot Command Overlay</h2>
+        <p>Jump between asking for status, dispatching a task, and reviewing results without leaving your current view.</p>
+        <ul>
+          <li>Opens with <code>Ctrl+Space</code> or <code>Ctrl+Shift+D</code>.</li>
+          <li>Can dock left, centre, or right across the title bar.</li>
+          <li>Optional live voice companion runs locally on your own machine.</li>
+        </ul>
+      </div>
+      <div class="feature-shot">
+        <img src="assets/shots/ade-dot.webp" alt="Dot command overlay open on Home" width="1920" height="1080" loading="lazy">
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:44px" data-scene="0" data-x="0.85" data-glow="0.24">
+      <div class="card">
+        <h3>Team orchestration with ArimaOps HQ</h3>
+        <p>Need containers, role-based approvals, spend caps, security scope enforcement, or mobile push alerts? Run ArimaOps HQ with Docker Compose v2 — includes 8 templates (Dev, Security Red/Purple/Blue, Research, Marketing, Sales, Startup) and the Android companion.</p>
+        <div class="inline-links">
+          <a href="case-studies.html#rolefit">Read the RoleFit case study →</a>
+          <a href="https://github.com/sachindots/arimaops/blob/main/docs/getting-started.md">HQ getting started guide →</a>
+        </div>
+      </div>
+    </section>
+  </div>
 </main>
+
 <footer class="foot">
   <div class="wrap">
-    <span class="brand" style="font-size:13px"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8.585 8.58l2 1l-.67 1.34l-2-1zm5.5 2.34l2-1l-.67-1.34l-2 1z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M6.471 6.148A2.75 2.75 0 0 1 8.94 5.135l3.06.36l3.06-.36a2.750 2.75 0 0 1 2.469 1.013L19 7.987v4.99l-1.532 2.298a2.75 2.75 0 0 1-1.978 1.207A2.75 2.75 0 0 1 12.75 19h-1.5a2.75 2.75 0 0 1-2.74-2.518a2.75 2.75 0 0 1-1.978-1.207L5 12.977v-4.99zM12 15.652a2.75 2.75 0 0 0 1.975.848c-.116.57-.62 1-1.225 1h-1.5a1.250 1.25 0 0 1-1.225-1A2.75 2.75 0 0 0 12 15.652M8.765 6.625a1.25 1.25 0 0 0-1.123.46L6.5 8.513v4.01l1.28 1.92A1.25 1.25 0 0 0 8.820 15h1.194a1.25 1.25 0 0 0 1.118-.691l.118-.236V13.5h-.75V12h3v1.5h-.75v.573l.118.236a1.25 1.25 0 0 0 1.118.691h1.194a1.25 1.25 0 0 0 1.04-.557l1.28-1.92v-4.01l-1.142-1.428a1.25 1.25 0 0 0-1.123-.46L12 7.005z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M7.037 1.696a2.75 2.75 0 0 0-2.605 1.027l-3.02 3.883l.566 1.699l-1.049 5.767l2.111 1.583l.518 4.66l8.45 2.726l7.883-2.719l1.031-4.638l2.149-1.612l-1.049-5.767l.567-1.699l-3.020-3.883a2.75 2.75 0 0 0-2.606-1.027L12 2.49zM5.616 3.644A1.25 1.25 0 0 1 6.8 3.178l5.2.832l5.2-.832a1.25 1.25 0 0 1 1.184.466l2.528 3.250l-.434 1.301l.951 5.233l-1.85 1.388l-.97 4.362l-6.617 2.281l-7.050-2.274l-.482-4.34l-1.89-1.417l.952-5.233l-.434-1.301z"/></svg> ArimaOps · free and open source</span>
+    <span>ArimaOps · MIT / AGPL-3.0-or-later</span>
     <nav aria-label="Footer">
       <a href="features.html">Features</a>
       <a href="case-studies.html">Case studies</a>
       <a href="https://github.com/sachindots/arimaops">GitHub</a>
       <a href="https://github.com/sachindots/arimaops/blob/main/docs/getting-started.md">Docs</a>
-      <a href="https://github.com/sachindots/arimaops/blob/main/SECURITY.md">Security policy</a>
+      <a href="https://github.com/sachindots/arimaops/blob/main/SECURITY.md">Security</a>
     </nav>
   </div>
 </footer>
-<script src="assets/site.js"></script>
+
 <script src="assets/field.js"></script>
-<script src="assets/depth.js"></script>
-<script src="assets/motion.js"></script>
+<script src="assets/orca.js"></script>
 </body>
 </html>

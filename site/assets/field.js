@@ -122,9 +122,9 @@
     "precision mediump float; uniform float glow; varying float vSeed; varying float vDepth; varying float vLight;",
     "void main(){",
     "  float d = length(gl_PointCoord-0.5)*2.0; if(d>1.0) discard;",
-    "  vec3 c = mix(vec3(0.15,0.42,0.95), vec3(0.18,0.86,0.93), fract(vSeed*7.3));",
-    "  if(vSeed>0.985) c = vec3(0.85,0.97,1.0);",
-    "  c = mix(c, vec3(0.82,0.98,1.0), clamp(vLight,0.0,1.0));",
+    "  vec3 c = mix(vec3(0.62,0.64,0.68), vec3(0.95,0.96,0.98), fract(vSeed*7.3));",
+    "  if(vSeed>0.985) c = vec3(1.0,1.0,1.0);",
+    "  c = mix(c, vec3(1.0,1.0,1.0), clamp(vLight,0.0,1.0));",
     "  float a = (1.0-d*d) * (0.25+0.75*vDepth) * glow * (1.0 + max(vLight,0.0)*1.4);",
     "  gl_FragColor = vec4(c*a, a);",
     "}"].join("\n");
@@ -232,7 +232,7 @@
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = "lighter";
     for (var tone = 0; tone < 2; tone++) {
-      ctx.fillStyle = tone ? "#2ee0ee" : "#3b7bf5";
+      ctx.fillStyle = tone ? "#ffffff" : "#b4b8c0";
       for (var i = tone; i < N; i += 2) {
         var o = i * stride, a = o + lo * 3, b = a + 3, seed = data[o + stride - 1];
         var x = data[a] + (data[b] - data[a]) * f, y = data[a + 1] + (data[b + 1] - data[a + 1]) * f, z = data[a + 2] + (data[b + 2] - data[a + 2]) * f;
