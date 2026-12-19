@@ -1,0 +1,68 @@
+export function seedRuns(seed){
+  return reduceRuns({byId:{},gone:{},diffs:{},models:seed.models||{},allowed:{},names:{}},{...seed,type:'membership'})
+}
+
+export function reduceRuns(state,event){
+  const {type,run}=event
+  if(type==='models')return {...state,models:event.data}
+  if(type==='membership'){
+    const projects=event.projects.map(p=>p.id)
+    const attached=([id,r])=>projects.includes(r.project)
+    const byId=Object.fromEntries(Object.entries(state.byId).filter(attached))
+    const diffs=Object.fromEntries(Object.entries(state.diffs).filter(([id])=>byId[id]))
+    const allowed=Object.fromEntries(event.projects.map(p=>[p.id,p.agentsAllowed]))
+    const names=Object.fromEntries(event.projects.map(p=>[p.id,p.name]))
+    return (event.runs||[]).reduce((s,r)=>reduceRuns(s,{type:'run',run:r}),{...state,projects,byId,diffs,allowed,names})
+  }
+  if(type==='agents-allowed'&&state.projects.includes(event.id))return {...state,allowed:{...state.allowed,[event.id]:true}}
+  if(type==='run-gone'){
+    const byId={...state.byId},diffs={...state.diffs}
+    delete byId[run]
+    delete diffs[run]
+    return {...state,byId,diffs,gone:{...state.gone,[run]:true}}
+  }
+  if(type==='run-diff'){
+    const current=state.byId[run]
+    if(!current||current.state==='working'||current.tree!==event.tree)return state
+    return {...state,diffs:{...state.diffs,[run]:event}}
+  }
+  if(type!=='run'||!run?.id||state.gone[run.id]||!state.projects.includes(run.project)||!Number.isInteger(run.rev))return state
+  const old=state.byId[run.id]
+  if(old&&(old.project!==run.project||old.rev>=run.rev))return state
+  const diffs={...state.diffs}
+  if(run.state==='working'||old?.tree!==run.tree)delete diffs[run.id]
+  return {...state,byId:{...state.byId,[run.id]:run},diffs}
+}
+
+export const canApply=r=>!!r?.files.length&&!!r.tree&&['review','failed','stopped','interrupted'].includes(r.state)
+export const needsReview=r=>['review','failed','interrupted'].includes(r.state)||r.state==='stopped'&&r.files.length>0||r.state==='answered'&&r.check?.ok===false
+export const group=r=>r.state==='working'?'Working':needsReview(r)?'Needs you':'Done'
+export const lastStep=r=>r.steps.at(-1)?.turn===r.turns.length-1?r.steps.at(-1):null
+
+export function looksStuck(run){
+  const s=lastStep(run)
+  return run.state==='working'&&['command','edit'].includes(s?.kind)&&run.steps.length>=4&&
+    run.steps.slice(-4).every(x=>x.turn===s.turn&&x.kind===s.kind&&x.text===s.text)
+}
+export function phase(r){
+  if(r.phase==='checking')return 'Checking'
+  if(r.phase==='preparing')return 'Preparing'
+  const s=lastStep(r)
+  if(s?.kind==='edit')return 'Editing '+s.text.replace(/^Edited /,'').split('/').at(-1)
+  if(s?.kind==='command')return /test|pytest|unittest|jest|vitest/i.test(s.text)?'Running tests':'Running a command'
+  return s?.kind==='search'?'Searching':'Thinking'
+}
+export function runLabel(r){
+  if(r.state==='working')return phase(r)
+  if(r.state==='stopped')return 'Stopped. '+(r.files.length?r.files.length+' file'+(r.files.length===1?'':'s')+' kept. ':'')+'Nothing was applied.'
+  if(r.check?.ok===false&&['answered','review'].includes(r.state))return 'Check failed'
+  return {review:'Needs review',answered:'Answered',applied:'Applied',failed:'Failed',interrupted:'Interrupted'}[r.state]
+}
+export const projectLabel=p=>p.name+(p.duplicate?' · '+p.id.slice(0,5):'')
+export const sections=['Needs you','Working','Done']
+export function ordered(rows){
+  return rows.slice().sort((a,b)=>sections.indexOf(group(a))-sections.indexOf(group(b))||
+    (a.state==='working'?a.created-b.created:b.updated-a.updated)||a.id.localeCompare(b.id))
+}
+export const actionLabel=r=>r.state==='working'?'Stop':canApply(r)?'Review':['interrupted','stopped'].includes(r.state)?'Continue':'Open'
+export const matchingReview=(r,p,review)=>!!p&&!!r&&r.id===review.id&&r.project===p.id&&r.rev===review.rev&&r.tree===review.tree&&p.version===review.version&&!p.error

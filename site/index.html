@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ArimaOps · an AI team for every project, with you in charge</title>
-<meta name="description" content="ArimaOps runs a team of AI agents on your machine: a lead that plans, workers in their own sandboxes, reviewers that check each other and gates that decide when work is done. For solo developers, small teams, security testers and researchers. Free and open source.">
-<meta property="og:title" content="ArimaOps · an AI team for every project, with you in charge">
-<meta property="og:description" content="ArimaOps runs a team of AI agents on your machine: a lead that plans, workers in their own sandboxes, reviewers that check each other and gates that decide when work is done. Free and open source.">
+<title>ArimaOps · Agentic Development Environment (ADE)</title>
+<meta name="description" content="ArimaOps is an Orca-black Agentic Development Environment (ADE) built on Rust: orchestrate Claude, Codex, Antigravity, and Copilot across per-project Goal Boards, Sprints, isolated sandboxes, rendered GFM Markdown, MCP/Skills discovery, and Daily Briefing takeover.">
+<meta property="og:title" content="ArimaOps · Agentic Development Environment (ADE)">
+<meta property="og:description" content="Orchestrate Claude, Codex, Antigravity, and Copilot from one crisp Rust-powered desktop workspace. Goal Boards, Sprints, Daily Briefing, MCP & Skills, and isolated sandboxes.">
 <meta property="og:image" content="https://arimaops.tech/assets/video/tour-poster.jpg">
-<meta name="theme-color" content="#04070f">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="assets/lion.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,12 +40,12 @@
   </div>
   <div class="wrap">
     <div class="hero3-top">
-      <span class="eyebrow reveal">Free and open source · a Rust core · runs on your machine</span>
-      <h1 class="reveal">An AI team for<br> every project. <em>You stay in charge.</em></h1>
-      <p class="lede reveal">A lead plans the work. Workers build in their own containers. A reviewer and a second model check each other. Gates decide when a task is really done, and nothing is merged or sent until you say so.</p>
+      <span class="eyebrow reveal">Agentic Development Environment (ADE) · Rust core · Free &amp; open source</span>
+      <h1 class="reveal">Your Agentic<br> Development Environment. <em>You stay in charge.</em></h1>
+      <p class="lede reveal">Orchestrate Claude, Codex, Antigravity, and Copilot in one pure Orca-black workspace. Track sprints on per-project Goal Boards, review diffs and GFM Markdown in isolated sandboxes, auto-discover MCP servers and Skills, and start every day with a Yesterday/Today briefing.</p>
       <div class="btns reveal">
         <a class="btn primary" href="#start">Get started</a>
-        <a class="btn ghost" href="#tour">Watch the 90-second tour</a>
+        <a class="btn ghost" href="#tour">Watch the 1080p60 ADE tour</a>
       </div>
       <div class="cmd reveal"><code id="cmd-hero">curl -fsSL https://raw.githubusercontent.com/sachindots/arimaops/main/install.sh | sh</code><button type="button" data-copy="cmd-hero">Copy</button></div>
       <ul class="hero3-stats reveal">
@@ -81,16 +81,16 @@
   <div>
     <div class="ring" data-ring tabindex="0" role="region" aria-label="Screenshots of the app. Left and right arrow keys turn the wheel.">
       <div class="ring-track">
-        <figure class="ring-item" data-label="Home: the team around a live core"><img src="assets/shots/home.webp" alt="Home: the team around a live core" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Chat: short, tagged messages"><img src="assets/shots/chat.webp" alt="Chat: short, tagged messages" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Board: tasks by status"><img src="assets/shots/board.webp" alt="Board: tasks by status" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Inbox: everything waiting on you"><img src="assets/shots/inbox.webp" alt="Inbox: everything waiting on you" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Agents: who runs on what"><img src="assets/shots/agents.webp" alt="Agents: who runs on what" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Flow: stages and gates you control"><img src="assets/shots/flow.webp" alt="Flow: stages and gates you control" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Findings: security results you can hand over"><img src="assets/shots/findings.webp" alt="Findings: security results you can hand over" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Usage: what it costs, and where it went"><img src="assets/shots/usage.webp" alt="Usage: what it costs, and where it went" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Goals: work that moves a number"><img src="assets/shots/goals.webp" alt="Goals: work that moves a number" data-zoom loading="lazy" draggable="false"></figure>
-        <figure class="ring-item" data-label="Pull requests: review and checks"><img src="assets/shots/prs.webp" alt="Pull requests: review and checks" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="ADE Home: Daily Briefing & Yesterday/Today"><img src="assets/shots/ade-home.webp" alt="ADE Home: Daily Briefing and task composer" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Goal Board & Sprints: 5-column Kanban"><img src="assets/shots/ade-board.webp" alt="Goal Board and active Sprint progress" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Rendered Markdown: live agent replies"><img src="assets/shots/ade-markdown.webp" alt="Rendered GFM Markdown in project chat" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="4-Step Setup: folders, keys, avatar, MCP"><img src="assets/shots/ade-setup.webp" alt="Guided 4-step Setup Wizard" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="MCP & Skills: zero-config local discovery"><img src="assets/shots/ade-settings.webp" alt="Settings MCP & Skills auto-discovery" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="Dot Panel: unified task & voice control"><img src="assets/shots/ade-dot.webp" alt="Unified Dot overlay panel" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="HQ Inbox: everything waiting on you"><img src="assets/shots/inbox.webp" alt="Inbox: everything waiting on you" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="HQ Flow: stages and gates you control"><img src="assets/shots/flow.webp" alt="Flow: stages and gates you control" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="HQ Findings: security results you can hand over"><img src="assets/shots/findings.webp" alt="Findings: security results you can hand over" data-zoom loading="lazy" draggable="false"></figure>
+        <figure class="ring-item" data-label="HQ Usage: what it costs, and where it went"><img src="assets/shots/usage.webp" alt="Usage: what it costs, and where it went" data-zoom loading="lazy" draggable="false"></figure>
       </div>
     </div>
     <div class="ring-nav">
@@ -104,22 +104,20 @@
 
 <section class="band" id="tour" data-scene="1" data-x="0.8" data-glow="0.35">
   <div class="wrap">
-    <div class="head"><span class="eyebrow">The tour</span><h2>From first run to a team at work</h2><p>Ninety seconds: set up a project, sign in, start the lead, then watch the team talk, plan, review and wait for your approval.</p></div>
+    <div class="head"><span class="eyebrow">1080p60 ADE tour</span><h2>From first launch to full multi-agent velocity</h2><p>Narrated 1080p60 walkthrough: Orca-black ADE home, per-project Goal Board &amp; Sprints, rendered GFM Markdown &amp; sandboxes, auto-discovered MCP &amp; Skills, Daily Briefing takeover, and live voice companion D.</p></div>
     <div class="tour lean" data-unfold>
-      <div class="frame"><div class="bar"><i></i><i></i><i></i><span>ArimaOps · product tour</span></div>
-        <video id="tour-video" controls playsinline preload="metadata" poster="assets/video/tour-poster.jpg" aria-label="ArimaOps product tour">
+      <div class="frame"><div class="bar"><i></i><i></i><i></i><span>ArimaOps · 1080p60 ADE Tour</span></div>
+        <video id="tour-video" controls playsinline preload="metadata" poster="assets/video/tour-poster.jpg" aria-label="ArimaOps 1080p60 ADE product tour">
           <source src="assets/video/tour.webm" type="video/webm"><source src="assets/video/tour.mp4" type="video/mp4">
         </video>
       </div>
       <ol class="chapters" aria-label="Chapters">
-        <li><button type="button" data-seek="3.6"><span class="t">0:04</span><b>First run</b><i>Pick the team</i></button></li>
-        <li><button type="button" data-seek="9"><span class="t">0:09</span><b>Sign in</b><i>Subscription or API key</i></button></li>
-        <li><button type="button" data-seek="14.9"><span class="t">0:15</span><b>Start the lead</b><i>Its own container</i></button></li>
-        <li><button type="button" data-seek="35"><span class="t">0:35</span><b>The team at work</b><i>Home and live links</i></button></li>
-        <li><button type="button" data-seek="43.1"><span class="t">0:43</span><b>Chat</b><i>Talk to anyone with @</i></button></li>
-        <li><button type="button" data-seek="53.4"><span class="t">0:53</span><b>Board</b><i>Spec, gates, history</i></button></li>
-        <li><button type="button" data-seek="60.9"><span class="t">1:01</span><b>Inbox</b><i>Approve with one key</i></button></li>
-        <li><button type="button" data-seek="70.4"><span class="t">1:10</span><b>Agents</b><i>Who runs what, and cost</i></button></li>
+        <li><button type="button" data-seek="0"><span class="t">0:00</span><b>ADE Overview</b><i>Orca-black workspace</i></button></li>
+        <li><button type="button" data-seek="16.4"><span class="t">0:16</span><b>Goal Board &amp; Sprints</b><i>5-column Kanban</i></button></li>
+        <li><button type="button" data-seek="28.3"><span class="t">0:28</span><b>Sandboxes &amp; Markdown</b><i>GFM tables &amp; diffs</i></button></li>
+        <li><button type="button" data-seek="41.8"><span class="t">0:41</span><b>Setup, MCP &amp; Skills</b><i>Zero-config discovery</i></button></li>
+        <li><button type="button" data-seek="52.4"><span class="t">0:52</span><b>Daily Briefing &amp; D</b><i>Takeover &amp; voice</i></button></li>
+        <li><button type="button" data-seek="65.3"><span class="t">1:05</span><b>Get Started</b><i>arimaops.tech</i></button></li>
       </ol>
     </div>
   </div>

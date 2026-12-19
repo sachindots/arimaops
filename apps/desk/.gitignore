@@ -1,0 +1,8 @@
+/target/
+/node_modules/
+/arimaops-desk
+__pycache__/
+/android/build/
+/desktop-check.json
+/agent-check.json
+/agent-preflight.json

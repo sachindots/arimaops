@@ -1,0 +1,140 @@
+{
+  "passed": false,
+  "desktopOnly": false,
+  "stages": [
+    {
+      "stage": "UI bundle",
+      "passed": true,
+      "seconds": 0.35,
+      "summary": []
+    },
+    {
+      "stage": "Walkthrough bundle",
+      "passed": true,
+      "seconds": 0.08,
+      "summary": []
+    },
+    {
+      "stage": "Rust release",
+      "passed": true,
+      "seconds": 0.96,
+      "summary": []
+    },
+    {
+      "stage": "Rust tests",
+      "passed": true,
+      "seconds": 0.97,
+      "summary": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s"
+      ]
+    },
+    {
+      "stage": "Rust lint",
+      "passed": true,
+      "seconds": 0.34,
+      "summary": []
+    },
+    {
+      "stage": "Desktop preflight",
+      "passed": true,
+      "seconds": 0.23,
+      "summary": []
+    },
+    {
+      "stage": "Python tests",
+      "passed": true,
+      "seconds": 7.53,
+      "summary": [
+        "Ran 69 tests in 7.266s"
+      ]
+    },
+    {
+      "stage": "VTE shell",
+      "passed": true,
+      "seconds": 0.24,
+      "summary": [
+        "PASS \u00b7 VTE PTY interactive bash input/output and project directory",
+        "PASS \u00b7 named VTE profile has its own HOME and excludes the parent sentinel"
+      ]
+    },
+    {
+      "stage": "JS behavior",
+      "passed": true,
+      "seconds": 0.23,
+      "summary": [
+        "\u2139 pass 24",
+        "\u2139 fail 0"
+      ]
+    },
+    {
+      "stage": "Walkthrough scenes",
+      "passed": true,
+      "seconds": 1.11,
+      "summary": [
+        "PASS \u00b7 29 scenes \u00d7 2 widths, navigation, dialog entry and embedded demo integrity"
+      ]
+    },
+    {
+      "stage": "Interface smoke",
+      "passed": true,
+      "seconds": 7.12,
+      "summary": [
+        "PASS \u00b7 demo chat, privacy, compare, branch, simulation, stop, board, Dot, code and notebook"
+      ]
+    },
+    {
+      "stage": "Desktop bridge",
+      "passed": true,
+      "seconds": 6.21,
+      "summary": [
+        "PASS \u00b7 project add, native agent, phone mode, disconnect and return to board",
+        "PASS \u00b7 test-repo desktop routing, session isolation, no implicit sharing",
+        "PASS \u00b7 project add, native agent, phone mode, disconnect and return to board",
+        "PASS \u00b7 Research desk desktop routing, session isolation, no implicit sharing"
+      ]
+    },
+    {
+      "stage": "Local Git monitor",
+      "passed": true,
+      "seconds": 8.28,
+      "summary": [
+        "PASS \u00b7 two live worktrees, file change, unavailable, recovery, clean, Ctrl+C cleanup"
+      ]
+    },
+    {
+      "stage": "Playwright phone API",
+      "passed": true,
+      "seconds": 3.46,
+      "summary": [
+        "PASS \u00b7 Playwright HTTP \u00b7 status",
+        "PASS \u00b7 Playwright HTTP \u00b7 stale",
+        "PASS \u00b7 Playwright HTTP \u00b7 approve",
+        "PASS \u00b7 Playwright HTTP \u00b7 decline",
+        "PASS \u00b7 Playwright HTTP \u00b7 changed"
+      ]
+    },
+    {
+      "stage": "Desktop integration",
+      "passed": false,
+      "seconds": 0.66
+    },
+    {
+      "stage": "Playwright Chromium",
+      "passed": false,
+      "seconds": 0.82
+    },
+    {
+      "stage": "Android build and verification",
+      "passed": true,
+      "seconds": 6.19,
+      "summary": [
+        "PASS \u00b7 Android address validation",
+        "PASS \u00b7 Android transport, headers, decision body, redirects, errors, size limit and cleanup",
+        "Verified using v3 scheme (APK Signature Scheme v3): true",
+        "Verified using v3.1 scheme (APK Signature Scheme v3.1): false"
+      ]
+    }
+  ],
+  "sha256": {}
+}

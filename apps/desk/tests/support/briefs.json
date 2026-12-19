@@ -1,0 +1,6 @@
+{
+  "Copilot": "Synthetic Copilot study. Suggest one measurable sign that appointment reminders help. No tools.",
+  "Codex": "Synthetic checkout. Python has def total(items): return sum(items) + 5. Shipping should be zero on an empty cart. Give a corrected one-line function and one assertion. No tools.",
+  "Claude": "Synthetic research. A studio is testing an appointment reminder product for salons. Give two neutral interview questions about missed bookings. No tools, no statistics.",
+  "Antigravity": "Synthetic checkout QA. A cart charges five units for shipping only when nonempty. Give two edge cases with exact totals, including an empty cart. No tools."
+}

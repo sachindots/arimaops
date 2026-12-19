@@ -1,12 +1,22 @@
 # ArimaOps · அரிமா
 
-### An AI team for every project. You stay in charge.
+### Your Agentic Development Environment (ADE). You stay in charge.
 
 **Website: [arimaops.tech](https://arimaops.tech/)** · [Features](https://arimaops.tech/features.html) · [Case studies](https://arimaops.tech/case-studies.html)
 
 [![ArimaOps in motion: the team around a live core, chat, board and approvals (sample data)](site/assets/video/loop.webp)](https://arimaops.tech/)
 
-▶ **[Watch the 90-second tour](https://arimaops.tech/assets/video/tour.mp4)** (first run, sign-in, the team at work). More demos: [dev team, 37 s](https://arimaops.tech/assets/video/demo.mp4) · [red team, 27 s](https://arimaops.tech/assets/video/demo-red.mp4) (sample projects from the built-in demo).
+▶ **[Watch the 1080p60 ADE Product Tour](https://arimaops.tech/assets/video/tour.mp4)** (ADE overview, Goal Board & Sprints, rendered GFM Markdown & sandboxes, MCP/Skills discovery, Daily Briefing takeover, and live voice companion). More demos: [dev team, 37 s](https://arimaops.tech/assets/video/demo.mp4) · [red team, 27 s](https://arimaops.tech/assets/video/demo-red.mp4) (sample projects from the built-in demo).
+
+## ArimaOps Desk (`apps/desk`)
+
+**ArimaOps Desk** is the native Orca-black desktop ADE built on Rust, GTK/WebKitGTK, and Preact:
+
+- **Per-project Goal Board & Sprints:** create active sprints, track progress across 5 Kanban columns (`Backlog`, `To Do`, `In Progress`, `Review`, `Done`), and dispatch any goal straight to Claude, Codex, Antigravity, or Copilot in one click.
+- **Daily Briefing & Takeover:** see yesterday's completed runs/goals and today's pending work right on Home, with one-click takeover.
+- **Full GFM Markdown:** every agent reply renders live as GitHub-flavored Markdown (tables, blockquotes, checklists, horizontal rules, inline code, and copyable fenced code blocks) with unified Geist / Geist Mono typography.
+- **Guided Setup & Full-Page Settings:** 4-step Setup wizard (`Folders`, `Logins & Keys`, `Dot & Avatar`, `MCP & Skills`) and 6-tab Settings (`General`, `Accounts`, `Agents`, `Dot & Avatar`, `MCP & Skills`, `Usage`).
+- **Auto-Discovered MCP, Plugins & Skills:** discovers local Skills, Plugins, and MCP servers without reading credentials or secrets.
 
 **Real runs:** [RoleFit case study](https://arimaops.tech/case-studies.html#rolefit) (6-agent Antigravity Dev team: 6 merged PRs, 202 Vitest tests, 30 Verifier screenshots, [live app](https://sachinselvaraju.tech/rolefit/)).
 

@@ -1,0 +1,188 @@
+{
+  "passed": true,
+  "desktopOnly": true,
+  "stages": [
+    {
+      "stage": "UI bundle",
+      "passed": true,
+      "seconds": 0.25,
+      "summary": []
+    },
+    {
+      "stage": "Walkthrough bundle",
+      "passed": true,
+      "seconds": 0.04,
+      "summary": []
+    },
+    {
+      "stage": "Rust release",
+      "passed": true,
+      "seconds": 0.75,
+      "summary": []
+    },
+    {
+      "stage": "Rust tests",
+      "passed": true,
+      "seconds": 0.44,
+      "summary": [
+        "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s"
+      ]
+    },
+    {
+      "stage": "Rust lint",
+      "passed": true,
+      "seconds": 0.24,
+      "summary": []
+    },
+    {
+      "stage": "Desktop preflight",
+      "passed": true,
+      "seconds": 0.23,
+      "summary": []
+    },
+    {
+      "stage": "Python tests",
+      "passed": true,
+      "seconds": 20.12,
+      "summary": [
+        "Ran 151 tests in 19.830s"
+      ]
+    },
+    {
+      "stage": "VTE shell",
+      "passed": true,
+      "seconds": 0.25,
+      "summary": [
+        "PASS \u00b7 VTE PTY interactive bash input/output and project directory",
+        "PASS \u00b7 named VTE profile has its own HOME and excludes the parent sentinel"
+      ]
+    },
+    {
+      "stage": "JS behavior",
+      "passed": true,
+      "seconds": 5.51,
+      "summary": [
+        "\u2139 pass 52",
+        "\u2139 fail 0"
+      ]
+    },
+    {
+      "stage": "Walkthrough scenes",
+      "passed": true,
+      "seconds": 0.99,
+      "summary": [
+        "PASS \u00b7 31 scenes \u00d7 2 widths, navigation, dialog entry and embedded demo integrity"
+      ]
+    },
+    {
+      "stage": "Interface smoke",
+      "passed": true,
+      "seconds": 7.03,
+      "summary": [
+        "PASS \u00b7 demo notes, inbox, chat privacy, compare, branch, simulation, files, research and approval"
+      ]
+    },
+    {
+      "stage": "Desktop bridge",
+      "passed": true,
+      "seconds": 6.46,
+      "summary": [
+        "PASS \u00b7 project add, native agent, phone mode, disconnect and return to board",
+        "PASS \u00b7 test-repo desktop routing, session isolation, no implicit sharing",
+        "PASS \u00b7 project add, native agent, phone mode, disconnect and return to board",
+        "PASS \u00b7 Research desk desktop routing, session isolation, no implicit sharing"
+      ]
+    },
+    {
+      "stage": "Agent workspace journey",
+      "passed": true,
+      "seconds": 3.11,
+      "summary": [
+        "PASS \u00b7 2 projects, 3 chats, independent context and SQLite reopen \u00b7 requests: 3"
+      ]
+    },
+    {
+      "stage": "Interactive desktop replies",
+      "passed": true,
+      "seconds": 3.22,
+      "summary": [
+        "PASS \u00b7 Claude simulated UI \u00b7 model, sign-in choice, editable answer, inert preview, save packet",
+        "PASS \u00b7 Codex simulated UI \u00b7 model, sign-in choice, editable answer, inert preview, save packet",
+        "PASS \u00b7 Antigravity simulated UI \u00b7 model, sign-in choice, editable answer, inert preview, save packet"
+      ]
+    },
+    {
+      "stage": "Local Git monitor",
+      "passed": true,
+      "seconds": 8.27,
+      "summary": [
+        "PASS \u00b7 two live worktrees, file change, unavailable, recovery, clean, Ctrl+C cleanup"
+      ]
+    },
+    {
+      "stage": "Playwright phone API",
+      "passed": true,
+      "seconds": 3.25,
+      "summary": [
+        "PASS \u00b7 Playwright HTTP \u00b7 status",
+        "PASS \u00b7 Playwright HTTP \u00b7 stale",
+        "PASS \u00b7 Playwright HTTP \u00b7 approve",
+        "PASS \u00b7 Playwright HTTP \u00b7 decline",
+        "PASS \u00b7 Playwright HTTP \u00b7 changed"
+      ]
+    },
+    {
+      "stage": "Desktop integration",
+      "passed": true,
+      "seconds": 4.47,
+      "summary": [
+        "PASS \u00b7 agent selection, cancellation, CSV reproduction, review and scratch acceptance",
+        "PASS \u00b7 private JSON expectation, real Git file check, cancel then approve, verified file content",
+        "PASS \u00b7 independent reviewers receive identical selected text without private notes",
+        "PASS \u00b7 subscription limit, no retry, persistence and reopening from SQLite",
+        "PASS \u00b7 HTTP to GLib to SQLite to open UI, stale Git ticket rejected, duplicate rejected, no agent or edit"
+      ]
+    },
+    {
+      "stage": "Tasks and Dot end to end",
+      "passed": true,
+      "seconds": 6.51,
+      "summary": [
+        "PASS \u00b7 first run \u00b7 Dot carries the request into a new project with one initial commit",
+        "PASS \u00b7 consent, live steps, diff, inert reply, untouched project",
+        "PASS \u00b7 check runs in the sandbox, its failure reaches the agent, the fix passes",
+        "PASS \u00b7 apply and undo from Dot change exactly the reviewed file",
+        "PASS \u00b7 questions, commands and tasks are told apart",
+        "PASS \u00b7 closing Dot keeps work going, a reply redirects the same task",
+        "PASS \u00b7 Esc twice stops the task Dot was showing",
+        "PASS \u00b7 repeated Enter starts one task, limits are explained"
+      ]
+    },
+    {
+      "stage": "Native window task",
+      "passed": true,
+      "seconds": 5.79,
+      "summary": [
+        "PASS \u00b7 native window, Ctrl+Space, typed task, consent and private copy",
+        "PASS \u00b7 apply and undo change the real project file",
+        "PASS \u00b7 Esc twice stops the running task",
+        "PASS \u00b7 window closes and saves"
+      ]
+    },
+    {
+      "stage": "Playwright Chromium",
+      "passed": true,
+      "seconds": 59.44,
+      "summary": [
+        "Playwright Chromium 159.0.8154.107",
+        "Playwright UI \u00b7 176 passed \u00b7 0 failed"
+      ]
+    }
+  ],
+  "sha256": {
+    "public/index.html": "a2ba9513ff38c96aa78e4fa45ff624f2e7c6f0b7da68a707fca72f64a5943dfd",
+    "ArimaOps-Layout.html": "916017f35594d4854567323e0b6bdd4cecdb5f56946f2590ad4de05c2bba4266",
+    "arimaops-desk": "708723bbd6672a8d6015c0fc23dfe7928c349c2fb37824de652f7301aa1dc306"
+  }
+}

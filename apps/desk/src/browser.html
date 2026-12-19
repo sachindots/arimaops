@@ -1,0 +1,28 @@
+<script>
+(()=>{
+  const send=(path,data)=>fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+  const feed=new EventSource('/events')
+  let chain=new Promise(resolve=>feed.addEventListener('open',resolve,{once:true}))
+  window.webkit={messageHandlers:{desk:{postMessage:raw=>{chain=chain.then(()=>send('/packet',JSON.parse(raw)))}}}}
+  feed.onmessage=e=>{
+    const msg=JSON.parse(e.data)
+    if(msg.type!=='host-dialog')return window.arimaEvent?.(msg)
+    const d=document.createElement('dialog')
+    d.setAttribute('aria-label',msg.title)
+    d.style.cssText='width:min(620px,94vw);border:2px dashed #f6bf73'
+    d.innerHTML='<small>Native dialog (test host)</small><h2></h2><pre style="white-space:pre-wrap;max-height:50vh;overflow:auto"></pre><div class="end"></div>'
+    d.querySelector('h2').textContent=msg.title
+    d.querySelector('pre').textContent=msg.detail
+    const field=msg.input&&document.createElement('input')
+    if(field){field.setAttribute('aria-label',msg.input);d.insertBefore(field,d.lastChild)}
+    const close=ok=>{d.close();d.remove();send('/dialog',{id:msg.dialog,ok,value:field?field.value:''})}
+    for(const [label,ok] of [['Cancel',false],[msg.button,true]]){
+      const b=document.createElement('button')
+      b.className=ok?'primary':'secondary';b.textContent=label;b.onclick=()=>close(ok)
+      d.lastChild.append(b)
+    }
+    d.oncancel=e=>{e.preventDefault();close(false)}
+    document.body.append(d);d.showModal()
+  }
+})()
+</script>

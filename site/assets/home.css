@@ -8,9 +8,9 @@
 @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }
 
 /* ---- hero chips and video frame */
-.hero-frame { border-radius: 14px; overflow: hidden; background: #060a14; }
+.hero-frame { border-radius: 14px; overflow: hidden; background: #080808; }
 .hero-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
-.float-chip { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: rgba(12,19,34,.82); border: 1px solid var(--strong); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 12px 34px rgba(0,0,0,.4); }
+.float-chip { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 12px; background: rgba(10,10,12,.9); border: 1px solid var(--strong); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 12px 34px rgba(0,0,0,.6); }
 .float-chip b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .float-chip span { font-size: 12px; color: var(--muted); }
 .float-chip.c1 { left: -34px; top: 14%; }

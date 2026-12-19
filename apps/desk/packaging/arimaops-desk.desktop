@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=ArimaOps
+GenericName=Agent Development Environment
+Comment=Work with projects, research, agents and terminals
+Exec=arimaops
+TryExec=arimaops
+Icon=arimaops-desk
+Terminal=false
+StartupNotify=true
+StartupWMClass=arimaops-desk
+Categories=Development;IDE;
+Keywords=Agent;Claude;Codex;Antigravity;Git;Research;

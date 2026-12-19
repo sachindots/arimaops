@@ -1,0 +1,59 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { ensureBoard, sprintStats, dailyDigest, syncGoalWithRun } from '../ui/board.mjs'
+
+test('sprintStats computes column counts and completion percentage', () => {
+  const board = ensureBoard({
+    sprints: [{ id: 's1', name: 'Sprint 1', status: 'active' }],
+    goals: [
+      { id: 'g1', title: 'A', column: 'done', sprintId: 's1' },
+      { id: 'g2', title: 'B', column: 'in_progress', sprintId: 's1' },
+      { id: 'g3', title: 'C', column: 'todo', sprintId: 's1' },
+      { id: 'g4', title: 'D', column: 'done', sprintId: 's1' },
+      { id: 'g5', title: 'Other', column: 'todo', sprintId: 's2' },
+    ],
+  })
+  const stats = sprintStats(board, 's1')
+  assert.equal(stats.total, 4)
+  assert.equal(stats.done, 2)
+  assert.equal(stats.inProgress, 1)
+  assert.equal(stats.todo, 1)
+  assert.equal(stats.pct, 50)
+})
+
+test('dailyDigest splits yesterday completed and today pending by local day', () => {
+  const now = new Date(2026, 11, 20, 10, 0, 0).getTime()
+  const yesterday = new Date(2026, 11, 19, 15, 0, 0).getTime()
+  const today = new Date(2026, 11, 20, 8, 30, 0).getTime()
+
+  const projects = [{ id: 'p1', name: 'ArimaOps' }]
+  const books = {
+    p1: {
+      board: {
+        sprints: [{ id: 's1', name: 'Sprint 4', status: 'active' }],
+        goals: [
+          { id: 'g1', title: 'Ship board UI', column: 'done', priority: 'medium', sprintId: 's1', updated: yesterday },
+          { id: 'g2', title: 'Record 1080p tour', column: 'todo', priority: 'high', sprintId: 's1', agent: 'Claude', updated: today },
+          { id: 'g3', title: 'Backlog idea', column: 'backlog', priority: 'low', sprintId: 's1', updated: today },
+        ],
+      },
+    },
+  }
+  const runs = [
+    { id: 'r1', project: 'p1', provider: 'Claude', state: 'answered', goal: 'Fix markdown', updated: yesterday },
+    { id: 'r2', project: 'p1', provider: 'Codex', state: 'failed', goal: 'Run playwright', updated: today },
+  ]
+  const digest = dailyDigest(projects, books, runs, now)
+  assert.equal(digest.yesterdayDone.length, 2)
+  assert.equal(digest.todayPending.length, 2)
+  assert.equal(digest.todayPending.some(x => x.title === 'Backlog idea'), false)
+  assert.equal(digest.nextPending.priority, 'high')
+})
+
+test('syncGoalWithRun maps run lifecycle to Kanban columns', () => {
+  const base = { id: 'g1', title: 'X', column: 'todo', priority: 'high', updated: 100 }
+  assert.equal(syncGoalWithRun(base, { state: 'working', updated: 200 }).column, 'in_progress')
+  assert.equal(syncGoalWithRun(base, { state: 'review', updated: 200 }).column, 'review')
+  assert.equal(syncGoalWithRun(base, { state: 'answered', updated: 200 }).column, 'done')
+  assert.equal(syncGoalWithRun({ ...base, column: 'review' }, { state: 'failed', updated: 200 }).column, 'todo')
+})

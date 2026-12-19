@@ -1,0 +1,12 @@
+{
+  "status": "ready",
+  "before": "Expected 'id,name\\n', received ''",
+  "checks": [
+    "Empty input emits exactly one header.",
+    "Header precedes input. Both rows and quoted commas are preserved."
+  ],
+  "base": "6a546dc05ec9b9a75978f0d0b9276a0e60db4caa2fa222dc09e8409f71af23e8",
+  "candidate": "dfac3663745adcf4138a65166f950c252dfaab3681eab511b7300e1959d136be",
+  "tests": "88fabf78dd651975359430f8b69610fd2dc5c70c5fbd7d78443dfc72360f2630",
+  "diff": "--- a/export.py\n+++ b/export.py\n@@ -3,7 +3,6 @@\n \n def export(rows, stream):\n     writer = csv.writer(stream, lineterminator=\"\\n\")\n-    for index, row in enumerate(rows):\n-        if index == 0:\n-            writer.writerow([\"id\", \"name\"])\n+    writer.writerow([\"id\", \"name\"])\n+    for row in rows:\n         writer.writerow(row)\n"
+}

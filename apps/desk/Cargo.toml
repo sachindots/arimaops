@@ -1,0 +1,39 @@
+[package]
+name = "arimaops-desk"
+version = "2.3.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+anyhow = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+base64 = "0.22"
+chrono = "0.4"
+csv = "1"
+gtk = "0.18"
+javascriptcore-rs = "1"
+libc = "0.2"
+rand = "0.8"
+regex = "1"
+roxmltree = "0.21.1"
+rusqlite = "0.32"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+shlex = "1"
+signal-hook = "0.3"
+subtle = "2"
+tempfile = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+url = "2"
+webkit2gtk = { version = "2", features = ["v2_40"] }
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true

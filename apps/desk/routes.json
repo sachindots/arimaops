@@ -1,0 +1,20 @@
+{
+  "models": {
+    "haiku": {"host": "Claude", "label": "Haiku", "model": "haiku"},
+    "sonnet": {"host": "Claude", "label": "Sonnet", "model": "sonnet"},
+    "opus": {"host": "Claude", "label": "Opus", "model": "opus"},
+    "codex": {"host": "Codex", "label": "Codex default", "model": ""},
+    "astra": {"host": "Codex", "label": "GPT-6.3 Astra", "model": "gpt-6.3-astra", "effort": "high"},
+    "sol": {"host": "Codex", "label": "GPT-6.2 Sol", "model": "gpt-6.2-sol"},
+    "copilot": {"host": "Copilot", "label": "Copilot default", "model": ""},
+    "agy": {"host": "Antigravity", "label": "Antigravity default", "model": "", "explicit": true},
+    "neon": {"host": "Antigravity", "label": "Gemini 4 Neon", "manual": true}
+  },
+  "tasks": {
+    "fix": ["codex","sonnet","sol","astra","opus","copilot","agy","neon"],
+    "review": ["sonnet","codex","opus","astra","sol","copilot","agy","neon"],
+    "brief": ["sonnet","codex","sol","opus","astra","haiku","copilot","agy","neon"],
+    "research": ["sonnet","codex","sol","copilot","neon","opus","astra"],
+    "draft": ["haiku","codex","sonnet","sol","opus","astra","copilot","agy","neon"]
+  }
+}

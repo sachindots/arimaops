@@ -2,23 +2,23 @@
    security page), always dark like the app. deck.css adds the depth. Type sizes 12 / 13 / 15 / 20 / 28 plus two display sizes for headings. */
 
 :root {
-  --bg: #04070f;
-  --surface: #0a1120;
-  --surface-2: #121c30;
-  --ink: #f8fafc;
-  --muted: #9fb0c7;
-  --hairline: rgba(148, 180, 230, 0.14);
-  --strong: rgba(148, 180, 230, 0.28);
-  --accent: #22d3ee;
-  --accent-ink: #03202a;
-  --accent-soft: rgba(34, 211, 238, 0.12);
-  --grid-line: rgba(255, 255, 255, 0.045);
-  --ok: #4ade80;
-  --ok-soft: rgba(74, 222, 128, 0.12);
-  --warn: #fbbf24;
-  --warn-soft: rgba(251, 191, 36, 0.12);
-  --bad: #f87171;
-  --bad-soft: rgba(248, 113, 113, 0.12);
+  --bg: #000000;
+  --surface: #080808;
+  --surface-2: #0f0f10;
+  --ink: #f1f1f1;
+  --muted: #999999;
+  --hairline: #242424;
+  --strong: #383838;
+  --accent: #61dced;
+  --accent-ink: #03191d;
+  --accent-soft: rgba(97, 220, 237, 0.12);
+  --grid-line: rgba(255, 255, 255, 0.035);
+  --ok: #7adbb3;
+  --ok-soft: rgba(122, 219, 179, 0.12);
+  --warn: #f6bf73;
+  --warn-soft: rgba(246, 191, 115, 0.12);
+  --bad: #fa928d;
+  --bad-soft: rgba(250, 146, 141, 0.12);
   --shadow: none;
   --shadow-lg: 0 0 0 1px rgba(255, 255, 255, 0.06);
   color-scheme: dark;

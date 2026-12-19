@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; font-src data:; img-src data:; style-src 'unsafe-inline'">
+<title>ArimaOps · Screen plan</title>
+<style>
+/*FONT*/
+*{box-sizing:border-box;min-width:0}
+:root{font:14px/1.48 Geist,system-ui,sans-serif;color:#eee;background:#101010;color-scheme:dark;--muted:#aaa;--line:#303030;--a:#70daea}
+body{height:100vh;height:100dvh;margin:0;display:grid;grid-template-columns:210px 1fr;grid-template-rows:55px minmax(0,1fr);overflow:hidden}
+h1,p,h2,h3{margin:0}
+h1{font-size:15px;letter-spacing:-.035em;font-weight:620}
+h1 span{color:#aaa;font-weight:420;margin-left:12px;padding-left:13px;border-left:1px solid #444}
+button,select{font:inherit;cursor:pointer;color:#bbb;background:none;border:0;padding:7px 10px;border-radius:6px;font-size:13px}
+button:hover{background:#242424;color:white}
+button:disabled{opacity:.35}
+button:focus-visible,select:focus-visible{outline:2px solid var(--a)}
+header{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:0 16px 0 20px;background:#090909;border-bottom:1px solid var(--line)}
+.spacer{flex:1}
+.devices{display:flex;align-items:center;border:1px solid #343434;border-radius:8px;padding:2px}
+.devices button{padding:4px 12px}
+button[aria-pressed=true]{background:#303030;color:white}
+nav{overflow-y:auto;scrollbar-width:thin;background:#090909;border-right:1px solid var(--line);padding:4px 10px 20px}
+nav h3{font-size:11px;font-weight:520;color:#999;letter-spacing:.035em;text-transform:uppercase;margin:16px 10px 6px}
+nav button{width:100%;text-align:left;display:flex;gap:12px;align-items:center;line-height:1.4}
+nav button span{font-variant-numeric:tabular-nums;font-size:11px;width:16px;color:#898989}
+nav button[aria-current=page]{background:#202020;color:white}
+nav button[aria-current=page] span{color:var(--a)}
+main{min-height:0;display:grid;grid-template-rows:auto 1fr auto;padding:0 19px}
+.explain{padding:18px 0 15px;max-width:1050px}
+h2{font-size:20px;letter-spacing:-.03em;font-weight:560}
+.explain p{color:#bbb;margin-top:4px;font-size:13.5px}
+#step{color:var(--a);font-weight:470;font-size:13px;vertical-align:middle;padding-right:9px;font-variant-numeric:tabular-nums}
+.stage{min-height:0;overflow:hidden;position:relative;background:#101010}
+iframe{display:block;position:absolute;transform-origin:0 0;border:0;background:black;outline:1px solid #363636}
+footer{display:flex;align-items:center;padding:10px 0;gap:8px;color:#9c9c9c;font-size:12px}
+#try{font-size:13px;color:#ccc;flex:1}
+#try b{font-weight:500;color:var(--a);margin-right:5px}
+#next{color:#111;background:#eee;font-weight:550}
+#jump{display:none;background:#191919}
+dialog{max-width:540px;width:94%;background:#101010;color:#eee;padding:24px;border-radius:14px;border:1px solid #303030}
+dialog::backdrop{background:#000b}dialog p{color:#bbb;margin:12px 0}dialog strong{font-weight:560;color:white}
+dialog form{display:flex;justify-content:end}
+@media(max-width:1050px){
+ body{grid-template-columns:100%;grid-template-rows:54px 1fr}nav{display:none}#jump{display:block;max-width:200px}
+ h1 span{display:none}header{padding:0 12px}main{padding:0 12px}
+}
+@media(max-width:720px){
+ header{gap:5px;padding:0 7px}h1,.devices,.reset-word{display:none}
+ #jump{max-width:55vw;font-size:12px}main{padding:0 8px}
+ .explain{padding:8px 3px 10px}.explain p{font-size:12px;margin-top:2px}
+ #title{font-size:15px}#step{font-size:11px}footer{gap:4px;padding:7px 0}
+ #try{font-size:11.5px}footer button{font-size:12px;padding:6px}
+}
+</style>
+</head>
+<body>
+<header><h1>ArimaOps<span>Screen plan</span></h1><select id="jump" aria-label="Choose a screen"></select><div class="spacer"></div>
+<button id="why">Design notes</button>
+<div class="devices"><button id="desktop">Desktop</button><button id="phone">Phone</button></div>
+<button id="reset" title="Reset this example" aria-label="Reset this example">↻ <span class="reset-word">Reset</span></button>
+</header>
+<nav aria-label="Screen index" id="index"></nav>
+<main>
+<div class="explain"><h2><span id="step"></span><span id="title"></span></h2><p id="reason"></p></div>
+<div class="stage" id="stage"><iframe id="preview" sandbox="allow-scripts allow-downloads allow-forms" title="Interactive ArimaOps sample workspace"></iframe></div>
+<footer><div id="try"><b>Try</b><span id="action"></span></div><button id="back">← Back</button><button id="next">Next →</button></footer>
+</main>
+<dialog id="notes"><h2>Why this layout</h2>
+<p><strong>Ask, watch, decide.</strong> Every task follows the same path. You type a request, the agent works in a private copy, and you read the changes before they reach your project.</p>
+<p><strong>Dot is always one key away.</strong> Press Ctrl+Space from any screen. Dot shows current work first and handles short commands on this computer without a model call.</p>
+<p><strong>One place to find each thing.</strong> Home holds tasks and projects. Each project has Tasks, Chats, Files and Notes. The inbox collects what needs you.</p>
+<p><strong>Small screen.</strong> Projects move into a drawer. Comparison switches to tabs. Files, source and terminal take turns using the full width.</p>
+<p><strong>Offline walkthrough.</strong> Each screen starts a fresh, fictional workspace. Reset returns to the selected scene. No live agents, remote control or project data are included.</p>
+<form method="dialog"><button id="done">Close</button></form></dialog>
+<script>
+const demo=/*DEMO*/null
+const groups=[
+['Tasks',[
+ ['home','Home','Type what you want done and press Enter. Tasks that need you come first, then working ones, then finished ones. Projects sit below.','Type a task and press Enter.'],
+ ['working','A working task','See each step as it happens. Reply to change direction or press Stop. The agent works in a private copy of the project.','Send a reply while it works, or press Stop.'],
+ ['task','Review a result','Read the answer, the changed files and the check result. Nothing reaches your project until you apply it.','Choose Apply to project, then Undo.'],
+ ['check','A failed check','ArimaOps runs the project check itself and shows the output. Ask for a fix in the same task.','Read the check output, then reply with what to fix.'],
+ ['tasks','Project tasks','One project with its own tasks and its check command.','Open Project check to see how it is set.'],
+ ['add','Add a project','Create a new folder with Git or open one you already have.','Enter a project name.']]],
+['Dot',[
+ ['dot','Dot','Press Ctrl+Space anywhere. Start a task, ask what changed, or stop and apply work without leaving the screen.','Try What changed? or What is blocked?']]],
+['Workspace',[
+ ['palette','Quick open','One shortcut for projects, tasks, chats, files and actions. Press Ctrl+K.','Search for export and use the arrow keys.'],
+ ['inbox','Inbox','Blockers, approvals, reminders and unread replies from every project, with recent activity below.','Select the blocked project.'],
+ ['evidence','Blocker details','Show the branch and the exact affected files only when you inspect a project.','Open the conflict to jump to the affected file.'],
+ ['approval','Approval','Read the request, then record your decision in a second step. It grants no permission to run a command.','Choose Approve, then Record decision.'],
+ ['settings','Project settings','Keep the objective, owner, pending decision and reusable instructions out of the main workspace.','Change the objective and save it.']]],
+['Conversations',[
+ ['chats','Project chats','Use a chat to ask or compare without changing files. Branches stay under their parent.','Find Streaming CSV exports or open a branch.'],
+ ['chat','Agent chat','Read replies in one thread. The composer starts as a private note.','Open Compare replies below the two answers.'],
+ ['assignment','Draft with a playbook','Prepare a draft for one agent. Nothing is sent until you approve the text.','Choose a short draft and inspect the proposed model.'],
+ ['agents','Recipients','Choose one agent, or ask several and compare their answers. The desktop asks before sending.','Close the chooser with Done and try Run sample.'],
+ ['compose','Shared context','Add selected text to a draft before sending. Private notes are left out of recent messages.','Choose Recent messages and read the draft.'],
+ ['review','Parallel replies','Each agent has its own clock and Stop button. You can leave the chat while they run.','Stop one reply.'],
+ ['compare','Compare replies','Keep each answer tied to its original prompt. Your decision stays private to the chat.','Record a choice and return to the conversation.'],
+ ['message','Message actions','Quote a reply, branch from it, or copy it to a report.','Choose Branch from this message and name the branch.'],
+ ['new-branch','Create a branch','Give a tangent its own title, draft and recipients. No history is sent.','Create a branch, then open Add context.'],
+ ['branch','Sub-session','A link to the parent chat keeps you oriented. Each branch has its own questions and answers.','Use the parent link above the title to return.']]],
+['Files',[
+ ['files','Files and changes','Read code locally, inspect changes and select only the text needed for a question.','Open the file list if hidden, choose a file, then Diff.'],
+ ['terminal','Terminal','Open it only when running commands. The desktop uses a real shell. This sample accepts a few fixed commands.','Type help or npm test, then hide the terminal.'],
+ ['preview','App preview','Open a local URL after you start the server yourself. This example shows a blocked build.','Dismiss the preview and find the conflict.']]],
+['Notes and research',[
+ ['new','New research project','Start with a question and an empty notebook. No Git folder is needed.','Name a study and create it.'],
+ ['notebook','Brief','One writing area with one action. Ask agents prepares a draft in a new or selected chat.','Select Ask agents and inspect the options.'],
+ ['sources','Sources','Keep links, interview notes and excerpts together. Pasted links stay as text.','Add an observation, then switch to Report.'],
+ ['report','Report','Write conclusions apart from source notes. Export combines both in Markdown.','Edit the hypothesis, then return to the brief.'],
+ ['memory','Private memory','A saved thought stays on this computer until you choose to share it.','Save an idea with a reminder date.'],
+ ['exercise','CSV bug-fix trial','Replay the evidence from an offline test run.','Replay the checks and inspect the sample diff.']]]
+]
+const screens=groups.flatMap(g=>g[1]),get=id=>document.getElementById(id),buttons=[]
+let page=0,phone=innerWidth<=720
+const pad=n=>String(n).padStart(2,'0')
+for(const [section,items] of groups){
+ const h=document.createElement('h3');h.textContent=section;get('index').append(h)
+ for(const [id,title] of items){
+   const i=buttons.length,b=document.createElement('button')
+   b.innerHTML='<span>'+pad(i+1)+'</span>'+title
+   b.onclick=()=>go(i);buttons.push(b);get('index').append(b)
+   get('jump').add(new Option(pad(i+1)+'  '+title,i))
+ }
+}
+const frame=get('preview'),stage=get('stage')
+function fit(){
+ const x=stage.clientWidth,y=stage.clientHeight
+ if(!x||!y)return
+ const small=innerWidth<=720, mobile=phone||small
+ const width=small?x:mobile?390:Math.max(1080,x),scale=small?1:mobile?Math.min(1,x/width,y/784):Math.min(1,x/width,y/645)
+ const height=small?y:mobile?Math.min(844,Math.floor(y/scale)):Math.floor(y/scale)
+ Object.assign(frame.style,{width:width+'px',height:height+'px',left:(x-width*scale)/2+'px',top:(y-height*scale)/2+'px',transform:'scale('+scale+')'})
+ get('desktop').setAttribute('aria-pressed',String(!mobile));get('phone').setAttribute('aria-pressed',String(mobile))
+}
+function show(){
+ const [id,title,reason,action]=screens[page]
+ get('step').textContent=pad(page+1)+' / '+screens.length
+ get('title').textContent=title;get('reason').textContent=reason;get('action').textContent=action
+ get('jump').value=page;get('back').disabled=page===0;get('next').textContent=page===screens.length-1?'Restart':'Next →'
+ buttons.forEach((b,i)=>{if(page===i)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
+ buttons[page].scrollIntoView({block:'nearest'})
+ fit()
+ frame.srcdoc=demo.replace('data-mode="demo"','data-mode="demo" data-screen="'+id+'"')
+}
+function go(i){page=(i+screens.length)%screens.length;show()}
+get('back').onclick=()=>go(page-1);get('next').onclick=()=>go(page+1)
+get('reset').onclick=show
+get('desktop').onclick=()=>{phone=false;show()};get('phone').onclick=()=>{phone=true;show()}
+get('jump').onchange=e=>go(+e.target.value)
+get('why').onclick=()=>get('notes').showModal()
+get('done').onclick=e=>{e.preventDefault();get('notes').close()}
+window.addEventListener('resize',fit)
+new ResizeObserver(fit).observe(stage)
+const requested=screens.findIndex(s=>s[0]===location.hash.slice(1))
+go(requested<0?0:requested)
+</script>
+</body></html>
