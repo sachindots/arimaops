@@ -143,11 +143,13 @@ pub fn parse(reply: &str, agents: &[&str]) -> Result<Plan> {
         }
     }
     let mut plan: Plan = serde_json::from_value(v).context("The plan has the wrong shape.")?;
-    text(&plan.goal, 300, "The goal")?;
+    text(&plan.goal, 500, "The goal")?;
     text(&plan.check, 1000, "The check")?;
     items(&plan.questions, 3, 500, "questions")?;
-    items(&plan.assumptions, 10, 300, "assumptions")?;
-    items(&plan.decisions, 12, 240, "decisions")?;
+    items(&plan.assumptions, 10, 600, "assumptions")?;
+    items(&plan.decisions, 12, 600, "decisions")?;
+    // Decisions go into every worker prompt, which must stay under 16,000 characters.
+    text(&plan.decisions.concat(), 5000, "All decisions together")?;
     ensure!(
         plan.cards.len() <= 5 && (!plan.cards.is_empty() || !plan.questions.is_empty()),
         "Use one to five tasks."
@@ -278,6 +280,15 @@ mod tests {
     }
     fn err(reply: &str) -> String {
         parse(reply, ALL).unwrap_err().to_string()
+    }
+    #[test]
+    fn long_decisions_from_a_real_planner_fit_until_their_total_is_too_big() {
+        let with = |decisions: Vec<String>| {
+            json!({"goal":"Resume site","decisions":decisions,"check":"python3 scripts/check_site.py","cards":[card(1, &["index.html"], &[])]}).to_string()
+        };
+        assert!(parse(&with(vec!["x".repeat(430); 9]), ALL).is_ok());
+        assert!(err(&with(vec!["x".repeat(601)])).contains("decisions"));
+        assert!(err(&with(vec!["x".repeat(500); 11])).contains("All decisions together"));
     }
     #[test]
     fn a_valid_plan_is_read_and_normalized() {

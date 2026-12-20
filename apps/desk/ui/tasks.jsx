@@ -132,7 +132,7 @@ function TaskComposer({desk,p,choose}){
   return <div class="task-compose">
     <Growing label="What should we do?" value={slot.value} change={slot.change} {...{submit,disabled}}/>
     <div class="start-line"><Chips {...{desk,p,choose,choice}}/><Attachments key={p.id} rooms={rooms} id={p.id} value={slot.value} change={slot.change}/>
-      <button class={'secondary plan-first'+(suggest?' suggested':'')} disabled={disabled||copilot} title={copilot?'Copilot can\'t plan. Choose Claude, Codex or Antigravity.':suggest?'Suggested: this asks to build several parts. One read-only planner call on the Deep tier splits it into up to five tasks.':'One read-only planner call on the Deep tier splits the request into up to five tasks.'}
+      <button class={'secondary plan-first'+(suggest?' suggested':'')} aria-label="Plan first" disabled={disabled||copilot} title={copilot?'Copilot can\'t plan. Choose Claude, Codex or Antigravity.':suggest?'Suggested: this asks to build several parts. One read-only planner call on the Deep tier splits it into up to five tasks.':'One read-only planner call on the Deep tier splits the request into up to five tasks.'}
         onClick={()=>desk.plan(p,choice,slot,desk.route)}>Plan first</button>
       <button class="primary" disabled={disabled} onClick={submit}>{busy?'Starting…':'Start'}<ArrowUp/></button></div>
     <Problem {...{desk,p,message}}/>
@@ -170,7 +170,7 @@ export function RunRow({desk,r,dot,reply,review,inProject}){
   if(!p)return null
   const working=r.state==='working',step=lastStep(r),stuck=r.stuck,held=desk.cooling[r.id]
   const detail=working?(r.phase==='checking'?'Running the project check':step?.text||phaseText(r)):
-    r.error||r.files.length&&r.files.length+' file'+(r.files.length===1?'':'s')||r.turns.at(-1)?.reply||''
+    r.error||(r.planner?r.planned?.goal||'':r.files.length&&r.files.length+' file'+(r.files.length===1?'':'s')||r.turns.at(-1)?.reply||'')
   const open=()=>desk.visit(r)
   return <div class={'run-row'+(stuck?' stuck':'')} data-run={r.id}>
     <button class="run-summary" onClick={open} title={r.goal}>

@@ -407,13 +407,16 @@ async function workflows(b,w,h){
     await p.getByText('Plan started · 4 tasks').waitFor()
     await p.locator('.changes button').filter({hasText:'About section'}).waitFor()
     await click(p,'Back to tasks')
-    // A plan with one task skips the sheet and starts as a normal task.
+    // A one-task plan opens the sheet only to approve its new check, then runs from its card.
     await input(p,'What should we do?').fill('Create a resume website')
     assert.equal(await p.locator('.plan-first.suggested').count(),0)
     await click(p,'Plan first')
-    await p.locator('.task-status strong').getByText(/Preparing a copy|Thinking/).waitFor()
-    assert.equal(await p.getByRole('dialog',{name:/^Plan · /}).count(),0)
-    assert.equal(await button(p,'Review plan').count(),0)
+    const one=p.getByRole('dialog',{name:/^Plan · /})
+    await one.getByText(/^Usual: 1 run after/).waitFor()
+    await one.getByText('Use this check for the project').waitFor()
+    await click(p,'Run plan')
+    await one.waitFor({state:'detached'})
+    await p.getByText('Plan started · 1 task').waitFor()
  })
 }
 async function main(){

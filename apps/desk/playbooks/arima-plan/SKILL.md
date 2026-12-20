@@ -9,7 +9,7 @@ Read the project without changing anything. Then return one JSON object and noth
 
 Prefer one task. Split only when the change does not fit one worker, and never into more than 5 tasks. Each task owns the paths it may change. Tasks that do not wait for each other must own different paths. A task that needs another task's files waits for it with `after`, and starts only once that task is applied.
 
-Give paths, not file contents. Write shared decisions once (stack, file layout, ids, class names, colors, data files) so workers do not choose differently. Propose a project check: one command that runs offline without installing anything and fails when the work is wrong; keep the existing check when it fits. Ask up to 3 questions only when an answer would change the file layout; otherwise state an assumption.
+Give paths, not file contents. Write shared decisions once (stack, file layout, ids, class names, colors, data files) so workers do not choose differently. Keep each decision under 400 characters and all of them under 4,000. Propose a project check: one command that runs offline without installing anything and fails when the work is wrong; keep the existing check when it fits. Ask up to 3 questions only when an answer would change the file layout; otherwise state an assumption.
 
 Tiers: `quick` for a clear edit from a precise brief, `standard` for a focused change across a few files, `deep` for unclear or cross-cutting work. Agents: Claude, Codex, Antigravity or Copilot.
 

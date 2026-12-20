@@ -600,9 +600,9 @@ CREATE TABLE IF NOT EXISTS agent_access(project TEXT PRIMARY KEY,identity TEXT);
                     .unwrap_or_default();
                 match plan::parse(&reply, &NAMES) {
                     Ok(p) => r["planned"] = json!(p),
-                    Err(_) => {
+                    Err(e) => {
                         r["planned"] = V::Null;
-                        r["error"] = json!("Planner reply could not be read.")
+                        r["error"] = json!(format!("Planner reply could not be read. {e}"))
                     }
                 }
             }

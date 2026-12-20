@@ -7,7 +7,7 @@ import {Sheet,Elapsed} from './controls.jsx'
 import {Markdown} from './markdown.jsx'
 import {Alternatives,draft,Growing,Stop,ModelChips,offline,profile,Problem,phaseText,ProjectCheck} from './tasks.jsx'
 import {runLabel,canApply,projectLabel,lastStep,runTitle,planReady} from './runs.mjs'
-import {PlanSheet,asOneTask,useBoardCopy} from './plan.jsx'
+import {PlanSheet,useBoardCopy} from './plan.jsx'
 
 function Timeline({r}){
   const [shown,set]=useState({})
@@ -102,9 +102,9 @@ export function TaskPage({desk,p,r,back,focusReply}){
   useEffect(()=>{if(focusReply)input.current?.focus()},[])
   const [planOpen,openPlan]=useState(true)
   useBoardCopy(desk,p,r)
-  // A one-task plan skips the sheet and starts as a normal task.
-  const one=planReady(r)&&!r.planned.questions.length&&r.planned.cards.length===1
-  useEffect(()=>{if(one)asOneTask(desk,p,r)},[one])
+  // A one-task plan with no new check to approve skips the sheet, but still runs from its card so the worker gets the decisions.
+  const one=planReady(r)&&!r.planned.questions.length&&r.planned.cards.length===1&&(!r.planned.check||r.planned.check===(rooms.books[p.id]?.check||''))
+  useEffect(()=>{if(one)desk.act('plan',r,null,{plan:r.planned,useCheck:false})},[one])
   const replan=()=>desk.plan(p,{provider:r.provider},{id:p.id,name:'plan_'+r.id,value:r.goal},desk.route,r)
   const continues=!!r.plan&&desk.rows.some(x=>x.state==='queued'&&x.after?.includes(r.id))
   if(r.state==='queued')return <section class="task-page">
