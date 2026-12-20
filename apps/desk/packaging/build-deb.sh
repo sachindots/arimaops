@@ -29,7 +29,7 @@ install -m 0755 "$binary" "$app/arimaops-desk"
 install -m 0644 ui/GeistMono-Regular.ttf "$app/ui/"
 install -m 0644 public/index.html "$app/public/"
 install -m 0644 packaging/arimaops-desk.desktop "$temp/usr/share/applications/"
-install -m 0644 ui/lion.svg "$temp/usr/share/icons/hicolor/scalable/apps/arimaops-desk.svg"
+install -m 0644 packaging/arimaops-desk.svg "$temp/usr/share/icons/hicolor/scalable/apps/arimaops-desk.svg"
 cat licenses/*.txt THIRD-PARTY-RUST.txt > "$temp/usr/share/doc/arimaops-desk/copyright"
 install -m 0644 README.md "$temp/usr/share/doc/arimaops-desk/"
 if command -v desktop-file-validate >/dev/null 2>&1; then
