@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Docs · How to Use ArimaOps</title>
+<meta name="description" content="Complete user guide for ArimaOps ADE: install on Linux, macOS, and Windows, watch the 1080p60 how-to walkthrough, plan sprints, review diffs, write GFM Markdown, and configure MCP & Skills.">
+<meta property="og:title" content="Docs · How to Use ArimaOps">
+<meta property="og:description" content="Step-by-step documentation and 1080p60 walkthrough video for ArimaOps ADE.">
+<meta property="og:image" content="https://arimaops.tech/assets/video/howto-poster.jpg">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="../assets/lion.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/orca.css">
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8.585 8.58l2 1l-.67 1.34l-2-1zm5.5 2.34l2-1l-.67 1.34l-2 1z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M6.471 6.148A2.75 2.75 0 0 1 8.94 5.135l3.06.36l3.06-.36a2.75 2.75 0 0 1 2.469 1.013L19 7.987v4.99l-1.532 2.298a2.75 2.75 0 0 1-1.978 1.207A2.75 2.75 0 0 1 12.75 19h-1.5a2.75 2.75 0 0 1-2.74-2.518a2.75 2.75 0 0 1-1.978-1.207L5 12.977v-4.99zM12 15.652a2.75 2.75 0 0 0 1.975.848c-.116.57-.62 1-1.225 1h-1.5a1.25 1.25 0 0 1-1.225-1A2.75 2.75 0 0 0 12 15.652M8.765 6.625a1.25 1.25 0 0 0-1.123.46L6.5 8.513v4.01l1.28 1.92A1.25 1.25 0 0 0 8.82 15h1.194a1.25 1.25 0 0 0 1.118-.691l.118-.236V13.5h-.75V12h3v1.5h-.75v.573l.118.236a1.25 1.25 0 0 0 1.118.691h1.194a1.25 1.25 0 0 0 1.04-.557l1.28-1.92v-4.01l-1.142-1.428a1.25 1.25 0 0 0-1.123-.46L12 7.005z"/><path fill-rule="evenodd" clip-rule="evenodd" d="M7.037 1.696a2.75 2.75 0 0 0-2.605 1.027l-3.02 3.883l.566 1.699l-1.049 5.767l2.111 1.583l.518 4.66l8.45 2.726l7.883-2.719l1.031-4.638l2.149-1.612l-1.049-5.767l.567-1.699l-3.02-3.883a2.75 2.75 0 0 0-2.606-1.027L12 2.49zM5.616 3.644A1.25 1.25 0 0 1 6.8 3.178l5.2.832l5.2-.832a1.25 1.25 0 0 1 1.184.466l2.528 3.25l-.434 1.301l.951 5.233l-1.85 1.388l-.97 4.362l-6.617 2.281l-7.05-2.274l-.482-4.34l-1.89-1.417l.952-5.233l-.434-1.301z"/></svg>
+      ArimaOps
+    </a>
+    <nav class="nav" aria-label="Site">
+      <a class="hide-sm" href="../features.html">Features</a>
+      <a href="./" aria-current="page">Docs</a>
+      <a class="hide-sm" href="../#benchmarks">Benchmarks</a>
+      <a class="hide-sm" href="../#downloads">Downloads</a>
+      <a href="https://github.com/sachindots/arimaops">GitHub</a>
+    </nav>
+    <a class="btn primary sm" href="../#downloads">Download v2.4</a>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <div class="docs-layout">
+    <aside class="docs-nav" aria-label="Documentation sections">
+      <div class="docs-nav-title">Getting Started</div>
+      <a href="#walkthrough">How-To Video</a>
+      <a href="#install">Install</a>
+      <a href="#setup">4-Step Setup</a>
+
+      <div class="docs-nav-title">Core Workflows</div>
+      <a href="#home">Daily Briefing</a>
+      <a href="#board">Goal Board &amp; Sprints</a>
+      <a href="#files">Files &amp; Diff Review</a>
+      <a href="#markdown">Chats &amp; Markdown</a>
+
+      <div class="docs-nav-title">Tools &amp; Power Use</div>
+      <a href="#extensions">MCP, Plugins &amp; Skills</a>
+      <a href="#shortcuts">Dot &amp; Shortcuts</a>
+      <a href="#cli">CLI &amp; Troubleshooting</a>
+    </aside>
+
+    <div class="docs-body">
+      <section class="docs-section" id="walkthrough" data-scene="0" data-x="0.86" data-glow="0.32">
+        <div class="hero-meta">Documentation · ArimaOps ADE</div>
+        <h1>How to Use ArimaOps</h1>
+        <p>Watch the 90-second step-by-step walkthrough below, or jump straight to any section on the left.</p>
+
+        <div class="tour-wrap" style="margin-top:8px">
+          <div class="video-frame">
+            <video id="howto-video" controls playsinline preload="metadata" poster="../assets/video/howto-poster.jpg" aria-label="ArimaOps 1080p60 how-to demo video">
+              <source src="../assets/video/howto.webm" type="video/webm">
+              <source src="../assets/video/howto.mp4" type="video/mp4">
+            </video>
+          </div>
+          <ol class="chapters" aria-label="How-To chapters">
+            <li><button type="button" data-seek="0"><span class="t">0:00</span><b>01 · Setup</b></button></li>
+            <li><button type="button" data-seek="14.0"><span class="t">0:14</span><b>02 · Goal Board</b></button></li>
+            <li><button type="button" data-seek="29.0"><span class="t">0:29</span><b>03 · Files &amp; Diffs</b></button></li>
+            <li><button type="button" data-seek="42.6"><span class="t">0:42</span><b>04 · Markdown</b></button></li>
+            <li><button type="button" data-seek="60.7"><span class="t">1:00</span><b>05 · Briefing &amp; Dot</b></button></li>
+            <li><button type="button" data-seek="74.3"><span class="t">1:14</span><b>06 · MCP &amp; Skills</b></button></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="docs-section" id="install" data-scene="0" data-x="0.86" data-glow="0.16">
+        <h2>Install &amp; First Launch</h2>
+        <p>Grab the installer for your OS from the <a href="https://github.com/sachindots/arimaops/releases/tag/v2.4.0" style="color:var(--accent)">v2.4.0 release</a>.</p>
+
+        <h3>Linux (Ubuntu / Debian x86-64)</h3>
+        <pre><code>sudo apt install ./ArimaOps-Desk-2.4.0-amd64.deb
+arimaops</code></pre>
+        <p>Prefer serving over localhost for a browser tab or remote tunnel?</p>
+        <pre><code>arimaops --serve-http 8765 /path/to/your/repo</code></pre>
+
+        <h3>macOS (Apple Silicon <code>.dmg</code>)</h3>
+        <p>Drag <strong>ArimaOps</strong> into Applications, then allow the unsigned open-source build once in Terminal:</p>
+        <pre><code>xattr -cr /Applications/ArimaOps.app</code></pre>
+        <p>Click <strong>Open Built-in Workspace</strong> immediately, or tunnel a Linux Desk host with <code>ssh -L 8765:127.0.0.1:8765 user@host</code> and connect to <code>http://127.0.0.1:8765</code>.</p>
+
+        <h3>Windows (<code>.msi</code> / <code>.exe</code>)</h3>
+        <p>Run the installer (click <strong>More info → Run anyway</strong> if SmartScreen warns about an unsigned build). For full sandboxed agent runs, install Ubuntu in WSL2, install the <code>.deb</code> inside WSL2, start <code>arimaops --serve-http 8765 ~/repo</code>, and connect from the Windows app to <code>http://127.0.0.1:8765</code>.</p>
+
+        <div class="docs-callout">
+          <strong>Agent CLIs:</strong> ArimaOps uses the CLIs and subscriptions you already have (<code>claude</code>, <code>codex</code>, <code>agy</code>, and <code>gh copilot</code>). Open <strong>Settings → Accounts</strong> to check detected logins.
+        </div>
+      </section>
+
+      <section class="docs-section" id="setup">
+        <h2>4-Step Setup Wizard</h2>
+        <p>On a blank workspace, ArimaOps opens <strong>Setup</strong> automatically. You can re-run it anytime from the left sidebar.</p>
+        <ol>
+          <li><strong>Folders:</strong> add existing Git repositories or create a new project folder.</li>
+          <li><strong>Logins &amp; Keys:</strong> check installed agent CLIs (Claude, Codex, Antigravity, Copilot) and optionally store API keys.</li>
+          <li><strong>Dot &amp; Avatar:</strong> configure the Dot command overlay and optional voice preferences.</li>
+          <li><strong>MCP &amp; Skills:</strong> review auto-discovered local Skills, Plugins, and MCP servers before finishing.</li>
+        </ol>
+      </section>
+
+      <section class="docs-section" id="home">
+        <h2>Home &amp; Daily Briefing</h2>
+        <p><strong>Home</strong> combines the quick task composer with your cross-project <strong>Daily Briefing</strong>:</p>
+        <ul>
+          <li><strong>Yesterday completed:</strong> runs and sprint goals completed during the previous local calendar day.</li>
+          <li><strong>Today pending:</strong> active, review, failed, or interrupted runs alongside open goals from each project's active sprint.</li>
+          <li><strong>Take over next pending:</strong> one click dispatches the highest-priority pending goal or failed task directly to the assigned coding agent.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="board" data-scene="1" data-x="-0.88" data-glow="0.16">
+        <h2>Goal Board &amp; Sprints</h2>
+        <p>Open any project and select the <strong>Board</strong> tab to manage end-to-end sprint execution beside your code.</p>
+        <ul>
+          <li><strong>Create &amp; close sprints:</strong> click <strong>New sprint</strong> to add a named sprint and optional goal. The progress bar tracks <code>done / total</code> live.</li>
+          <li><strong>Add goals:</strong> set a title, priority (<code>High</code>, <code>Medium</code>, <code>Low</code>), starting column, and optional assigned agent.</li>
+          <li><strong>Move cards:</strong> drag and drop any card between <code>Backlog</code>, <code>To Do</code>, <code>In Progress</code>, <code>Review</code>, and <code>Done</code> — or use the <kbd>&lt;</kbd> / <kbd>&gt;</kbd> arrow buttons on each card.</li>
+          <li><strong>Edit inline:</strong> click the pencil icon to update a card's title, priority, or assigned agent without leaving the board.</li>
+          <li><strong>Run with agent:</strong> click <strong>Run</strong> on any open goal to launch a coding task immediately in an isolated copy of the repo.</li>
+        </ul>
+        <p>Everything persists locally in SQLite (<code>~/.local/state/arimaops-desk/workspace.sqlite3</code>).</p>
+      </section>
+
+      <section class="docs-section" id="files">
+        <h2>Files &amp; Diff Review</h2>
+        <p>Select <strong>Files</strong> inside any project to browse source files and inspect Git changes without leaving ArimaOps.</p>
+        <ul>
+          <li>Toggle between <strong>Files</strong> and <strong>Changes</strong> in the sidebar. Long paths truncate cleanly with full-path hover tooltips.</li>
+          <li>Click any file to view, edit, diff against HEAD, or quote a selection directly into a task.</li>
+          <li>When an agent finishes a task, review its patch and automated check output before clicking <strong>Apply</strong>. Your working tree stays untouched until you approve it.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="markdown">
+        <h2>Chats, Private Notes &amp; GFM Markdown</h2>
+        <p>Project <strong>Chats</strong> let you ask a single agent, compare multiple agents independently, or keep private project notes.</p>
+        <ul>
+          <li>Tag an agent with <code>@Claude</code>, <code>@Codex</code>, <code>@agy</code>, or <code>@Copilot</code>, or switch the recipient menu to <strong>Private note</strong>.</li>
+          <li>Both <strong>agent replies</strong> and <strong>private notes</strong> render full GitHub-flavored Markdown: headings, <strong>bold</strong>, <em>italic</em>, <del>strikethrough</del>, inline code, safe web links, blockquotes, task checklists, tables, and fenced code blocks with a <strong>Copy</strong> button.</li>
+          <li>All Markdown uses pure virtual DOM rendering with no raw HTML injection.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="extensions" data-scene="2" data-x="0.88" data-glow="0.16">
+        <h2>MCP, Plugins &amp; Skills</h2>
+        <p>Open <strong>Settings → MCP &amp; Skills</strong> to manage extensions automatically discovered on your machine:</p>
+        <ul>
+          <li><strong>Scanned folders:</strong> <code>~/.agents/skills</code>, <code>~/.claude/skills</code>, <code>~/.codex/skills</code>, <code>~/.gemini/config/plugins</code>, <code>~/.claude/plugins</code>, and MCP config JSON/TOML files.</li>
+          <li><strong>Privacy guarantee:</strong> only structural MCP definitions (<code>command</code>, <code>args</code>, <code>url</code>, <code>transport</code>) are read. API keys, tokens, and environment secrets are never loaded or displayed.</li>
+          <li><strong>Custom servers &amp; skills:</strong> toggle discovered entries on or off, or add custom local <code>stdio</code> or HTTPS MCP servers directly from Settings.</li>
+        </ul>
+      </section>
+
+      <section class="docs-section" id="shortcuts">
+        <h2>Dot Overlay &amp; Keyboard Shortcuts</h2>
+        <div class="docs-table-wrap">
+          <table class="docs-table">
+            <thead>
+              <tr><th>Shortcut</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Space</kbd></td><td>Toggle the Dot quick command overlay over any screen</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd></td><td>Open Dot directly</td></tr>
+              <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Open Quick Open command palette</td></tr>
+              <tr><td><kbd>Esc</kbd></td><td>Close Dot overlay or active dialog</td></tr>
+              <tr><td><kbd>Esc</kbd> <kbd>Esc</kbd></td><td>Stop the focused running task quickly (within 1s)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="docs-section" id="cli">
+        <h2>CLI Reference &amp; Troubleshooting</h2>
+        <pre><code>arimaops                                   # Launch native desktop window
+arimaops /path/to/repo                     # Open with a specific repository
+arimaops --serve-http 8765 /path/to/repo   # Serve locally over HTTP + SSE
+arimaops --version                         # Print installed version</code></pre>
+        <ul>
+          <li><strong>Agent CLI not detected:</strong> confirm the binary is on your <code>PATH</code> and re-open <strong>Settings → Accounts</strong>.</li>
+          <li><strong>State folder reset:</strong> workspace data lives in <code>~/.local/state/arimaops-desk/</code> (never touches your Git repo history).</li>
+          <li><strong>Benchmarks &amp; architecture:</strong> see <a href="https://github.com/sachindots/arimaops/blob/main/docs/benchmarks.md" style="color:var(--accent)">docs/benchmarks.md</a>.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>ArimaOps · v2.4.0 · MIT / AGPL-3.0-or-later</span>
+    <nav aria-label="Footer">
+      <a href="../features.html">Features</a>
+      <a href="./">Docs</a>
+      <a href="https://github.com/sachindots/arimaops/releases/tag/v2.4.0">Releases</a>
+      <a href="https://github.com/sachindots/arimaops">GitHub</a>
+      <a href="https://github.com/sachindots/arimaops/blob/main/SECURITY.md">Security</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="../assets/field.js"></script>
+<script src="../assets/orca.js"></script>
+</body>
+</html>

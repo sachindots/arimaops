@@ -2,7 +2,7 @@
 
 A local-first **Agentic Development Environment (ADE)** built on Rust. Run **Claude Code**, **Codex**, **Antigravity**, and **GitHub Copilot** in isolated copies of your Git repositories, track sprints on per-project Goal Boards, review diffs and rendered Markdown, and approve every change yourself.
 
-[Website](https://arimaops.tech/) · [Features](https://arimaops.tech/features.html) · [Releases](https://github.com/sachindots/arimaops/releases/tag/v2.4.0) · [Tour (1:14, 1080p60)](https://arimaops.tech/assets/video/tour.mp4)
+[Website](https://arimaops.tech/) · [Docs](https://arimaops.tech/docs/) · [Features](https://arimaops.tech/features.html) · [Releases](https://github.com/sachindots/arimaops/releases/tag/v2.4.0) · [Tour (1:14)](https://arimaops.tech/assets/video/tour.mp4) · [How-To Video (1:31)](https://arimaops.tech/assets/video/howto.mp4)
 
 [![ArimaOps Desk Goal Board and active sprint progress](site/assets/shots/ade-board.webp)](https://arimaops.tech/#tour)
 
@@ -27,10 +27,11 @@ A local-first **Agentic Development Environment (ADE)** built on Rust. Run **Cla
 Measured on AMD Ryzen 7 5800H (16 threads, Linux x86-64) against a real clone of `exposecheck`:
 
 - **Binary:** `6.21 MiB` stripped Rust binary
-- **UI bundle:** `514.1 KiB` self-contained HTML (Preact + Lucide + embedded Geist fonts)
-- **Cold startup:** `35.9 ms` to HTTP ready
-- **Memory:** `42.41 MiB` idle RSS (`45.19 MiB` under 500 concurrent requests)
-- **Known gaps & full report:** [docs/benchmarks.md](docs/benchmarks.md)
+- **UI bundle:** `517.0 KiB` self-contained HTML (Preact + Lucide + embedded Geist fonts)
+- **Cold startup:** `33.8 ms` to HTTP ready
+- **Memory:** `42.40 MiB` idle RSS (`46.21 MiB` under 500 concurrent requests)
+- **HTTP `/` (cached):** `1,344 req/s`, `2.95 ms` `p50` (42× faster than uncached)
+- **Full report:** [docs/benchmarks.md](docs/benchmarks.md) · **User Guide:** [arimaops.tech/docs](https://arimaops.tech/docs/)
 
 ## Repository Layout
 

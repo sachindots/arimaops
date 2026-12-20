@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'preact/hooks'
-import { Plus, ChevronLeft, ChevronRight, Play, Trash2, CheckCircle2, Flag } from 'lucide-react'
+import { Plus, ChevronLeft, ChevronRight, Play, Trash2, CheckCircle2, Flag, Pencil, Check, X } from 'lucide-react'
 import { COLUMNS, PRIORITIES, ensureBoard, activeSprint, sprintStats, syncGoalWithRun } from './board.mjs'
 import { uid } from './sessions.mjs'
 import { IconButton } from './controls.jsx'
@@ -30,6 +30,13 @@ export function BoardPage({ p, rooms, desk, openRun }) {
   const [priority, setPriority] = useState('medium')
   const [agent, setAgent] = useState('')
   const [targetCol, setTargetCol] = useState('todo')
+
+  const [dragId, setDragId] = useState('')
+  const [dropCol, setDropCol] = useState('')
+  const [editingId, setEditingId] = useState('')
+  const [editTitle, setEditTitle] = useState('')
+  const [editPriority, setEditPriority] = useState('medium')
+  const [editAgent, setEditAgent] = useState('')
 
   const currentSprintId =
     selectedSprint && (selectedSprint === '__all__' || board.sprints.some(s => s.id === selectedSprint))
@@ -87,6 +94,15 @@ export function BoardPage({ p, rooms, desk, openRun }) {
     setTitle('')
   }
 
+  function setGoalColumn(id, colId) {
+    const target = board.goals.find(g => g.id === id)
+    if (!target || target.column === colId) return
+    const goals = board.goals.map(g =>
+      g.id === id ? { ...g, column: colId, updated: Date.now() } : g
+    )
+    persist({ ...board, goals })
+  }
+
   function moveGoal(id, delta) {
     const goals = board.goals.map(g => {
       if (g.id !== id) return g
@@ -96,7 +112,31 @@ export function BoardPage({ p, rooms, desk, openRun }) {
     persist({ ...board, goals })
   }
 
+  function beginEdit(g) {
+    setEditingId(g.id)
+    setEditTitle(g.title)
+    setEditPriority(g.priority)
+    setEditAgent(g.agent || '')
+  }
+
+  function cancelEdit() {
+    setEditingId('')
+    setEditTitle('')
+  }
+
+  function saveEdit(e, id) {
+    e.preventDefault()
+    const clean = editTitle.trim()
+    if (!clean) return
+    const goals = board.goals.map(g =>
+      g.id === id ? { ...g, title: clean, priority: editPriority, agent: editAgent, updated: Date.now() } : g
+    )
+    persist({ ...board, goals })
+    setEditingId('')
+  }
+
   function deleteGoal(id) {
+    if (editingId === id) setEditingId('')
     persist({ ...board, goals: board.goals.filter(g => g.id !== id) })
   }
 
@@ -117,7 +157,7 @@ export function BoardPage({ p, rooms, desk, openRun }) {
         <div class="board-title-row">
           <div>
             <h1>Goal Board</h1>
-            <p class="board-sub">Track sprints, priorities, and linked agent runs for {p.name}.</p>
+            <p class="board-sub">Track sprints, priorities, and linked agent runs for {p.name}. Drag cards between columns or click edit.</p>
           </div>
           <div class="line board-sprint-controls">
             <select
@@ -204,50 +244,130 @@ export function BoardPage({ p, rooms, desk, openRun }) {
       <div class="kanban-grid">
         {COLUMNS.map((col, idx) => {
           const items = visibleGoals.filter(g => g.column === col.id)
+          const isOver = dropCol === col.id && dragId !== ''
           return (
-            <div class={'kanban-col col-' + col.id} key={col.id} data-column={col.id}>
+            <div
+              class={'kanban-col col-' + col.id + (isOver ? ' drop-over' : '')}
+              key={col.id}
+              data-column={col.id}
+              onDragOver={e => {
+                if (!dragId) return
+                e.preventDefault()
+                if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'
+                if (dropCol !== col.id) setDropCol(col.id)
+              }}
+              onDragLeave={e => {
+                if (!e.currentTarget.contains(e.relatedTarget)) {
+                  if (dropCol === col.id) setDropCol('')
+                }
+              }}
+              onDrop={e => {
+                e.preventDefault()
+                const droppedId = e.dataTransfer?.getData('text/plain') || dragId
+                if (droppedId) setGoalColumn(droppedId, col.id)
+                setDragId('')
+                setDropCol('')
+              }}
+            >
               <div class="kanban-col-head">
                 <strong>{col.label}</strong>
                 <span class="kanban-count mono">{items.length}</span>
               </div>
               <div class="kanban-cards">
-                {!items.length && <div class="kanban-empty">No goals</div>}
+                {!items.length && <div class="kanban-empty">Drop goals here</div>}
                 {items.map(g => {
                   const linked = g.runId && desk?.byId?.[g.runId]
+                  const isEditing = editingId === g.id
+                  const isDragging = dragId === g.id
                   return (
-                    <article class="kanban-card" key={g.id}>
-                      <div class="kanban-card-top">
-                        <span class={'prio-badge prio-' + g.priority}>
-                          <Flag /> {g.priority}
-                        </span>
-                        {g.agent && <span class="agent-chip mono">{g.agent}</span>}
-                      </div>
-                      <p class="kanban-card-title">{g.title}</p>
-                      {linked && (
-                        <button class="quiet linked-run" onClick={() => openRun?.(linked)}>
-                          {linked.provider} · {linked.state}
-                        </button>
-                      )}
-                      <div class="kanban-card-actions">
-                        <div class="line">
-                          <IconButton label="Move left" action={() => moveGoal(g.id, -1)} disabled={idx === 0}>
-                            <ChevronLeft />
-                          </IconButton>
-                          <IconButton label="Move right" action={() => moveGoal(g.id, 1)} disabled={idx === COLUMNS.length - 1}>
-                            <ChevronRight />
-                          </IconButton>
-                        </div>
-                        <div class="line">
-                          {p.kind !== 'research' && col.id !== 'done' && (
-                            <button class="quiet cyan" onClick={() => runGoal(g)} title="Run with agent">
-                              <Play /> Run
+                    <article
+                      class={'kanban-card' + (isDragging ? ' dragging' : '') + (isEditing ? ' editing' : '')}
+                      key={g.id}
+                      draggable={!isEditing}
+                      onDragStart={e => {
+                        setDragId(g.id)
+                        if (e.dataTransfer) {
+                          e.dataTransfer.effectAllowed = 'move'
+                          e.dataTransfer.setData('text/plain', g.id)
+                        }
+                      }}
+                      onDragEnd={() => {
+                        setDragId('')
+                        setDropCol('')
+                      }}
+                    >
+                      {isEditing ? (
+                        <form class="kanban-edit-form" onSubmit={e => saveEdit(e, g.id)}>
+                          <input
+                            aria-label="Edit goal title"
+                            value={editTitle}
+                            onInput={e => setEditTitle(e.currentTarget.value)}
+                            autoFocus
+                          />
+                          <div class="kanban-edit-row">
+                            <select
+                              aria-label="Edit priority"
+                              value={editPriority}
+                              onChange={e => setEditPriority(e.currentTarget.value)}
+                            >
+                              {PRIORITIES.map(pr => (
+                                <option key={pr} value={pr}>{pr[0].toUpperCase() + pr.slice(1)}</option>
+                              ))}
+                            </select>
+                            <select
+                              aria-label="Edit agent"
+                              value={editAgent}
+                              onChange={e => setEditAgent(e.currentTarget.value)}
+                            >
+                              {AGENT_OPTIONS.map(a => (
+                                <option key={a || 'none'} value={a}>{a || 'Any agent'}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div class="kanban-edit-actions">
+                            <button class="primary" type="submit"><Check /> Save</button>
+                            <button class="quiet" type="button" onClick={cancelEdit}><X /> Cancel</button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          <div class="kanban-card-top">
+                            <span class={'prio-badge prio-' + g.priority}>
+                              <Flag /> {g.priority}
+                            </span>
+                            {g.agent && <span class="agent-chip mono">{g.agent}</span>}
+                          </div>
+                          <p class="kanban-card-title">{g.title}</p>
+                          {linked && (
+                            <button class="quiet linked-run" onClick={() => openRun?.(linked)}>
+                              {linked.provider} · {linked.state}
                             </button>
                           )}
-                          <IconButton label="Delete goal" action={() => deleteGoal(g.id)}>
-                            <Trash2 />
-                          </IconButton>
-                        </div>
-                      </div>
+                          <div class="kanban-card-actions">
+                            <div class="line">
+                              <IconButton label="Move left" action={() => moveGoal(g.id, -1)} disabled={idx === 0}>
+                                <ChevronLeft />
+                              </IconButton>
+                              <IconButton label="Move right" action={() => moveGoal(g.id, 1)} disabled={idx === COLUMNS.length - 1}>
+                                <ChevronRight />
+                              </IconButton>
+                            </div>
+                            <div class="line">
+                              {p.kind !== 'research' && col.id !== 'done' && (
+                                <button class="quiet cyan" onClick={() => runGoal(g)} title="Run with agent">
+                                  <Play /> Run
+                                </button>
+                              )}
+                              <IconButton label="Edit goal" action={() => beginEdit(g)}>
+                                <Pencil />
+                              </IconButton>
+                              <IconButton label="Delete goal" action={() => deleteGoal(g.id)}>
+                                <Trash2 />
+                              </IconButton>
+                            </div>
+                          </div>
+                        </>
+                      )}
                     </article>
                   )
                 })}

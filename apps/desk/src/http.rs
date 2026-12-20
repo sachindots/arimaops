@@ -12,16 +12,19 @@ use axum::{
     },
     Router,
 };
-use std::{convert::Infallible, sync::mpsc};
+use std::{convert::Infallible, sync::mpsc, time::Instant};
 use tokio::sync::broadcast;
 use tokio_stream::{wrappers::BroadcastStream, StreamExt};
 type Dialogs = Arc<Mutex<HashMap<String, mpsc::Sender<V>>>>;
+type PageCache = Arc<Mutex<Option<(Instant, String)>>>;
+const PAGE_CACHE_TTL: Duration = Duration::from_millis(1500);
 #[derive(Clone)]
 struct App {
     client: Client,
     port: u16,
     events: broadcast::Sender<Arc<V>>,
     dialogs: Dialogs,
+    page_cache: PageCache,
 }
 fn setup(
     state: &Path,
@@ -31,9 +34,12 @@ fn setup(
     phone: &'static str,
 ) -> Result<App> {
     let dialogs = Dialogs::default();
+    let page_cache = PageCache::default();
     let (events, _) = broadcast::channel(256);
     let out = events.clone();
+    let cache_clear = page_cache.clone();
     let send: Emit = Arc::new(move |event| {
+        *cache_clear.lock().unwrap() = None;
         let _ = out.send(Arc::new(event));
     });
     let emit = send.clone();
@@ -59,6 +65,7 @@ fn setup(
         port,
         events,
         dialogs,
+        page_cache,
     })
 }
 fn local(headers: &HeaderMap, port: u16) -> bool {
@@ -100,6 +107,17 @@ async fn handle(
             .into_response();
     }
     if method == Method::GET && uri == "/" {
+        let headers_ok = [
+            ("cache-control", "no-store"),
+            ("x-frame-options", "DENY"),
+            ("x-content-type-options", "nosniff"),
+        ];
+        if let Some((at, page)) = app.page_cache.lock().unwrap().clone() {
+            if at.elapsed() < PAGE_CACHE_TTL {
+                return (headers_ok, Html(page)).into_response();
+            }
+        }
+        let cache = app.page_cache.clone();
         return match tokio::task::spawn_blocking(move || app.client.seed()).await {
             Ok(Ok(seed)) => {
                 let page = bridge::html(&seed)
@@ -109,20 +127,14 @@ async fn handle(
                         concat!(include_str!("browser.html"), "</head>"),
                         1,
                     );
-                (
-                    [
-                        ("cache-control", "no-store"),
-                        ("x-frame-options", "DENY"),
-                        ("x-content-type-options", "nosniff"),
-                    ],
-                    Html(page),
-                )
-                    .into_response()
+                *cache.lock().unwrap() = Some((Instant::now(), page.clone()));
+                (headers_ok, Html(page)).into_response()
             }
             _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
         };
     }
     if method == Method::POST {
+        *app.page_cache.lock().unwrap() = None;
         if !headers
             .get("content-type")
             .is_some_and(|t| t == "application/json")
@@ -306,6 +318,31 @@ mod tests {
         )
         .await;
         assert_eq!(app.client.seed()?["notebooks"][s(k)]["report"], "notes");
+        app.client.close();
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn page_cache_hits_and_invalidates() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let state = dir.path().join("state");
+        let app = setup(&state, &[], 7471, false, "")?;
+        let router = router(app.clone());
+        let first = call(&router, "/", None).await;
+        assert_eq!(first.status(), 200);
+        assert!(app.page_cache.lock().unwrap().is_some());
+        let second = call(&router, "/", None).await;
+        assert_eq!(second.status(), 200);
+        packet(
+            &router,
+            json!({"id":"research_desk","type":"patch","data":{"fields":{"report":"fresh"}}}),
+        )
+        .await;
+        assert!(app.page_cache.lock().unwrap().is_none());
+        let third = call(&router, "/", None).await;
+        assert_eq!(third.status(), 200);
+        let html = utf8(&to_bytes(third.into_body(), 10_000_000).await?);
+        assert!(html.contains("fresh"));
         app.client.close();
         Ok(())
     }

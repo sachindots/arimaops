@@ -16,10 +16,13 @@
     })
   })
 
-  // Tour video chapters
-  const video = document.getElementById('tour-video')
-  const chapterBtns = Array.from(document.querySelectorAll('[data-seek]'))
-  if (video && chapterBtns.length) {
+  // Tour / How-To video chapters (supports #tour-video and #howto-video)
+  function wireChapters(videoId) {
+    const video = document.getElementById(videoId)
+    if (!video) return
+    const scope = video.closest('.tour-wrap') || document
+    const chapterBtns = Array.from(scope.querySelectorAll('[data-seek]'))
+    if (!chapterBtns.length) return
     const marks = chapterBtns.map(b => Number(b.getAttribute('data-seek')) || 0)
     const setActive = idx => {
       chapterBtns.forEach((b, i) => b.classList.toggle('on', i === idx))
@@ -41,6 +44,8 @@
       setActive(active)
     })
   }
+  wireChapters('tour-video')
+  wireChapters('howto-video')
 
   // Workspace screenshot tabs
   const tabs = Array.from(document.querySelectorAll('[data-shot-tab]'))

@@ -445,7 +445,7 @@ export function Code({p,rooms,go,start='',screen}){
         {results.slice(0,200).map(file=>{
           const item=p.files.find(f=>f.path===file)
           return <button key={file} class={file===path?'picked':''} onClick={()=>choose(file)} title={file}>
-            <FileCode2/>{file}{item&&<code class="push">{item.code}</code>}
+            <FileCode2/><span class="truncate">{file}</span>{item&&<code class="push">{item.code}</code>}
           </button>
         })}
         {!results.length&&<p>{changed?'No matching changes':'No matching files'}</p>}

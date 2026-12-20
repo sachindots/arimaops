@@ -254,7 +254,7 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
           const isLast=pair&&s.messages.findLast(a=>a.batch===m.batch)===m
           return <div key={s.messages.length-Math.min(s.messages.length,limit)+i}>
             {m.by==='You'?<div class="turn"><ReplyActions m={m} act={act}/><div class="prompt">
-              {m.to==='Local note'&&<small>Private note</small>}<div class="prose">{m.text}</div></div></div>:
+              {m.to==='Local note'?<><small>Private note</small><Markdown text={m.text}/></>:<div class="prose">{m.text}</div>}</div></div>:
               <Response m={rooms.streams[m.batch+m.by]?{...m,text:rooms.streams[m.batch+m.by]}:m} act={act} stop={stop}
                 answer={!jobs.length&&to.length===1&&to[0]===m.by&&accounts[m.by]===(m.account||'system')?insert:null}
                 saved={rooms.savedArtifact===JSON.stringify([id,sid,m.batch,m.by])}
