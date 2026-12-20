@@ -128,7 +128,7 @@ async function run(){
    step('Ask Codex for a checkout fix')
    await request('Codex')
    step('Branch into independent Antigravity QA')
-   await click('New sub-session')
+   await click('New branch')
    await fill('Chat name',branch)
    await submit('Create branch')
    await until(async()=> (await text()).includes(branch)&&await draft()==='')
@@ -144,7 +144,7 @@ async function run(){
    await request('Claude')
    if(simulateCopilot){
      step('Ask the Copilot stand-in in a fresh research chat')
-     await click('Chats')
+     await click('Back to chats')
      await click('New chat')
      await request('Copilot')
    }
