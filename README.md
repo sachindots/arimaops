@@ -1,6 +1,6 @@
 # ArimaOps · அரிமா
 
-A local-first **Agentic Development Environment (ADE)** built on Rust. Run **Claude Code**, **Codex**, **Antigravity**, and **GitHub Copilot** in isolated copies of your Git repositories, track sprints on per-project Goal Boards, review diffs and rendered Markdown, and approve every change yourself.
+A local-first desktop workspace to run **Claude Code**, **Codex**, **Antigravity**, and **GitHub Copilot** in private copies of your Git repositories. Plan sprints beside your code, inspect diffs, and approve every change yourself.
 
 [Website](https://arimaops.tech/) · [Docs](https://arimaops.tech/docs/) · [Features](https://arimaops.tech/features.html) · [Releases](https://github.com/sachindots/arimaops/releases/tag/v2.4.0) · [Tour (1:14)](https://arimaops.tech/assets/video/tour.mp4) · [How-To Video (1:31)](https://arimaops.tech/assets/video/howto.mp4)
 
@@ -16,11 +16,11 @@ A local-first **Agentic Development Environment (ADE)** built on Rust. Run **Cla
 
 ## What's Inside
 
-- **Goal Board & Sprints:** Five columns (`Backlog`, `To Do`, `In Progress`, `Review`, `Done`), sprint progress bar, priority tags, and one-click dispatch to any agent.
-- **Daily Briefing & Takeover:** Completed yesterday and pending today right on Home, with one-click takeover of the next pending item.
-- **Isolated Runs & Markdown:** Private repo copies with diffs, check output, and GFM Markdown (tables, checklists, blockquotes, copyable code blocks).
-- **Guided Setup & Settings:** 4-step setup wizard and full-page Settings for folders, accounts, agents, extensions, and quota usage.
-- **MCP, Plugins & Skills:** Auto-discovers local extensions from `~/.agents`, `~/.claude`, `~/.codex`, and `~/.gemini` without reading credentials or secrets.
+- **Goal Board & Sprints:** Plan work in five columns (`Backlog` to `Done`) and launch any card straight to a coding agent.
+- **Daily Briefing:** See what finished yesterday and what is pending today, then pick up the next item in one click.
+- **Private Repo Copies & Markdown:** Every agent runs in its own copy with clear diffs, check output, and formatted Markdown replies.
+- **Guided Setup & Settings:** Configure folders, accounts, agents, and usage in one place without hand-editing config files.
+- **MCP, Plugins & Skills:** Uses extensions already installed in `~/.agents`, `~/.claude`, `~/.codex`, and `~/.gemini` without reading keys or tokens.
 
 ## Benchmarks (`v2.4.0`)
 
