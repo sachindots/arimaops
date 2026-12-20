@@ -1,14 +1,14 @@
 import {useEffect,useState} from 'preact/hooks'
 import {Check,RefreshCw,Plus,ArrowUpRight,Trash2,UserRound} from 'lucide-react'
 import {post} from './rooms.jsx'
-import {activity,profileKey,projectAccount,providerName} from './accounts.mjs'
+import {activity,count,profileKey,projectAccount,providerName,tokens} from './accounts.mjs'
 
 const states={keyringBlocked:'Keyring unavailable',signedIn:'Signed in',signedOut:'Signed out',unchecked:'Not checked',unknown:'Couldn’t verify',missing:'CLI missing'}
 const status=p=>p.checking?'Checking…':states[p.state]||states.unknown
 const when=time=>new Date(time).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
 const act=(id,op,p,extra={})=>post('account',id,{op,provider:p?.provider,profile:p?.id,...extra})
 
-export function AccountPicker({data,id,to,choices,change,configure,format,routed}){
+export function AccountPicker({data,id,to,choices,change,configure,format,routed,limited}){
   if(!data?.profiles?.length||!to.length)return null
   return <div class="send-as">
     <span><UserRound/>Send as</span>
@@ -24,7 +24,7 @@ export function AccountPicker({data,id,to,choices,change,configure,format,routed
         </select>:<b>{selected.label}</b>}
         {!routed&&data.models?.[id]?.[name]&&<small class="model-id">{data.models[id][name]}</small>}
         {def!==choices[name]&&<small class="cyan">Once</small>}
-        {selected&&<small class={selected.state==='signedIn'&&!selected.checking?'green':'amber'}>{status(selected)}</small>}
+        {selected&&(limited?.(name)?<small class="amber">Limited</small>:<small class={selected.state==='signedIn'&&!selected.checking?'green':'amber'}>{status(selected)}</small>)}
       </label>
     })}
     <button class="quiet push" onClick={format}>Reply format</button>
@@ -145,7 +145,7 @@ function Quota({p,id,counts,github}){
   if(github)p={...p,...github,label:[github.login,github.plan].filter(Boolean).join(' · ')||'GitHub',checking:github.checking}
   return <section class="account-group limits">
     <div class="line"><strong>{p.provider} · {p.label}</strong><small class="push">{counts?.count||0} requests</small></div>
-    {counts&&<small>{counts.done} answered · {counts.failed} failed · {counts.cancelled} stopped{counts.mean!==null?' · '+counts.mean+'s avg':''}</small>}
+    {counts&&<small>{counts.done} answered · {counts.failed} failed · {counts.cancelled} stopped{counts.mean!==null?' · '+counts.mean+'s avg':''}{counts.measured>0&&' · '+measure(counts)}</small>}
     {github&&<small>System · {status(account)}{account.login&&' · '+account.login}. Limits use the active GitHub CLI login.</small>}
     {github?.login&&account.login&&github.login.toLowerCase()!==account.login.toLowerCase()&&
       <p class="warning">These limits belong to {github.login}. The agent uses {account.login}.</p>}
@@ -167,9 +167,10 @@ function Quota({p,id,counts,github}){
   </section>
 }
 
-export function Usage({current,rooms}){
+const measure=c=>c?.measured?count(c.tokens)+' tokens measured'+(c.hour5?' · '+count(c.hour5)+' in the last 5 hours':''):''
+export function Usage({current,rooms,runs}){
   const [days,setDays]=useState(7),[scope,setScope]=useState('')
-  const {total:t,rows,groups}=activity({...rooms.history,...rooms.books},scope,days)
+  const {total:t,rows,groups}=activity({...rooms.history,...rooms.books},scope,days,Date.now(),runs)
   const profiles=rooms.accounts?.profiles||[]
   return <>
     <div class="line usage-filters">
@@ -182,16 +183,16 @@ export function Usage({current,rooms}){
     </div>
     <div class="usage-totals">{[[t.count,'Requests'],[t.done,'Answered'],[t.failed,'Failed'],[t.limited,'Limited']].map(([n,title])=>
       <div key={title}><b>{n}</b><small>{title}</small></div>)}</div>
-    {t.count>0&&<small>{t.cancelled} stopped{t.mean!==null?' · '+t.mean+'s average duration':''}</small>}
-    <p>Last 250 completed chat attempts per project. Limited requests count as failures. Terminals and trials are excluded.</p>
+    {t.count>0&&<small>{t.cancelled} stopped{t.mean!==null?' · '+t.mean+'s average duration':''}{t.measured>0&&' · '+measure(t)}</small>}
+    <p>The last 250 chat attempts per project, plus every finished task turn. Tokens are shown only where the agent reported them. Limited requests count as failures. Terminals and trials are excluded.</p>
     <h2>Subscription limits</h2><p>Provider limits cover the whole account. Reading them may contact the provider.</p>
     {profiles.map(p=><Quota key={profileKey(p.provider,p.id)} id={current.id} p={p}
       github={p.provider==='Copilot'&&p.id==='system'&&rooms.accounts?.copilot}
       counts={groups.get(profileKey(p.provider,p.id))}/> )}
     <h2>Recent requests</h2>
-    {!rows.length&&<p>No managed chat requests in this period.</p>}
+    {!rows.length&&<p>No managed requests in this period.</p>}
     {rows.slice(0,8).map((row,i)=><div class="line setting-row" key={i}>
-      <span class="truncate">{row.by} · {row.accountLabel||'System'}</span>
+      <span class="truncate">{row.by} · {row.task?'Task':row.accountLabel||'System'}{row.usage&&' · '+count(tokens(row.usage))+' tokens'}</span>
       <small class="push">{when(row.at)}</small><small class={row.status==='done'?'green':'amber'}>{row.limited?'Limited':row.status}</small>
     </div>)}
   </>

@@ -43,13 +43,13 @@ claude)
  if [[ "$input" == more* ]]; then [[ $* == *"--resume private-session"* ]]; fi
  echo hello >greeting.txt
  echo private > .env
- echo '{"type":"result","subtype":"success","result":"hello private-session"}';;
+ echo '{"type":"result","subtype":"success","result":"hello private-session","total_cost_usd":0.5,"usage":{"input_tokens":10,"cache_read_input_tokens":20,"output_tokens":3,"note":"PRIVATE"}}';;
 codex)
  [[ $* == *"--disable hooks"* && $* != *"--disable shell_tool"* && $* != *"--disable browser_use"* ]]
  echo '{"type":"thread.started","thread_id":"private-thread"}'
  echo hello >greeting.txt
  echo '{"type":"item.completed","item":{"type":"agent_message","text":"done"}}'
- printf '{"type":"turn.completed"}';;
+ printf '{"type":"turn.completed","usage":{"input_tokens":100,"cached_input_tokens":60,"output_tokens":7}}';;
 agy)
  [[ "$input" == *'"event":"user"'* && $* == *"--sandbox"* ]]
  echo '{"event":"init","conversation_id":"private-id"}'

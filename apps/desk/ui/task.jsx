@@ -6,7 +6,8 @@ import {ArrowLeft,ArrowDown,ArrowUp,Check,Minus,X} from 'lucide-react'
 import {Sheet,Elapsed} from './controls.jsx'
 import {Markdown} from './markdown.jsx'
 import {Alternatives,draft,Growing,Stop,ModelChips,offline,profile,Problem,phaseText,ProjectCheck} from './tasks.jsx'
-import {runLabel,canApply,projectLabel,looksStuck,lastStep} from './runs.mjs'
+import {runLabel,canApply,projectLabel,lastStep,runTitle,planReady} from './runs.mjs'
+import {PlanSheet,asOneTask,useBoardCopy} from './plan.jsx'
 
 function Timeline({r}){
   const [shown,set]=useState({})
@@ -21,8 +22,9 @@ function Timeline({r}){
         const stopped=s.ok===null&&!active
         // A heredoc command can carry a whole file; show its first line until asked.
         const [head,...more]=s.text.split('\n'),open=shown['s'+s.id]||!more.length
-        return <div key={s.id} class={'step '+(s.ok===false?'red':'')}>
-          {s.ok===true?<Check/>:s.ok===false?<X/>:stopped?<Minus/>:<i class="spot cyan"/>}
+        const limit=s.kind==='message'&&/usage limit|hit your .{0,20}limit|rate limit|quota/i.test(s.text)
+        return <div key={s.id} class={'step '+(s.ok===false?'red':limit?'amber':'')}>
+          {s.kind==='message'?<i class={'spot '+(limit?'amber':'muted')}/>:s.ok===true?<Check/>:s.ok===false?<X/>:stopped?<Minus/>:<i class="spot cyan"/>}
           <span>{open?s.text:head}{!open&&<button class="quiet step-more" onClick={()=>set({...shown,['s'+s.id]:true})}>+{more.length} lines</button>}{stopped?' · Stopped':s.ok===false?' · Failed':''}</span>
         </div>
       })}
@@ -79,7 +81,7 @@ export function TaskPage({desk,p,r,back,focusReply}){
   const [commit,prepareCommit]=useState(null)
   const [selection,select]=useState(null)
   const skipping=selection?.rev===r.rev?selection.paths:null
-  const scroll=useRef(),follow=useRef(true),input=useRef(),[jump,show]=useState(false)
+  const scroll=useRef(),follow=useRef(r.state==='working'),input=useRef(),[jump,show]=useState(false)
   const evaluates=/\b(eval(uat(e|ion))?|benchmark|score)\b/i.test(r.goal)||r.files.some(f=>/(^|[/_.-])(eval|benchmark|holdout)([_.-]|$)/i.test(f.path))
   const sameAuthor=evaluates&&desk.rows.some(other=>other.project===r.project&&other.provider===r.provider&&
     (other.id===r.id||other.state==='applied')&&other.files.some(f=>/(^|[/_.-])(simulator|generate|generator)([_.\/-]|$)/i.test(f.path)))
@@ -97,15 +99,31 @@ export function TaskPage({desk,p,r,back,focusReply}){
     if(follow.current)bottom()
     else show(true)
   },[r.rev,diff])
-  useEffect(()=>{if(focusReply)input.current.focus()},[])
+  useEffect(()=>{if(focusReply)input.current?.focus()},[])
+  const [planOpen,openPlan]=useState(true)
+  useBoardCopy(desk,p,r)
+  // A one-task plan skips the sheet and starts as a normal task.
+  const one=planReady(r)&&!r.planned.questions.length&&r.planned.cards.length===1
+  useEffect(()=>{if(one)asOneTask(desk,p,r)},[one])
+  const replan=()=>desk.plan(p,{provider:r.provider},{id:p.id,name:'plan_'+r.id,value:r.goal},desk.route,r)
+  const continues=!!r.plan&&desk.rows.some(x=>x.state==='queued'&&x.after?.includes(r.id))
+  if(r.state==='queued')return <section class="task-page">
+    <header class="task-head task-width">
+      <button class="quiet" onClick={back}><ArrowLeft/>Back to tasks</button>
+      <h1 title={r.goal}>{runTitle(r)}</h1>
+      <div class="task-status"><strong role="status" class="cyan">{runLabel(r,desk.byId)}</strong><span>{r.provider} · {profile(rooms,p,r.provider,r.account)?.label||r.account}</span></div>
+    </header>
+    <div class="task-scroll task-width"><p>{r.goal}</p><p>This task starts by itself when it can. Cancelling removes it.</p>
+      <div class="line"><button class="secondary" disabled={!!pending} onClick={()=>act('discard',r)}>Cancel task</button></div></div>
+  </section>
   const last=r.turns.at(-1)
   const elapsed=Math.max(0,Math.round(((last.finished||r.updated)-last.at)/1000))
   return <section class="task-page">
     <header class="task-head task-width">
       <button class="quiet" onClick={back}><ArrowLeft/>Back to tasks</button>
       <Stop {...{desk,r}}/>
-      <h1 title={r.goal}>{r.goal}</h1>
-      <div class="task-status"><strong role="status" class={working?'cyan':r.state==='failed'?'red':applied?'green':'amber'}>{stop?'Stopping…':working?phaseText(r):applied?'Applied to '+projectLabel(p):runLabel(r)}</strong>
+      <h1 title={r.goal}>{runTitle(r)}</h1>
+      <div class="task-status"><strong role="status" class={working?'cyan':r.state==='failed'?'red':applied&&!failed?'green':'amber'}>{stop?'Stopping…':working?phaseText(r):applied?'Applied to '+projectLabel(p)+(failed?' · check failed':''):runLabel(r,desk.byId)}</strong>
         <span>{r.provider} · {profile(rooms,p,r.provider,r.account)?.label||r.account} · {r.model||'CLI default'}{r.effort&&' · '+r.effort}</span>
         {working?<Elapsed at={last.finished?r.updated:last.at}/>:<time>{Math.floor(elapsed/60)}:{String(elapsed%60).padStart(2,'0')}</time>}
       </div>
@@ -117,9 +135,14 @@ export function TaskPage({desk,p,r,back,focusReply}){
     }}>
       <div class="task-width">
         <Timeline r={r}/>
-        {looksStuck(r)&&<p class="warning">{r.provider} has {lastStep(r).kind==='edit'?'made the same edit':'run the same command'} 4 times.</p>}
+        {r.stuck&&<p class="warning">{r.provider} has {lastStep(r).kind==='edit'?'made the same edit':'run the same command'} 4 times.</p>}
         {!working&&<>
           {r.error&&<p class="warning" role="alert">{r.error}</p>}
+          {r.planner&&r.state==='failed'&&<div class="line"><button class="primary" disabled={!!desk.waiting[p.id+'/plan_'+r.id]} onClick={replan}>Retry</button></div>}
+          {planReady(r)&&!one&&<div class="line"><button class="primary" onClick={()=>openPlan(true)}>Review plan</button></div>}
+          {!!r.workers?.length&&<section class="changes"><h2>Plan tasks <small>{r.workers.length}</small></h2>
+            {r.workers.map(id=>desk.byId[id]).filter(Boolean).map(x=><button key={x.id} class="quiet line" onClick={()=>desk.visit(x)}><span class="truncate">{runTitle(x)}</span><small>{runLabel(x,desk.byId)}</small></button>)}</section>}
+          {!!r.outOfScope?.length&&!applied&&<p class="warning" role="alert">Changed outside this task's files: {r.outOfScope.join(', ')}. Check these before applying.</p>}
           <Alternatives {...{desk,r,p}}/>
           {r.state==='interrupted'&&<p>Interrupted when ArimaOps closed. Reply to continue in this copy.</p>}
           <Excluded r={r}/>
@@ -137,7 +160,7 @@ export function TaskPage({desk,p,r,back,focusReply}){
       {err&&<div class="warning" role="alert">{err}{!diff&&!!r.files.length&&<button class="quiet" onClick={()=>act('diff',r)}>Retry diff</button>}</div>}
       {!working&&<div class="line task-buttons">
         {canApply(r)&&<button class={failed||r.state!=='review'?'secondary':'primary'} disabled={!diff||!!pending||!!p.error||desk.stale} onClick={()=>act('apply',r)}>
-          {pending?.action==='apply'?'Applying…':failed?'Apply anyway · Check failed':'Apply to project'}</button>}
+          {pending?.action==='apply'?'Applying…':failed?'Apply anyway · Check failed':continues?'Apply and continue':'Apply to project'}</button>}
         {canApply(r)&&r.files.length>1&&!demo&&<button class="secondary" disabled={!diff||!!pending||!!p.error||desk.stale}
           onClick={()=>select({rev:r.rev,paths:[]})}>Choose files</button>}
         {failed&&!applied&&<button class="primary" onClick={()=>{
@@ -180,6 +203,7 @@ export function TaskPage({desk,p,r,back,focusReply}){
         <button class="primary" disabled={!skipping.length||skipping.length===r.files.length||!!pending||!!p.error||desk.stale}
           onClick={()=>{select(null);act('apply',r,null,{skip:skipping})}}>Apply selected · {r.files.length-skipping.length}</button></div>
     </Sheet>}
+    {planOpen&&planReady(r)&&!one&&<PlanSheet desk={desk} p={p} r={r} close={()=>openPlan(false)}/>}
     {discard===r.rev&&<Sheet title="Discard this task?" close={()=>set(false)}><p>Remove this task, its private copy and any unsent replies. Applied changes stay in the project.</p>
       <div class="end"><button data-focus class="quiet" onClick={()=>set(false)}>Cancel</button>
         <button class="secondary" disabled={working||!!pending} onClick={()=>{set(false);act('discard',r)}}>Discard task</button></div></Sheet>}

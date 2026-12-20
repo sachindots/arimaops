@@ -73,15 +73,24 @@ export function append(s,items){
   const title=s.title==='New chat'&&named?named:s.title
   return {...s,title,updated:Date.now(),messages:keep}
 }
+export const attached=text=>/^(Reference document|Project instructions) · /m.test(text)
+export const TIERS=['quick','standard','deep']
+// A free local rule: short plain asks are Quick, long or fix/review/research work is Deep.
+export function tierOf(text,routeTask,hasAttachment){
+  if(text.length>4000||['fix','review','research'].includes(routeTask))return 'deep'
+  return text.length<=400&&!text.includes('```')&&!hasAttachment?'quick':'standard'
+}
+// Task length says little, so a cheap tier needs a project check to catch a bad attempt.
+export const taskTier=check=>check?'quick':'standard'
 export function sent(book,event){
   const sid=event.session
   return replaceSession(book,sid,s=>{
     if(s.messages.some(m=>m.batch===event.batch))return s
     const at=Date.now()
-    const messages=[{by:'You',...(s.retryOf&&s.fresh&&event.to.length===1?{retryOf:s.retryOf}:{}),text:event.body,to:event.to.join(' + '),batch:event.batch,at},
+    const messages=[{by:'You',...(s.retryOf&&s.fresh&&event.to.length===1?{retryOf:s.retryOf}:{}),...(event.tier?{tier:event.tier}:{}),text:event.body,to:event.to.join(' + '),batch:event.batch,at},
       ...event.to.map(by=>({by,model:event.models?.[by],account:event.accounts?.[by]||'system',accountLabel:event.labels?.[by],status:'pending',route:event.route||null,text:'Waiting for a response…',at,batch:event.batch}))]
     if(event.judge)messages.push({by:'Judge',judge:event.judge,account:event.accounts?.[event.judge],accountLabel:event.judge,at,batch:event.batch,text:'Waiting for all answers…',status:'pending'})
-    return {...append(s,messages),retryOf:null,draft:s.draft===event.body?'':s.draft}
+    return {...append(s,messages),retryOf:null,tier:null,draft:s.draft===event.body?'':s.draft}
   })
 }
 export function reply(book,event,visible=false){
@@ -89,7 +98,7 @@ export function reply(book,event,visible=false){
     const slot=s.messages.findIndex(m=>m.status==='pending'&&m.by===event.provider&&m.batch===event.batch)
     if(slot<0)return s
     const messages=s.messages.slice()
-    messages[slot]={...messages[slot],status:event.status,text:event.text,finished:Date.now()}
+    messages[slot]={...messages[slot],status:event.status,text:event.text,finished:Date.now(),...(event.usage?{usage:event.usage}:{})}
     return {...s,messages,updated:Date.now(),unread:!visible||s.unread,unreadFailure:!!s.unreadFailure||(!visible&&failed(event))}
   })
 }
@@ -148,7 +157,7 @@ export function continuity(s){
   const who=s.to[0]
   const pairs=[]
   for(const m of s.messages){
-    if(!m.batch||m.to!==who||m.by!=='You'||/^(Reference document|Project instructions) · /m.test(m.text))continue
+    if(!m.batch||m.to!==who||m.by!=='You'||attached(m.text))continue
     const reply=s.messages.find(a=>a.batch===m.batch&&a.by===who&&a.status==='done'&&(a.account||'system')===(s.accounts?.[who]||'system'))
     if(!reply)continue
     const exchange='You\n'+m.text+'\n\n'+who+'\n'+reply.text
@@ -165,11 +174,28 @@ export function outgoing(s){
   const history=!s.fresh&&continuity(s)
   return history?'Previous conversation (background only)\n'+history+'\n\nCurrent request\n'+s.draft:s.draft
 }
-export const mention=/^@(claude|codex|agy|antigravity|copilot)(?:\s+|$)/i
+const agentNames={claude:'Claude',codex:'Codex',agy:'Antigravity',antigravity:'Antigravity',copilot:'Copilot'}
+const names='claude|codex|agy|antigravity|copilot'
+// A whole leading run of tags (`@claude @codex `) picks the recipients; the text after it is the message.
+export const mention=new RegExp('^(?:@(?:'+names+')(?:\\s+|$))+','i')
 export function tagged(text){
-  const tag=mention.exec(text)
-  if(tag&&!/\s$/.test(tag[0]))return {draft:text}
-  return tag?{to:[/^agy$/i.test(tag[1])?'Antigravity':tag[1][0].toUpperCase()+tag[1].slice(1).toLowerCase()],draft:text.slice(tag[0].length)}:{draft:text}
+  const run=mention.exec(text)
+  if(!run||!/\s$/.test(run[0]))return {draft:text}
+  const to=[...new Set([...run[0].matchAll(/@(\w+)/g)].map(m=>agentNames[m[1].toLowerCase()]))]
+  return {to,draft:text.slice(run[0].length)}
+}
+// A tag after the first word stays plain text. These are the agents it names that are not recipients yet.
+export function mentioned(text,to=[]){
+  const rest=text.slice(mention.exec(text)?.[0].length||0)
+  return [...new Set([...rest.matchAll(new RegExp('(?<![\\w@])@('+names+')(?![\\w-])','gi'))].map(m=>agentNames[m[1].toLowerCase()]))].filter(n=>!to.includes(n))
+}
+// The saved `to` is the old "A + B" string or a list; Local notes were never sent to anyone.
+export const sentTo=m=>m.to&&m.to!=='Local note'?[].concat(m.to).join(' + ').split(' + ').join(' · '):''
+// Characters ÷ 4 for every request: one per recipient, plus the combined review.
+export const estimate=(chars,agents,judge)=>Math.round(chars/4*(agents+(judge?1:0)))
+export function sends(books,since){
+  const mine=Object.values(books).flatMap(b=>upgrade(b).sessions.flatMap(s=>s.messages)).filter(m=>m.by==='You'&&m.batch&&m.at>=since)
+  return {total:mine.length,quick:mine.filter(m=>m.tier==='quick').length}
 }
 export function titleFor(goal,book){
   const base=goal.trim().split('\n')[0].slice(0,64).trim()

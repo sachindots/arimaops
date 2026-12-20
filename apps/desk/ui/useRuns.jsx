@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'preact/hooks'
 import {post,demo} from './rooms.jsx'
 import {reduceRuns,seedRuns,ordered,canApply} from './runs.mjs'
 import {sampleRuns,simulateRun} from './demo.mjs'
-import {uid} from './sessions.mjs'
+import {uid,taskTier} from './sessions.mjs'
 
 export function useRuns(seed,rooms,bridge,onStart,summon){
   const [state,set]=useState(()=>seedRuns(demo?{...seed,runs:sampleRuns()}:seed))
@@ -25,7 +25,7 @@ export function useRuns(seed,rooms,bridge,onStart,summon){
     if(slot&&rooms.get(slot.id)[slot.name]===slot.value)rooms.change(slot.id,{[slot.name]:''},true)
   }
   function send(packet){
-    if(demo)receive(simulateRun(packet,latest.current.byId[packet.run]))
+    if(demo)[simulateRun(packet,latest.current.byId[packet.run])].flat().forEach(receive)
     else post(packet.type,packet.id,packet)
   }
   function receive(e){
@@ -77,7 +77,7 @@ export function useRuns(seed,rooms,bridge,onStart,summon){
         const [key,item]=entry
         lock(key,null)
         clear(item.slot)
-        say({id:r.id,body:'Started in '+item.name+' with '+r.provider,source:key})
+        say({id:r.id,body:(r.state==='queued'?'Queued in ':'Started in ')+item.name+' with '+r.provider,source:key})
         onStart(item,next.byId[r.id])
         const old=item.replaces
         if(old&&!old.files.length&&!old.leftOut?.length){
@@ -125,10 +125,12 @@ export function useRuns(seed,rooms,bridge,onStart,summon){
     },1800)
     return ()=>{clearInterval(timer);Object.values(timers.current).forEach(clearTimeout)}
   },[])
-  function start(p,choice,slot,origin,replaces){
+  // A planner run uses only the agent: Rust runs it read-only on the Deep tier.
+  function start(p,choice,slot,origin,replaces,planner=false){
     const key=slot.id+'/'+slot.name
     if(!p||pending.current[key]||!slot.value.trim()||!latest.current.projects.includes(p.id))return
-    const request=uid(),packet={type:'run-start',id:p.id,text:slot.value.trim(),...choice,request}
+    const request=uid(),text=slot.value.trim(),packet=planner?{type:'run-planner',id:p.id,text,provider:choice.provider,request}:
+      {type:'run-start',id:p.id,text,...choice,tier:taskTier(rooms.get(p.id)?.check),request}
     error(key,'')
     const item={name:p.name,id:p.id,request,slot,origin,packet,key,replaces}
     if(!demo&&!(state.allowed[p.id]||p.agentsAllowed))ask(item)
@@ -166,5 +168,6 @@ export function useRuns(seed,rooms,bridge,onStart,summon){
     if(r?.turns.length===turn)act('stop',r)
   }
   const rows=ordered(Object.values(state.byId))
-  return {...state,rows,act,start,retry,stopTurn,waiting,errors,cooling,allow,consent,cancel:()=>ask(null),notice,say,folder,parent,remember}
+  const plan=(p,choice,slot,origin,replaces)=>start(p,choice,slot,origin,replaces,true)
+  return {...state,rows,act,start,plan,retry,stopTurn,waiting,errors,cooling,allow,consent,cancel:()=>ask(null),notice,say,folder,parent,remember}
 }

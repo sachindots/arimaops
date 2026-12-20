@@ -45,15 +45,14 @@
 .pair-actions p{margin-top:13px;font-size:14px;color:#c9c9c9}
 .busy .prose{color:var(--muted)}
 .busy .quiet svg{height:12px;width:12px}
-.compose-wrap{position:relative;padding:6px 0 max(24px,env(safe-area-inset-bottom));flex:none}
+.compose-wrap{position:relative;padding:6px 0 max(14px,env(safe-area-inset-bottom));flex:none}
 .composer{border:1px solid #363636;background:#0d0d0d;padding:10px;border-radius:17px;box-shadow:0 -8px 24px #0008}
 .composer:focus-within{border-color:#626262}
-.composer textarea{font-size:15.5px;line-height:1.55;border:0;background:none;outline:none;resize:vertical;min-height:56px;max-height:28vh;padding:3px 7px 6px}
-.actions{gap:3px;padding-top:8px}
+.composer textarea{font-size:15.5px;line-height:1.55;border:0;background:none;outline:none;resize:none;min-height:56px;max-height:min(204px,28vh);overflow:auto;padding:3px 7px 6px}
+.actions{gap:3px;padding-top:6px}
 .actions .icon{border:1px solid var(--line);border-radius:50%}
 .actions .primary{border-radius:24px}
 .actions .primary svg{width:15px;height:15px}
-.avatars{display:flex}
 .choice{gap:6px;max-width:56%}
 .choice .author{width:18px}
 .choice>svg:last-child{width:14px}
@@ -116,7 +115,7 @@ dialog.comparison{width:min(980px,94vw);padding:26px}
  .compose-wrap{width:calc(100% - 24px);padding-bottom:max(12px,env(safe-area-inset-bottom))}
  .composer{padding:8px}.composer textarea{font-size:16px;min-height:50px;max-height:22vh}
  .actions .primary{padding:6px 11px;flex:none}
- .choice{font-size:12px;padding:5px;gap:4px}.choice .avatars{display:none}
+ .choice{font-size:12px;padding:5px;gap:4px}
  dialog.comparison{height:100%;width:100%;max-height:100%;padding:18px;border:none;border-radius:0}
  .compare-tabs{display:flex;margin-top:18px}
  .comparison-grid{display:block;margin:0 0 16px}
@@ -345,3 +344,47 @@ dialog.file-picker{width:min(640px,95vw);padding:24px}
   .judge-choice small{font-size:11px}
 }
 .file-picker input[hidden]{display:none}
+
+/* Field pass: readable multi-agent transcripts */
+.reply .byline{position:sticky;top:0;background:var(--bg);z-index:1}
+.prose-wrap :is(td,th){overflow-wrap:normal;min-width:6ch}
+.pair-actions.line{gap:12px;flex-wrap:wrap}
+.matches button small.push{flex:none}
+.matches button span.truncate{flex:1;min-width:0}
+.paths button small{color:var(--muted);margin-left:6px}
+@media(min-width:721px){
+  dialog.comparison:has(.three){width:min(1360px,95vw)}
+  .comparison-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* One strip above the box: recipients, tier, token estimate, send options */
+.strip{display:flex;align-items:center;flex-wrap:wrap;gap:5px 6px;padding:0 2px 7px;margin-bottom:5px;border-bottom:1px solid #1f1f1f;min-height:36px}
+.strip .icon{width:26px;height:26px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 3px 0 5px;border:1px solid #333;border-radius:20px;background:#121212;font-size:13px;color:var(--text);max-width:100%}
+.chip .author{height:19px;width:19px;font-size:17px}
+.chip .icon{width:20px;height:20px;border:0;border-radius:50%}
+.chip .icon svg{width:12px;height:12px}
+.chip small{font-size:11px}
+.waiting{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--text)}
+.strip-tools{display:flex;align-items:center;gap:7px}
+.strip-tools .choice{min-height:28px;padding:3px 10px;border:1px solid #333;border-radius:20px;font-size:12px;max-width:none}
+.hint{font-size:12px;color:var(--muted);white-space:nowrap}
+.sent-to{display:block;margin-top:5px;font-size:11.5px;color:var(--muted)}
+.tag-line{flex-wrap:wrap;gap:6px 8px;padding:5px 2px 0;font-size:12px}
+.tag-line .quiet{font-size:12px;min-height:26px;padding:2px 8px}
+.chip-button{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 5px;border:1px solid #333;border-radius:20px;font-size:12px;background:#121212}
+.chip-button:hover{border-color:#666}
+.chip-button .author{height:17px;width:17px;font-size:15px}
+.compose-wrap>.warning{margin-top:6px;padding:6px 12px;border-radius:8px}
+@media(max-width:420px){
+  .chip .name{display:none}
+  .chip{padding:0 2px 0 3px;gap:2px}
+  .chip .author{height:17px;width:17px;font-size:15px}
+  .chip .icon{width:18px;height:18px}
+  .strip{gap:4px}
+  .strip-tools{gap:4px}
+  .strip-tools .unit{display:none}
+  .strip-tools .choice{padding:3px 8px}
+}
+@media(max-width:360px){.strip-tools small{display:none}}
+@media(max-width:560px){.hint{display:none}}

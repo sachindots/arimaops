@@ -146,8 +146,15 @@ pub fn command(
     effort: &str,
     session: Option<&str>,
     path: &Path,
+    plan: bool,
 ) -> Result<Command> {
     let task = session.is_some();
+    // Planning reads the project and changes nothing; Copilot's CLI has no read-only mode to rely on.
+    ensure!(
+        !plan || task && n != "Copilot",
+        "Copilot can't plan. Choose Claude, Codex or Antigravity for Plan first."
+    );
+    let sandbox = if plan { "read-only" } else { "workspace-write" };
     let sid = session.unwrap_or("");
     model(m)?;
     ensure!(
@@ -174,9 +181,9 @@ pub fn command(
                 }
                 c.args(["--json", "--ignore-user-config", "--skip-git-repo-check"]);
                 if sid.is_empty() {
-                    c.args(["-s", "workspace-write", "--color", "never"]);
+                    c.args(["-s", sandbox, "--color", "never"]);
                 } else {
-                    c.args(["-c", "sandbox_mode=\"workspace-write\""]);
+                    c.args(["-c", &format!("sandbox_mode=\"{sandbox}\"")]);
                 }
             } else {
                 c.args([
@@ -201,9 +208,13 @@ pub fn command(
                     "stream-json",
                     "--verbose",
                     "--permission-mode",
-                    "acceptEdits",
+                    if plan { "plan" } else { "acceptEdits" },
                     "--tools",
-                    "Read,Edit,Write,Glob,Grep",
+                    if plan {
+                        "Read,Glob,Grep"
+                    } else {
+                        "Read,Edit,Write,Glob,Grep"
+                    },
                 ]);
             } else {
                 c.args([
@@ -229,7 +240,9 @@ pub fn command(
             ]);
         }
         "Antigravity" => {
-            let settings = if task {
+            let settings = if plan {
+                r#"{"allowNonWorkspaceAccess":false,"toolPermission":"strict","permissions":{"allow":["read_file(*)"],"deny":["write_file(*)","command(*)","mcp(*)","read_url(*)","execute_url(*)"]}}"#
+            } else if task {
                 r#"{"allowNonWorkspaceAccess":false,"permissions":{"allow":["command(*)"],"deny":["mcp(*)","read_url(*)","execute_url(*)"]}}"#
             } else {
                 r#"{"allowNonWorkspaceAccess":false,"toolPermission":"strict","permissions":{"deny":["read_file(*)","write_file(*)","command(*)","mcp(*)","read_url(*)","execute_url(*)"]}}"#
@@ -240,7 +253,11 @@ pub fn command(
                 "--output-format",
                 "stream-json",
                 "--mode",
-                if task { "accept-edits" } else { "plan" },
+                if task && !plan {
+                    "accept-edits"
+                } else {
+                    "plan"
+                },
                 "--sandbox",
                 "--disable-slash-commands",
                 "--settings",
@@ -293,6 +310,27 @@ pub fn prompt(n: &str, body: &str) -> String {
     } else {
         body.to_string()
     }
+}
+/// The token and cost numbers a CLI result event reports, and nothing else.
+pub fn measured(v: &V) -> V {
+    let u = &v["usage"];
+    let cached = if u["cached_input_tokens"].is_number() {
+        &u["cached_input_tokens"]
+    } else {
+        &u["cache_read_input_tokens"]
+    };
+    let mut m = json!({});
+    for (k, n) in [
+        ("input", &u["input_tokens"]),
+        ("cached", cached),
+        ("output", &u["output_tokens"]),
+        ("cost", &v["total_cost_usd"]),
+    ] {
+        if n.as_f64().is_some_and(|x| x >= 0.) {
+            m[k] = n.clone()
+        }
+    }
+    m
 }
 #[derive(Default)]
 struct Stream {
@@ -483,7 +521,10 @@ impl Stream {
                     _ => {}
                 }
             }
-            ("Codex", "turn.completed", _) => self.complete = true,
+            ("Codex", "turn.completed", _) => {
+                self.complete = true;
+                save_usage(r, v)
+            }
             ("Codex", "turn.failed" | "error", _) => {
                 self.complete = false;
                 self.diagnostic = limit(&format!("{} {}", v["error"], v["message"]), 65536)
@@ -511,6 +552,7 @@ impl Stream {
                 }
             }
             ("Claude", "result", _) => {
+                save_usage(r, v);
                 self.complete = v["is_error"] != true && v["subtype"] == "success";
                 if !self.complete {
                     self.diagnostic = limit(s(&v["result"]), 65536)
@@ -558,6 +600,14 @@ impl Stream {
         }
     }
 }
+fn save_usage(r: &mut V, v: &V) {
+    let m = measured(v);
+    if let Some(turn) = r["turns"].as_array_mut().and_then(|a| a.last_mut()) {
+        if m.as_object().is_some_and(|o| !o.is_empty()) {
+            turn["usage"] = m
+        }
+    }
+}
 pub fn execute(
     r: &mut V,
     path: &Path,
@@ -574,6 +624,7 @@ pub fn execute(
         s(&r["effort"]),
         Some(s(&r["_session"])),
         path,
+        r["planner"] == true,
     )?;
     let mut pending = vec![];
     let mut stream = Stream::default();
@@ -684,6 +735,31 @@ mod tests {
             assert_eq!(list(&r["steps"]).len(), 1);
             assert_eq!(r["steps"][0]["ok"], true);
             assert!(!r.to_string().contains("private"));
+        }
+    }
+    #[test]
+    fn usage_copies_numbers_only() {
+        for (n, last, want) in [
+            (
+                "Codex",
+                json!({"type":"turn.completed","usage":{"input_tokens":78913,"cached_input_tokens":65280,"output_tokens":1099,"reasoning_output_tokens":5,"secret":"x"}}),
+                json!({"input":78913,"cached":65280,"output":1099}),
+            ),
+            (
+                "Claude",
+                json!({"type":"result","subtype":"success","total_cost_usd":0.25,"usage":{"input_tokens":3,"cache_read_input_tokens":900,"output_tokens":40,"note":"private"}}),
+                json!({"input":3,"cached":900,"output":40,"cost":0.25}),
+            ),
+            (
+                "Claude",
+                json!({"type":"result","subtype":"success","usage":{"input_tokens":"many"}}),
+                json!(null),
+            ),
+        ] {
+            let mut r = json!({"provider":n,"steps":[],"turns":[{"text":"t"}]});
+            Stream::default().event(&mut r, &last);
+            assert_eq!(r["turns"][0]["usage"], want);
+            assert!(!r.to_string().contains("private") && !r.to_string().contains("secret"));
         }
     }
     #[test]

@@ -84,3 +84,14 @@ export function statusAnswer(text,projects,current,stale,runs){
   const none=active?'No agents are working.':paths?'No changes.':/tasks?|checks?/.test(topic)?'No matching tasks.':'Nothing needs you right now.'
   return {items,body:items.map(o=>o.title+'. '+o.detail).join('\n')||none}
 }
+
+// Free local rule for suggesting "Plan first": a new task that asks to create or build an app, site or
+// feature, names several deliverables and no file path.
+export function suggestPlan(text){
+  const t=text.trim()
+  if(classifyInput(t).kind!=='start'||t.length>4000)return false
+  return /\b(create|build|make|scaffold|set up|develop|design)\b/i.test(t)&&
+    /\b(app|application|site|website|web ?page|landing page|portfolio|feature|dashboard|game|api|service|tool|extension)s?\b/i.test(t)&&
+    /,|;|\band\b|\n\s*(?:[-*•]|\d+[.)])\s/i.test(t)&&
+    !/(?:^|[\s(`'"])(?:\.{0,2}\/)?[\w-]+(?:\/[\w.-]+)*\.[a-z][a-z0-9]{0,4}\b|\w\/\w/i.test(t)
+}

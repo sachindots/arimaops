@@ -135,6 +135,11 @@ printf fixture > "${!#}"
         if provider == "Copilot" && text == "write" {
             merge(&mut q, json!({"model":"sample-2","effort":"high"}));
         }
+        match provider {
+            "Claude" => q["tier"] = json!("quick"),
+            "Codex" => q["tier"] = json!("deep"),
+            _ => {}
+        }
         send("run-start", q);
         wait("working")
     };
@@ -198,7 +203,34 @@ printf fixture > "${!#}"
     for provider in crate::accounts::NAMES {
         let first = start(provider, "write");
         let rid = &first["id"];
+        // Auto takes the tier's model; a manual model records no tier; no tier means Standard.
+        let (tier, model, usage) = match provider {
+            "Claude" => (
+                json!("quick"),
+                "haiku",
+                json!({"input":10,"cached":20,"output":3,"cost":0.5}),
+            ),
+            "Codex" => (
+                json!("deep"),
+                "gpt-6.3-astra",
+                json!({"input":100,"cached":60,"output":7}),
+            ),
+            "Copilot" => (V::Null, "sample-2", V::Null),
+            _ => (json!("standard"), "", V::Null),
+        };
+        assert_eq!(first["tier"], tier);
+        assert_eq!(first["model"], model);
+        assert_eq!(first["features"]["verb"], "write");
         let mut r = wait("review");
+        assert_eq!(r["turns"][0]["usage"], usage);
+        assert_eq!(
+            r["effort"],
+            if matches!(provider, "Codex" | "Copilot") {
+                "high"
+            } else {
+                ""
+            }
+        );
         assert_eq!(r["files"][0]["path"], "greeting.txt");
         assert!(!root.join("greeting.txt").exists());
         if matches!(provider, "Claude" | "Copilot") {
@@ -284,16 +316,54 @@ printf fixture > "${!#}"
         }
         send(
             "run-start",
-            json!({"provider":provider,"text":"wait","request":"fifth"}),
+            json!({"provider":provider,"text":"wait","request":format!("{provider}fifth")}),
         );
-        assert!(s(&event("error")["message"]).contains("Four tasks"));
+        let fifth = loop {
+            let e = event("run");
+            if e["request"] == format!("{provider}fifth") {
+                break e["run"].clone();
+            }
+        };
+        assert_eq!(fifth["state"], "queued");
         for id in &ids {
             send("run-stop", json!({"run":id,"turn":1}))
         }
-        for _ in ids {
-            wait("stopped");
+        // A job ending starts the queued run by itself.
+        let (mut stopped, mut live) = (0, false);
+        while stopped < 4 || !live {
+            let r = event("run")["run"].clone();
+            stopped += (r["state"] == "stopped") as i32;
+            live |= r["id"] == fifth["id"] && r["state"] == "working";
         }
+        send("run-stop", json!({"run":fifth["id"],"turn":1}));
+        wait("stopped");
     }
+    // A plan run whose check keeps failing: a fix turn, then one turn a tier up in a fresh session, then it stops.
+    send("patch", json!({"data":{"fields":{"check":"bad"}}}));
+    send(
+        "run-start",
+        json!({"provider":"Claude","text":"write","request":"plan","tier":"quick","plan":"pl1"}),
+    );
+    let mut turns = 0;
+    let ladder = loop {
+        let r = event("run")["run"].clone();
+        turns = turns.max(list(&r["turns"]).len());
+        if r["state"] == "review" && turns == 3 && r["check"]["ok"] == false {
+            break r;
+        }
+    };
+    assert_eq!(
+        (ladder["attempt"].clone(), ladder["tier"].clone()),
+        (json!(2), json!("standard"))
+    );
+    assert_eq!(ladder["turns"][1]["text"], "Fix the check");
+    assert_eq!(ladder["model"], "");
+    send(
+        "run-discard",
+        json!({"run":ladder["id"],"rev":ladder["rev"]}),
+    );
+    event("run-gone");
+    send("patch", json!({"data":{"fields":{"check":""}}}));
     for (text, reason) in [
         ("limit", "Usage limit"),
         ("auth", "Login required"),

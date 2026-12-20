@@ -160,3 +160,5 @@ dialog>code{color:var(--text)}
 .talk button{flex:none}
 .talk p{font-size:12px;line-height:1.45;margin:0}
 @media(max-width:480px){.talk{display:block}.talk p{margin-top:6px}}
+.heading>.line{flex:none}
+.nowrap{white-space:nowrap}

@@ -127,7 +127,12 @@ pub fn start(
                     desk.last = Instant::now();
                 }
             }
-            if desk.scanned.elapsed().as_secs() >= 4 {
+            // Held agents and finished dependencies change without a job ending, so re-check every few seconds too.
+            let tick = desk.scanned.elapsed().as_secs() >= 4;
+            if desk.runs.take_dirty() || tick {
+                desk.runs.pump(&desk.projects, &desk.a)
+            }
+            if tick {
                 desk.refresh()
             }
         }
@@ -795,10 +800,11 @@ impl Desk {
             let mut event =
                 json!({"id":k,"session":sid,"batch":batch,"provider":n,"type":"stream"});
             thread::spawn(move || {
-                let answer = request.run(&body, &stop, |part| {
+                let answer = request.measured(&body, &stop, |part| {
                     event["text"] = json!(part);
                     send(event.clone())
                 });
+                let mut usage = V::Null;
                 let (status, text) = if stop.load(Ordering::Acquire) {
                     (
                         "cancelled",
@@ -806,13 +812,16 @@ impl Desk {
                     )
                 } else {
                     match answer {
-                        Ok(t) => ("done", t),
+                        Ok((t, u)) => {
+                            usage = u;
+                            ("done", t)
+                        }
                         Err(e) => ("failed", e.to_string()),
                     }
                 };
                 merge(
                     &mut event,
-                    json!({"type":"answer","status":status,"text":text}),
+                    json!({"type":"answer","status":status,"text":text,"usage":usage}),
                 );
                 client.queue(move |desk| {
                     desk.reviews.remove(&key);
@@ -1102,6 +1111,14 @@ impl Desk {
                     self.projects.detach(&self.store.db, k)?;
                     self.listed.remove(k);
                     self.member(k, false)?;
+                }
+            }
+            "run-plan" => {
+                let old = s(&self.store.books[k]["check"]).to_string();
+                let check = self.runs.run_plan(&self.projects, &self.a, q, &old)?;
+                if check != old {
+                    self.store.patch(k, &json!({"fields":{"check":check}}))?;
+                    self.emit(json!({"type":"check-set","id":k,"check":check}));
                 }
             }
             x if x == "allow-agents" || x.starts_with("run-") => {

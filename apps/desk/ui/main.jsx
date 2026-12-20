@@ -10,14 +10,14 @@ import {useState,useEffect,useRef,useLayoutEffect} from 'preact/hooks'
 import {active,indicators,recent,uid} from './sessions.mjs'
 import {demoState,states,needs,classify,explain,label,answer,codes,plural,attention,allowedView} from './model.mjs'
 import {post,native,useRooms,focusProject,Code,Research,NewResearch,terminal,hideTerminal} from './rooms.jsx'
-import {Home,queue,Consent} from './tasks.jsx'
+import {Home,queue,Consent,choiceFor,AGENTS} from './tasks.jsx'
 import {Dot,DotPill} from './dot.jsx'
 import {TaskPage} from './task.jsx'
 import {useRuns} from './useRuns.jsx'
 import {Inbox,Palette,Memory} from './desk.jsx'
 import {Chat,AllChats} from './projects.jsx'
 import {Sheet,IconButton,Elapsed} from './controls.jsx'
-import {SquareTerminal,Inbox as Tray,Search,Folder,BookOpen,Plus,ArrowUp,ArrowUpRight,ChevronRight,GitBranch,PanelLeft,LayoutGrid,Files,Info,Settings2,TriangleAlert,Activity,X,Minus,Maximize2,Minimize2,SlidersHorizontal} from 'lucide-react'
+import {SquareTerminal,Inbox as Tray,Search,Folder,BookOpen,Plus,ArrowUp,ArrowUpRight,ChevronRight,GitBranch,PanelLeft,LayoutGrid,Files,Info,Settings2,TriangleAlert,Activity,X,Minus,Maximize2,Minimize2,SlidersHorizontal,FolderCog} from 'lucide-react'
 import lion from './lion.svg'
 
 const mode=document.documentElement.dataset.mode
@@ -168,7 +168,6 @@ function App(){
     return {...p,...rooms.books[p.id]?.meta,signals,running:signals.jobs.length,failed:signals.attention.length,
       duplicate:items.some(x=>x.name===p.name&&x.id!==p.id)}
   })
-  const waiting=queue(projects,rooms.books)
   const first=['approval','check'].includes(screen)?'folio':['notebook','sources','report'].includes(screen)?'research_market':projects[0]?.id
   const entry=['files','terminal','preview'].includes(screen)?'files':
     ['branch','chat','compare','compose','agents','review','message','new-branch'].includes(screen)?'chat':
@@ -198,8 +197,11 @@ function App(){
   const desk=useRuns(initial,rooms,bridge,(item,r)=>{
     const linked=item.slot.goal&&linkGoalRun(rooms.get(item.id).board,item.slot.goal,r.id)
     if(linked)rooms.change(item.id,{board:linked},true)
+    // A model picked for one big task must not carry over to the next small one.
+    if(item.slot.name==='taskDraft'&&(item.packet.model||item.packet.effort))rooms.change(item.id,{taskChoice:{provider:item.packet.provider,model:'',effort:''}},true)
     if(route===item.origin&&!dot&&!modal&&!drawer)visitRun(r)
   },()=>setDot(true))
+  const waiting=queue(projects,rooms.books,desk.rows)
   const run=view==='task'&&desk.byId[route.run]?.project===key?desk.byId[route.run]:null
   const close=()=>{setModal('');setDrawer(false);setSeed(null);setDot(false)}
   function open(p,v,start=''){
@@ -242,7 +244,8 @@ function App(){
   const inspect=p=>{setDot(false);setInspect(p.id);setModal('evidence')}
   const go=(v,start='')=>open(current,v,start)
   const visit=(id,sid)=>{rooms.select(id,sid);open(projects.find(p=>p.id===id),'chat')}
-  function dispatch({p,s,n}){
+  function dispatch({p,s,n,r}){
+    if(r)return visitRun(r)
     if(n)return tool(p,'memory')
     if(s)return visit(p.id,s.id)
     inspect(p)
@@ -296,13 +299,13 @@ function App(){
           const item=digest.nextPending
           const proj=(item&&projects.find(q=>q.id===item.project))||targetProj
           if(proj&&item){
-            const provider=['Claude','Codex','Antigravity','Copilot'].includes(req.agent||item.provider)?(req.agent||item.provider):'Antigravity'
+            const provider=AGENTS.includes(req.agent||item.provider)?(req.agent||item.provider):choiceFor(rooms,proj).provider
             const prompt=item.kind==='goal'?item.title:`Continue and resolve: ${item.title}`
             const slot={id:proj.id,name:'dotDraft',value:prompt,change:()=>{}}
             desk.start(proj,{provider,model:'',effort:''},slot,'dot')
           }
         }else if(targetProj&&req.prompt){
-          const provider=['Claude','Codex','Antigravity','Copilot'].includes(req.agent)?req.agent:'Antigravity'
+          const provider=AGENTS.includes(req.agent)?req.agent:choiceFor(rooms,targetProj).provider
           const slot={id:targetProj.id,name:'dotDraft',value:req.prompt,change:()=>{}}
           desk.start(targetProj,{provider,model:'',effort:''},slot,'dot')
         }
@@ -417,7 +420,7 @@ function App(){
   const about=()=>tool(current,'about')
   const rail=<>
     <button class={'navlink'+(view==='home'?' current':'')} onClick={()=>go('home')}><LayoutGrid/>Home</button>
-    <button class={'navlink'+(view==='setup'?' current':'')} onClick={()=>{setDrawer(false);setRoute({id:key,view:'setup'})}}><SlidersHorizontal/>Setup</button>
+    {(!setupDone()||view==='setup')&&<button class={'navlink'+(view==='setup'?' current':'')} onClick={()=>{setDrawer(false);setRoute({id:key,view:'setup'})}}><SlidersHorizontal/>Setup</button>}
     <button class={'navlink'+(view==='settings'?' current':'')} onClick={()=>{
       if(route.view!=='settings')previous.current={route,top:surface.current?.scrollTop||0}
       setDrawer(false);setRoute({id:key,view:'settings',section:'General'})
@@ -453,15 +456,15 @@ function App(){
     const proj=projects.find(q=>q.id===item.project)||current
     if(!proj)return
     if(proj.kind==='research'){open(proj,'board');return}
-    const provider=['Claude','Codex','Antigravity','Copilot'].includes(item.provider)?item.provider:'Antigravity'
-    const prompt=item.kind==='goal'?item.title:`Continue and resolve: ${item.title}`
-    const slot={id:proj.id,name:'dotDraft',value:prompt,change:()=>{}}
-    desk.start(proj,{provider,model:'',effort:''},slot,'home')
+    // Fill the task composer instead of starting a paid run in one click.
+    const provider=AGENTS.includes(item.provider)?item.provider:choiceFor(rooms,proj).provider
+    rooms.change(proj.id,{taskDraft:item.kind==='goal'?item.title:`Continue and resolve: ${item.title}`,taskChoice:{provider,model:'',effort:''}},true)
+    setRoute({id:proj.id,view:'home'})
   }
   return <div class="app">
     <header class={'titlebar dock-'+position+(desktop?' frameless':'')} onPointerDown={dragWindow}>
       <div class="brand">{menu}{!narrow&&<><span dangerouslySetInnerHTML={{__html:glyph}}/>ArimaOps</>}</div>
-      <DotPill desk={desk} toggle={()=>setDot(!dot)} position={position} move={move} liveDot={liveDot}/>
+      <DotPill desk={desk} count={waiting.length} toggle={()=>setDot(!dot)} position={position} move={move} liveDot={liveDot}/>
       <div class="utilities">
         <button class="icon" aria-label="Inbox" title="Inbox" onClick={()=>tool(current,'inbox')}><Tray/>{!!waiting.length&&<b>{waiting.length}</b>}</button>
         {!narrow&&<><IconButton label="Quick open" action={palette}><Search/></IconButton>
@@ -476,20 +479,21 @@ function App(){
     <div class="workspace">
     {!closed&&<aside class="rail">{rail}</aside>}
     <main>
-      {!isChromePage&&<div class="topbar">
+      {/* Inside a chat the back button returns to Chats, which shows the tabs. */}
+      {!isChromePage&&view!=='chat'&&<div class="topbar">
         <button class="project-title truncate" onClick={()=>open(current)}>{projectName(current)}</button>
         <nav class="underline">{tabs.map(([v,text])=><button class={v===(view==='chat'?'chats':view==='task'?'tasks':view)?'on':''} onClick={()=>go(v)} key={v}>{text}</button>)}</nav>
         <div class="push line">
           {desktop&&<button class="quiet terminal-button" aria-label="Project terminal" title="Project terminal and agents" onClick={()=>setModal('terminals')}><SquareTerminal/><span>Terminal</span></button>}
-          {manual&&<IconButton label="Project settings" action={()=>setModal('settings')}><Settings2/></IconButton>}
+          {manual&&<IconButton label="Project settings" action={()=>setModal('settings')}><FolderCog/></IconButton>}
         </div>
       </div>}
       {stale&&<div role="alert" class="warning">Monitor disconnected · Last known status</div>}
       {rooms.error&&modal!=='add'&&<div role="alert" class="warning line">{rooms.error}<IconButton extra="push" label="Dismiss error" action={()=>rooms.setError('')}><X/></IconButton></div>}
       <div ref={surface} tabIndex="-1" class={'surface '+view+'-view'}>
         {view==='setup'?<SetupPage {...{projects,current,rooms,caps,liveDot,avatar,setAvatar,extensions,sendExt,add,openFolder}} setLiveKey={liveActions.setKey} startLive={liveActions.start} finish={()=>{markSetupDone();setRoute({id:key,view:'home'})}}/>:
-          view==='settings'?<SettingsPage key={route.section||'General'} {...{projects,current,rooms,caps,liveDot,avatar,setAvatar,extensions,sendExt,add,openFolder}} section={route.section} setLiveKey={liveActions.setKey} startLive={liveActions.start} openSetup={()=>setRoute({id:key,view:'setup'})} close={back}/>:
-          view==='home'||view==='tasks'?<Home key={view==='home'?'home':key} desk={desk} p={view==='tasks'?current:null} selected={key} choose={id=>setRoute({id,view:'home'})} takeover={takeoverPending} {...{inspect,open,add}}/>:
+          view==='settings'?<SettingsPage key={route.section||'General'} runs={desk.rows} {...{projects,current,rooms,caps,liveDot,avatar,setAvatar,extensions,sendExt,add,openFolder}} section={route.section} setLiveKey={liveActions.setKey} startLive={liveActions.start} openSetup={()=>setRoute({id:key,view:'setup'})} close={back}/>:
+          view==='home'||view==='tasks'?<Home key={view==='home'?'home':key} desk={desk} p={view==='tasks'?current:null} selected={key} choose={id=>setRoute({id,view:'home'})} takeover={takeoverPending} waiting={waiting} {...{inspect,open,add,visit,dispatch}} inbox={()=>tool(current,'inbox')}/>:
           view==='board'?<BoardPage key={key} p={current} rooms={rooms} desk={desk} openRun={visitRun}/>:
           view==='task'?run&&<TaskPage key={run.id} desk={desk} r={run} p={current} back={back} focusReply={route.focusReply}/>:
           view==='chats'?<AllChats key={key} {...props}/>:view==='chat'?<Chat key={key+s.id} {...props}/>:

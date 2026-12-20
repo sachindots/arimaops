@@ -2,11 +2,11 @@ import {Attachments} from './attachments.jsx'
 import {Markdown} from './markdown.jsx'
 import {formats,parseQuestion,parseArtifact} from './replies.mjs'
 import {AccountPicker,Accounts} from './accounts.jsx'
-import {selection} from './accounts.mjs'
+import {count,projectAccount,selection} from './accounts.mjs'
 import catalog from '../routes.json'
-import {useEffect,useRef,useState} from 'preact/hooks'
-import {ArrowUp,ArrowUpRight,ArrowLeft,ArrowDown,BookMarked,Check,ChevronDown,ChevronRight,Clock3,CornerDownRight,FileText,GitFork,MessageSquare,MoreHorizontal,Pencil,Plus,Quote,Search,Square,SquareTerminal,X,Columns2,NotebookPen,Play,MessagesSquare,Settings2} from 'lucide-react'
-import {continuity,outgoing,replaceSession,mention as tagPattern,tagged,active,context,recent,running,tree,upgrade,setsOfReplies} from './sessions.mjs'
+import {useEffect,useLayoutEffect,useRef,useState} from 'preact/hooks'
+import {ArrowUp,ArrowUpRight,ArrowLeft,ArrowDown,BookMarked,Check,ChevronDown,ChevronRight,Clock3,CornerDownRight,FileText,GitFork,MessageSquare,MoreHorizontal,Pencil,Plus,Quote,Search,Square,SquareTerminal,X,Columns2,NotebookPen,Play,MessagesSquare,Settings2,Copy} from 'lucide-react'
+import {TIERS,tierOf,attached,continuity,outgoing,replaceSession,estimate,mentioned,sentTo,tagged,active,context,recent,running,tree,upgrade,setsOfReplies} from './sessions.mjs'
 import {FieldDialog,Sheet,Elapsed,IconButton} from './controls.jsx'
 import {demo,native,terminal,post} from './rooms.jsx'
 
@@ -20,6 +20,16 @@ const age=t=>{
 }
 const quote=m=>'Quoted from '+m.by+'\n'+m.text
 const last=s=>s.messages.reduce((a,b)=>(b.finished||b.at||0)>=(a?.finished||a?.at||0)?b:a,null)
+// A reply group reads as who answered, not as the text of whichever reply finished last.
+function preview(s,tail){
+  const group=tail.batch?s.messages.filter(m=>m.batch===tail.batch&&m.by!=='You'&&!m.judge):[]
+  if(group.length>1){
+    const done=group.filter(m=>m.status==='done').map(m=>m.by),bad=group.filter(m=>!['done','pending'].includes(m.status)).map(m=>m.by)
+    return [done.length&&done.join(', ')+' replied',bad.length&&bad.join(', ')+' failed'].filter(Boolean).join(' · ')||'Waiting for replies'
+  }
+  return tail.text.replace(/[#*_`>|]+/g,'').replace(/\s+/g,' ').trim()
+}
+const failedState=m=>['failed','interrupted','cancelled'].includes(m.status)
 
 export function AllChats({p,rooms,go,visit,plan}){
   const b=upgrade(rooms.books[p.id])
@@ -64,7 +74,7 @@ export function AllChats({p,rooms,go,visit,plan}){
         <button class="open-session" onClick={()=>visit(p.id,s.id)}>
           {depth?<CornerDownRight/>:<MessageSquare/>}
           <span class="session-copy"><strong class="truncate">{s.title}{s.unread&&<i class="spot cyan"/>}</strong>
-            <span class="truncate">{jobs.length?jobs.map(m=>m.by).join(' and ')+' working…':s.draft&&!s.unread?'Draft · '+s.draft:tail?.to==='Local note'?'Private note':tail?.text||'Empty chat'}</span>
+            <span class="truncate">{jobs.length?jobs.map(m=>m.by).join(' and ')+' working…':s.draft&&!s.unread?'Draft · '+s.draft:tail?.to==='Local note'?'Private note':tail?preview(s,tail)||'Empty chat':'Empty chat'}</span>
           </span>
           {jobs.length>0&&<i aria-label="Running" class="spot green"/>}
           <time>{age(s.updated)}</time>
@@ -78,6 +88,9 @@ export function AllChats({p,rooms,go,visit,plan}){
   </section>
 }
 
+const mac=typeof navigator!=='undefined'&&/Mac/.test(navigator.platform)
+const reasons={signedOut:'signed out',keyringBlocked:'keyring unavailable',missing:'not installed',unknown:'login not verified',unchecked:'login not checked'}
+const tagName=n=>n==='Antigravity'?'agy':n.toLowerCase()
 function Author({name}){
   return <span aria-hidden="true" class={'author '+name.toLowerCase()}>{name==='Claude'?'✳':name==='Codex'?'⌘':name.charAt(0)}</span>
 }
@@ -90,9 +103,9 @@ function Response({m,stop,act,compare=false,answer,save,saved}){
   const file=interactive&&parseArtifact(m.text)
   const pending=m.status==='pending'
   return <article class={'reply'+(pending?' busy':'')}>
-    <div class="byline"><Author name={m.by}/><strong>{m.by}</strong>{m.accountLabel&&<small>{m.accountLabel}</small>}{m.model&&<small class="model-id">Requested · {m.model}</small>}{m.manual&&<small>Imported</small>}
+    <div class="byline"><Author name={m.by}/><strong>{m.judge?'Combined review · '+m.judge:m.by}</strong>{m.accountLabel&&<small>{m.accountLabel}</small>}{m.model&&<small class="model-id">Requested · {m.model}</small>}{m.manual&&<small>Imported</small>}
       {pending?<><i class="spot green"/><Elapsed at={m.at}/><button class="quiet push" onClick={()=>stop(m)}><Square/>Stop {m.by}</button></>:
-        <>{m.status&&m.status!=='done'&&<span class="red">{m.status}</span>}
+        <>{m.status&&m.status!=='done'&&(m.judge&&/skipped|paused/i.test(m.text)?<span>skipped</span>:<span class="red">{m.status}</span>)}
           {!compare&&<ReplyActions m={m} act={act}/>}</>}
     </div>
     {question?<div class="agent-question">
@@ -162,6 +175,7 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
     screen==='compose'?{kind:'context'}:screen==='agents'?{kind:'to'}:screen==='message'?{kind:'message',m:s.messages.at(-1)}:screen==='new-branch'?{kind:'branch'}:null)
   const modal=panel?.kind,close=()=>act(null)
   const draft=s.draft||'',to=s.to||[],jobs=running(s)
+  useLayoutEffect(()=>{const el=input.current;if(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}},[draft,sid])
   const write=(patch,urgent=false)=>rooms.edit(id,sid,patch,urgent)
   const bottom=()=>{const el=scroller.current;if(el)el.scrollTop=el.scrollHeight;follow.current=true;setJump(false)}
   const remembered=rooms.local[id]?.scroll?.[sid]
@@ -193,30 +207,58 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
   const selected=pairs.find(g=>g.batch===panel?.batch)
   const choose=m=>insert(quote(m))
   const routed=s.route&&catalog.models[s.route.key]
-  const reviewed=to.length&&native
+  const reviewed=!!to.length&&native
   const options=rooms.providers
   const [override,setOverride]=useState({})
   const lastRequest=[...s.messages].reverse().find(m=>m.by==='You'&&m.batch)?.batch
   useEffect(()=>setOverride({}),[lastRequest])
   const accounts=selection(rooms.accounts,id,to,override)
   const judges=to.filter(n=>['Codex','Antigravity','Copilot'].includes(n))
-  const judge=to.length<2?'':s.judge===''?'':judges.includes(s.judge)?s.judge:judges.includes('Codex')?'Codex':judges[0]||''
-  const request={...s,accounts,judge}
+  // Auto picks from the draft; a click changes the tier for this message only.
+  const tier=s.tier||tierOf(draft,s.route?.task,attached(draft))
+  // Combined review costs one more request that rereads every answer, so it is off unless chosen, and Quick never offers it.
+  const judge=tier!=='quick'&&to.length>1&&judges.includes(s.judge)?s.judge:''
+  const tries={}
+  for(const a of b.attempts||[])tries[a.by+'/'+a.account]=a
+  const limited=name=>{const a=tries[name+'/'+(accounts[name]||'system')];return !!a?.limited&&Date.now()-a.at<5*36e5}
+  const room=Math.max(0,15900-draft.length),fit=text=>text.length<=room?text:'…'+text.slice(-room)
+  const request={...s,accounts,judge,tier:routed?null:tier}
   const history=continuity(request),size=outgoing(request).length
-  const mention=tagPattern.exec(draft)
-  const mismatch=mention&&to.length&&!(to.length===1&&to[0].toLowerCase()===mention[1].toLowerCase().replace(/^agy$/,'antigravity'))
-  const unavailable=native&&to.some(n=>!rooms.providers.includes(n))
-  const notReady=rooms.accounts&&to.some(name=>{
-    const profile=rooms.accounts.profiles.find(p=>p.provider===name&&p.id===accounts[name])
-    return !profile||profile.state!=='signedIn'||profile.checking
-  })
+  const profileOf=name=>rooms.accounts?.profiles.find(p=>p.provider===name&&p.id===accounts[name])
+  const unavailable=native&&to.some(n=>!options.includes(n))
+  const notReady=rooms.accounts&&to.some(name=>{const profile=profileOf(name);return !profile||profile.state!=='signedIn'||profile.checking})
+  // A red dot: signed out or not installed. A login being checked is not a problem yet.
+  const gone=to.filter(n=>native&&!options.includes(n)||!!rooms.accounts&&!profileOf(n)?.checking&&profileOf(n)?.state!=='signedIn')
   const offline=reviewed&&rooms.accounts?.networkBlocked
-  const canSend=!offline&&!notReady&&!unavailable&&!mismatch&&!!draft.trim()&&!rooms.pending&&(!reviewed||size<=16000)&&(!reviewed||!jobs.length)
+  const waiting=reviewed&&jobs.length>0
+  const canSend=!offline&&!notReady&&!unavailable&&!!draft.trim()&&!rooms.pending&&(!reviewed||size<=16000)&&!waiting
+  const problem=offline?'Network access is blocked here. Open ArimaOps from Applications. Your draft stays local.':
+    unavailable?'A selected CLI is unavailable. Check Workspace settings or choose another recipient.':
+    notReady?gone.length?gone.map(n=>n+': '+(reasons[profileOf(n)?.state]||'not signed in')).join(' · ')+'. Sign in, or remove '+(gone.length>1?'them':'it')+'.':'Check the login or choose a signed-in account before sending.':
+    reviewed&&size>16000?'Shorten the draft or turn off history. The limit is 16,000 characters.':''
+  const [replaced,setReplaced]=useState(null)
+  // Recipients just built from tags, while the draft is still only a partial next tag: a second tag adds to them.
+  const run=useRef(null)
+  // The note belongs to the message being written; a send ends it.
+  const note=replaced?.at===lastRequest&&replaced
+  const pick=list=>{setReplaced(null);run.current=null;write({to:list,retryOf:null},true)}
   function compose(value){
-    const taggedDraft={...tagged(value),retryOf:null}
-    if(!routed&&taggedDraft.to&&(demo||rooms.providers.includes(taggedDraft.to[0])))write(taggedDraft)
-    else write({draft:value,retryOf:null})
+    const t=tagged(value),partial=/^(@\w*)?$/
+    if(!t.to||routed||!t.to.every(n=>demo||options.includes(n))){
+      if(!partial.test(value))run.current=null
+      return write({draft:value,retryOf:null})
+    }
+    const join=run.current&&/^@\w*$/.test(draft)
+    const joined=join?[...new Set([...run.current,...t.to])]:t.to
+    run.current=partial.test(t.draft)?joined:null
+    const from=join&&note?note.from:to
+    setReplaced(from.length===joined.length&&joined.every(n=>from.includes(n))?null:{from,to:joined,at:lastRequest})
+    write({to:joined,draft:t.draft,retryOf:null})
   }
+  const at=!routed&&/(^|\s)@(\w*)$/.exec(draft)
+  const wanted=at?options.filter(n=>!gone.includes(n)&&(n.toLowerCase().startsWith(at[2].toLowerCase())||tagName(n).startsWith(at[2].toLowerCase()))):[]
+  const extra=routed?[]:mentioned(draft,to).filter(n=>options.includes(n))
+  const tokens=to.length&&draft.trim()?estimate(size,to.length,judge):0
   return <section class="conversation">
     <div class="chat-title">
       <IconButton label={parent?'Back to parent':'Back to chats'} action={()=>parent?visit(id,parent.id):go('chats')}><ArrowLeft/></IconButton>
@@ -225,7 +267,7 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
         {parent&&<button class="parent truncate" onClick={()=>visit(id,parent.id)}>{parent.title}</button>}
         <h2 class="truncate">{s.title}</h2>
       </div>
-      <button class="quiet push" aria-label="New sub-session" onClick={()=>act({kind:'branch'})}><GitFork/><span>Branch</span></button>
+      <button class="quiet push" aria-label="New branch" onClick={()=>act({kind:'branch'})}><GitFork/><span>Branch</span></button>
       <IconButton label="Chat options" action={()=>act({kind:'chat'})}><MoreHorizontal/></IconButton>
     </div>
     <div class="transcript" ref={scroller} onScroll={e=>{
@@ -254,19 +296,19 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
           const isLast=pair&&s.messages.findLast(a=>a.batch===m.batch)===m
           return <div key={s.messages.length-Math.min(s.messages.length,limit)+i}>
             {m.by==='You'?<div class="turn"><ReplyActions m={m} act={act}/><div class="prompt">
-              {m.to==='Local note'?<><small>Private note</small><Markdown text={m.text}/></>:<div class="prose">{m.text}</div>}</div></div>:
+              {m.to==='Local note'?<><small>Private note</small><Markdown text={m.text}/></>:<><div class="prose">{m.text}</div>{sentTo(m)&&<small class="sent-to">to {sentTo(m)}</small>}</>}</div></div>:
               <Response m={rooms.streams[m.batch+m.by]?{...m,text:rooms.streams[m.batch+m.by]}:m} act={act} stop={stop}
                 answer={!jobs.length&&to.length===1&&to[0]===m.by&&accounts[m.by]===(m.account||'system')?insert:null}
                 saved={rooms.savedArtifact===JSON.stringify([id,sid,m.batch,m.by])}
                 save={()=>post('save-artifact',id,{session:sid,batch:m.batch,provider:m.by})}/>}
-            {!m.judge&&m.status==='failed'&&m.text.startsWith('Usage limit reported')&&<div class="pair-actions">
+            {!m.judge&&failedState(m)&&<div class="pair-actions line">
               <button class="secondary" disabled={!!draft||jobs.length>0||!!routed&&to[0]!==m.by} onClick={()=>{
                 const original=s.messages.find(a=>a.by==='You'&&a.batch===m.batch)
                 if(!original)return
                 setOverride({[m.by]:m.account||'system'})
-                write({draft:original.text,to:[m.by],fresh:true},true)
+                write({draft:original.text,to:[m.by],fresh:true,...(pair?{retryOf:m.batch}:{})},true)
                 input.current?.focus()
-              }}>Prepare retry</button><small>Choose an account and review before sending.</small>
+              }}>Retry {m.by}</button><small>{m.text.startsWith('Usage limit reported')?'Choose an account and review before sending.':'Fills the draft. Review before sending.'}</small>
             </div>}
             {s.task?.path&&m.status==='done' &&<div class="patch-result">
               {m.check?.error&&<p class="warning">Stopped · {m.check.error}</p>}
@@ -283,21 +325,26 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
     </div>
     <div class="compose-wrap readable">
       {jump&&<button class="secondary latest" onClick={bottom}><ArrowDown/>Latest reply</button>}
-      {routed&&<div class="route-display">{routed.host} · {routed.label}{routed.effort?' · '+routed.effort:''} · Private task</div>}
-      {s.retryOf&&<small class="continuity">Review and send to retry in this comparison. Editing the question starts a separate turn.</small>}
-      {to.length>1&&<small class="continuity">Each reviewer starts with this draft and no prior chat.</small>}
-      {native&&to.length>1&&!!judges.length&&<div class="judge-choice">
-        <label>Combined review<select aria-label="Automatic judge" value={judge} onChange={e=>write({judge:e.target.value},true)}>
-          <option value="">Off</option>{judges.map(n=><option value={n}>{n}</option>)}
-        </select></label>
-        {judge&&<small>{judge} receives all answers in an extra request. Pauses at 80% usage.</small>}
-      </div>}
-      {history&&<div class="continuity line"><label class="line"><input type="checkbox" checked={!s.fresh} onChange={e=>write({fresh:!e.target.checked},true)}/>Include recent {to[0]} turns</label>
-        <button class="quiet push" onClick={()=>act({kind:'packet'})}>Preview · {size.toLocaleString()}</button></div>}
-      {native&&<AccountPicker routed={routed} format={()=>act({kind:'format'})} configure={()=>act({kind:'accounts'})} data={rooms.accounts} id={id} to={to} choices={accounts}
-        change={(name,pid)=>setOverride(prev=>({...prev,[name]:pid}))}/>}
       <div class="composer">
-        <textarea ref={input} aria-label="Message" value={draft} rows="2" placeholder={to.length?'Ask '+to.join(' and ')+'…':options.length?'Private note or '+options.map(n=>n==='Antigravity'?'@agy':'@'+n).join(' / ')+'…':'Private note…'}
+        <div class="strip">
+          {routed?<span class="route-display">{routed.host} · {routed.label}{routed.effort?' · '+routed.effort:''} · Private task</span>:
+            waiting?<><span class="waiting"><i class="spot green"/>Waiting for {jobs.length===1?jobs[0].by:jobs.length+' replies'}</span>
+              {jobs.length>1&&<button class="quiet" onClick={()=>jobs.forEach(stop)}><Square/>Stop all</button>}</>:
+            <>{to.map(n=><span class="chip" key={n} title={n+(limited(n)?' · usage limit reported':gone.includes(n)?' · signed out':'')}>
+                <Author name={n}/><span class="name">{n}</span>
+                {gone.includes(n)&&<i class="spot red" role="img" aria-label={n+' is signed out'}/>}
+                {limited(n)&&<small class="amber">limited</small>}
+                {accounts[n]!==projectAccount(rooms.accounts,id,n)&&<small class="cyan">Once</small>}
+                <button type="button" class="icon" aria-label={'Remove '+n} onClick={()=>pick(to.filter(x=>x!==n))}><X/></button></span>)}
+              {(native||demo)&&<IconButton label="Choose recipients" action={()=>act({kind:'to'})}><Plus/></IconButton>}
+              {!to.length&&<small>Private note</small>}</>}
+          <span class="strip-tools push">
+            {reviewed&&!routed&&<button class="choice" title="Model tier for this message. Click to change." onClick={()=>write({tier:TIERS[(TIERS.indexOf(tier)+1)%TIERS.length]},true)}>{tier[0].toUpperCase()+tier.slice(1)}</button>}
+            {tokens>0&&<small title="Characters ÷ 4 for each request. An estimate, not what the agents report.">≈{count(tokens)}<span class="unit"> tokens</span></small>}
+            <IconButton label="Send options" action={()=>act({kind:'options'})}><Settings2/></IconButton>
+          </span>
+        </div>
+        <textarea ref={input} aria-label="Message" value={draft} rows="2" placeholder={options.length||demo?to.length?'Message · type @ to pick agents':'Private note · type @ to ask an agent':'Private note…'}
           onInput={e=>compose(e.target.value)} onKeyDown={e=>{
             if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&canSend&&!e.isComposing){
               e.preventDefault()
@@ -308,22 +355,37 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
         <div class="actions">
           <Attachments compact key={sid} rooms={rooms} id={id} value={draft} change={text=>write({draft:text,retryOf:null},true)}/>
           <IconButton label="Add context" action={()=>act({kind:'context'})}><Plus/></IconButton>
-          {(native||demo)&&<button class="choice" aria-label={routed?'Assigned recipient':'Choose recipients'} disabled={!!routed} onClick={()=>act({kind:'to'})}>
-            {to.length?<><span class="avatars">{to.map(a=><Author key={a} name={a}/>)}</span><span class="truncate">{to.join(' + ')}</span></>:<><NotebookPen/>Private note</>}<ChevronDown/></button>}
-          {demo&&to.length>0?<button disabled={!!jobs.length} class="primary push" onClick={()=>act({kind:'sample'})}>Run sample<Play/></button>:
-            <button class="primary push" disabled={!canSend} onClick={()=>{
+          <small class="hint push">{waiting?'Send is off until replies finish':(mac?'⌘':'Ctrl')+'+Enter to send'}</small>
+          {demo&&to.length>0?<button disabled={!!jobs.length} class="primary" onClick={()=>act({kind:'sample'})}>Run sample<Play/></button>:
+            <button class="primary" disabled={!canSend} title={waiting?'Replies are still coming. Stop them or wait.':''} onClick={()=>{
               if(reviewed){follow.current=true;rooms.send(id,request,to)}else saveNote()
             }}>{reviewed?'Review & send':'Save note'}<ArrowUp/></button>}
         </div>
       </div>
-      {offline?<p class="warning">Network access is blocked here. Open ArimaOps from Applications. Your draft stays local.</p>:
-        notReady&&<p class="warning">Check the login or choose a signed-in account before sending.</p>}
-      {unavailable&&<p class="warning">A selected CLI is unavailable. Check Workspace settings or choose another recipient.</p>}
-      {!!mismatch&&<p class="warning">This tag conflicts with the selected recipient. Choose the intended agent in a fresh draft.</p>}
-      {reviewed&&size>16000?<p class="warning">Shorten the draft or turn off history. The limit is 16,000 characters.</p>:null}
+      {problem&&<p class="warning">{problem}</p>}
+      {(wanted.length>0||extra.length>0||note||s.retryOf)&&<div class="tag-line line">
+        {wanted.length>0&&<><small>Tag</small>{wanted.map(n=><button key={n} class="chip-button" aria-label={'Tag '+n} onClick={()=>{compose(draft.replace(/@\w*$/,'@'+tagName(n)+' '));requestAnimationFrame(()=>input.current?.focus())}}><Author name={n}/>{n}</button>)}</>}
+        {extra.map(n=><button key={n} class="quiet cyan" onClick={()=>pick([...to,n])}>Add {n}?</button>)}
+        {note&&<small>Now to {note.to.join(' · ')} · <button class="quiet" onClick={()=>pick(note.from)}>Undo</button></small>}
+        {s.retryOf&&<small>Review and send to retry in this comparison. Editing the question starts a separate turn.</small>}
+      </div>}
     </div>
+    {modal==='options'&&<Sheet title="Send options" close={close} kind="workspace-sheet">
+      {to.length>1&&<p>Each reviewer starts with this draft and no prior chat.</p>}
+      {native&&to.length>1&&!!judges.length&&(tier==='quick'?<p>Combined review is not offered on Quick. Pick Standard or Deep to turn it on.</p>:<div class="judge-choice">
+        <label>Combined review<select aria-label="Automatic judge" value={judge} onChange={e=>write({judge:e.target.value},true)}>
+          <option value="">Off</option>{judges.map(n=><option value={n}>{n}</option>)}
+        </select></label>
+        {judge&&<small>{judge} receives all answers in an extra request. Pauses at 80% usage.</small>}
+      </div>)}
+      {history&&<div class="continuity line"><label class="line"><input type="checkbox" checked={!s.fresh} onChange={e=>write({fresh:!e.target.checked},true)}/>Include recent {to[0]} turns</label>
+        <button class="quiet push" onClick={()=>act({kind:'packet'})}>Preview · {size.toLocaleString()}</button></div>}
+      {native&&<AccountPicker limited={limited} routed={routed} format={()=>act({kind:'format'})} configure={()=>act({kind:'accounts'})} data={rooms.accounts} id={id} to={to} choices={accounts}
+        change={(name,pid)=>setOverride(prev=>({...prev,[name]:pid}))}/>}
+      {!(native&&rooms.accounts?.profiles?.length&&to.length)&&<div class="line"><button class="quiet" onClick={()=>act({kind:'format'})}>Reply format</button></div>}
+    </Sheet>}
     {modal==='packet'&&<Sheet title="Outgoing text" close={close}><p>Only complete exchanges with this {to[0]} profile in this chat can be included. At most two turns and 5,000 characters of history.</p><textarea readOnly rows="14" value={outgoing(request)}/></Sheet>}
-    {modal==='to'&&<Recipients {...{options,to,close}} save={to=>{write({to,retryOf:null},true);close()}}/>}
+    {modal==='to'&&<Recipients {...{options,to,close}} save={to=>{pick(to);close()}}/>}
     {modal==='format'&&<Sheet title="Reply format" close={close} kind="workspace-sheet">
       <p>Add format instructions to this draft. You can edit them before sending.</p>
       <div class="options">
@@ -341,8 +403,8 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
         {(b.decisions||[]).slice().reverse().map(item=><button onClick={()=>insert('Project decision\n'+item.text)}><Check/><span class="truncate">Decision · {item.text}</span></button>)}
         {b.ownerProfile&&<button onClick={()=>insert('Owner profile\n'+b.ownerProfile)}><FileText/>Owner profile</button>}
         {b.instructions&&<button onClick={()=>insert('Project instructions\n'+b.instructions)}><FileText/>Project instructions</button>}
-        {context(s)&&<button onClick={()=>insert('Recent conversation\n'+context(s))}><Clock3/>Recent messages</button>}
-        {parent&&context(parent)&&<button onClick={()=>insert('From '+parent.title+'\n'+context(parent))}><GitFork/>Parent messages</button>}
+        {context(s)&&<button onClick={()=>insert('Recent conversation\n'+fit(context(s)))}><Clock3/>Recent messages · {context(s).length.toLocaleString()} chars</button>}
+        {parent&&context(parent)&&<button onClick={()=>insert('From '+parent.title+'\n'+fit(context(parent)))}><GitFork/>Parent messages</button>}
         {b.brief&&<button onClick={()=>insert('Brief\n'+b.brief)}><BookMarked/>Research brief</button>}
         <button onClick={()=>{close();go('notebook','brief')}}><NotebookPen/>Open notes<ArrowUpRight class="push"/></button>
       </div>
@@ -374,6 +436,7 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
         if(prompt)rooms.createChat(id,'Retry · '+s.title.slice(0,50),sid,prompt.text,[panel.m.by],panel.m.route)
         close()
       }}>Prepare retry in new chat</button>}
+      <button onClick={()=>{navigator.clipboard?.writeText(panel.m.text);close()}}><Copy/>Copy reply</button>
       <button onClick={()=>choose(panel.m)}><Quote/>Quote in draft</button>
       <button onClick={()=>act({kind:'branch',m:panel.m})}><GitFork/>Branch from this message</button>
       <button onClick={()=>{rooms.change(id,{report:((b.report||'')+'\n\n'+panel.m.by+' · '+panel.m.text).trim()},true);go('notebook','report')}}><BookMarked/>Add to report</button>
@@ -390,7 +453,7 @@ export function Chat({p,rooms,go,visit,screen,plan,prepare}){
           close()
         }}>{text}{(panel.m.quality||null)===quality&&<Check/>}</button>)}</div>
     </Sheet>}
-    {(modal==='branch'||modal==='rename')&&<FieldDialog title={modal==='branch'?'New sub-session':'Rename chat'}
+    {(modal==='branch'||modal==='rename')&&<FieldDialog title={modal==='branch'?'New branch':'Rename chat'}
       initial={modal==='branch'?'':s.title} label="Chat name" description={modal==='branch'?(panel.m?'Only this quote enters the draft.':'The new chat starts without inherited history.'):''}
       submit={modal==='branch'?'Create branch':'Save'} close={close} save={title=>{
         if(modal==='branch')rooms.createChat(id,title,sid,panel.m?quote(panel.m):'')

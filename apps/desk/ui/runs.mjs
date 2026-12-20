@@ -35,15 +35,12 @@ export function reduceRuns(state,event){
 }
 
 export const canApply=r=>!!r?.files.length&&!!r.tree&&['review','failed','stopped','interrupted'].includes(r.state)
-export const needsReview=r=>['review','failed','interrupted'].includes(r.state)||r.state==='stopped'&&r.files.length>0||r.state==='answered'&&r.check?.ok===false
-export const group=r=>r.state==='working'?'Working':needsReview(r)?'Needs you':'Done'
+// A finished plan waits for the user until it runs; a plan run that changed files outside its card waits too.
+export const planReady=r=>!!r.planner&&r.state==='answered'&&!!r.planned&&!r.workers?.length
+export const needsReview=r=>['review','failed','interrupted'].includes(r.state)||planReady(r)||r.state==='stopped'&&r.files.length>0||['answered','applied'].includes(r.state)&&r.check?.ok===false&&r.canUndo!==false
+export const group=r=>r.state==='working'?'Working':r.state==='queued'?'Waiting':needsReview(r)?'Needs you':'Done'
 export const lastStep=r=>r.steps.at(-1)?.turn===r.turns.length-1?r.steps.at(-1):null
 
-export function looksStuck(run){
-  const s=lastStep(run)
-  return run.state==='working'&&['command','edit'].includes(s?.kind)&&run.steps.length>=4&&
-    run.steps.slice(-4).every(x=>x.turn===s.turn&&x.kind===s.kind&&x.text===s.text)
-}
 export function phase(r){
   if(r.phase==='checking')return 'Checking'
   if(r.phase==='preparing')return 'Preparing'
@@ -52,17 +49,29 @@ export function phase(r){
   if(s?.kind==='command')return /test|pytest|unittest|jest|vitest/i.test(s.text)?'Running tests':'Running a command'
   return s?.kind==='search'?'Searching':'Thinking'
 }
-export function runLabel(r){
+// "Codex is at 84% of a usage window…" becomes "Held · Codex at 84%"; any other reason is shown as saved.
+const heldLabel=why=>{const m=why.match(/^(\w+) is at (\d+)%/);return 'Held · '+(m?m[1]+' at '+m[2]+'%':why)}
+export function runLabel(r,byId){
+  if(r.state==='queued'){
+    const open=(r.after||[]).filter(id=>!byId||byId[id]?.state!=='applied').length
+    return open?'Waiting for '+open+' to be applied':r.held?heldLabel(r.held):'Queued · 4 tasks working'
+  }
   if(r.state==='working')return phase(r)
   if(r.state==='stopped')return 'Stopped. '+(r.files.length?r.files.length+' file'+(r.files.length===1?'':'s')+' kept. ':'')+'Nothing was applied.'
+  if(planReady(r))return r.planned.questions?.length?'Plan has questions':'Plan ready · '+r.planned.cards.length+' task'+(r.planned.cards.length===1?'':'s')
+  if(r.planner&&r.workers?.length)return 'Plan started · '+r.workers.length+' task'+(r.workers.length===1?'':'s')
   if(r.check?.ok===false&&['answered','review'].includes(r.state))return 'Check failed'
+  if(r.outOfScope?.length&&r.state==='review')return 'Out of scope · '+r.outOfScope.length+' file'+(r.outOfScope.length===1?'':'s')
+  if(r.check?.ok===false&&r.state==='applied')return 'Applied · check failed'
   return {review:'Needs review',answered:'Answered',applied:'Applied',failed:'Failed',interrupted:'Interrupted'}[r.state]
 }
+// The first sentence of the prompt, so rows stay short and tell tasks apart.
+export const runTitle=r=>{if(r.title)return r.title;const line=r.goal.trim().split('\n')[0],end=line.search(/[.!?](\s|$)/);const s=end>0?line.slice(0,end):line;return s.length>60?s.slice(0,59).trimEnd()+'…':s}
 export const projectLabel=p=>p.name+(p.duplicate?' · '+p.id.slice(0,5):'')
-export const sections=['Needs you','Working','Done']
+export const sections=['Needs you','Working','Waiting','Done']
 export function ordered(rows){
   return rows.slice().sort((a,b)=>sections.indexOf(group(a))-sections.indexOf(group(b))||
-    (a.state==='working'?a.created-b.created:b.updated-a.updated)||a.id.localeCompare(b.id))
+    (['working','queued'].includes(a.state)?a.created-b.created:b.updated-a.updated)||a.id.localeCompare(b.id))
 }
-export const actionLabel=r=>r.state==='working'?'Stop':canApply(r)?'Review':['interrupted','stopped'].includes(r.state)?'Continue':'Open'
+export const actionLabel=r=>r.state==='working'?'Stop':r.state==='queued'?'Cancel':canApply(r)?'Review':['interrupted','stopped'].includes(r.state)?'Continue':'Open'
 export const matchingReview=(r,p,review)=>!!p&&!!r&&r.id===review.id&&r.project===p.id&&r.rev===review.rev&&r.tree===review.tree&&p.version===review.version&&!p.error

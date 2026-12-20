@@ -31,7 +31,7 @@ export function AvatarControls({avatar,setAvatar,caps,liveDot,onStartLive}){
 
 export function ExtensionsPanel({extensions,sendExt,compact=false}){
   const [sName,setSName]=useState(''),[sDesc,setSDesc]=useState(''),[sText,setSText]=useState('')
-  const [mName,setMName]=useState(''),[mKind,setMKind]=useState('stdio'),[mTarget,setMTarget]=useState(''),[mArgs,setMArgs]=useState('[]')
+  const [mName,setMName]=useState(''),[mKind,setMKind]=useState('stdio'),[mTarget,setMTarget]=useState(''),[mArgs,setMArgs]=useState('')
   const [err,setErr]=useState('')
   const skills=extensions?.skills||[],plugins=extensions?.plugins||[],mcp=extensions?.mcp||[]
   function addMcp(e){
@@ -41,7 +41,7 @@ export function ExtensionsPanel({extensions,sendExt,compact=false}){
       if(!Array.isArray(args))throw new Error('Arguments must be a JSON array.')
       setErr('')
       sendExt({op:'add_mcp',name:mName.trim(),transport:mKind,target:mTarget.trim(),args})
-      setMName('');setMTarget('');setMArgs('[]')
+      setMName('');setMTarget('');setMArgs('')
     }catch(ex){setErr(ex.message)}
   }
   return <div class="ext-panel">

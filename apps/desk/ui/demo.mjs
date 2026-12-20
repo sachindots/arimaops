@@ -41,8 +41,26 @@ export function sampleRuns(){
     return result
   })
 }
+// The sample planner splits "… with a, b and c" into one task per part, so a plain request gets a one-task plan.
+function samplePlan(packet){
+  const r=start(packet),parts=(packet.text.split(/\bwith\b/i)[1]||'').split(/,|\band\b/).map(x=>x.trim()).filter(Boolean).slice(0,4)
+  const slug=x=>x.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'part'
+  const cards=[{id:1,title:'Page and check script',brief:'Create the page and a check script.',owns:['index.html','scripts/check_site.py'],reads:[],
+    acceptance:'The check passes.',after:[],tier:'quick',agent:packet.provider},...parts.map((x,i)=>({id:i+2,title:x[0].toUpperCase()+x.slice(1),
+    brief:'Write the '+x+' part.',owns:[slug(x)+'.html'],reads:['index.html'],acceptance:'The '+x+' part shows.',after:[1],tier:'quick',agent:packet.provider}))]
+  const planned={goal:packet.text,questions:[],assumptions:['No build step is needed.'],decisions:['Plain HTML and CSS','Colors as CSS variables'],
+    check:'python3 scripts/check_site.py',cards}
+  return {type:'run',request:packet.request,run:{...finish(r,'answered','Here is the plan.'),planner:true,planned,tier:'deep'}}
+}
 export function simulateRun(packet,r){
   const {type,request,run}=packet
+  if(type==='run-planner')return samplePlan(packet)
+  if(type==='run-plan'){
+    const ids=packet.plan.cards.map(()=>uid())
+    const runs=packet.plan.cards.map((c,i)=>({...start({...packet,text:c.brief,provider:c.agent},ids[i]),title:c.title,owns:c.owns,plan:r.id,
+      after:c.after.map(n=>ids[packet.plan.cards.findIndex(x=>x.id===n)]),...(c.after.length?{state:'queued',phase:''}:{})}))
+    return [...runs.map(run=>({type:'run',run})),{type:'run',run:{...r,planned:packet.plan,workers:ids,rev:r.rev+1,updated:Date.now()}}]
+  }
   if(type==='run-start')return {type:'run',request,run:start(packet)}
   if(type==='run-gone'||type==='run-discard')return {type:'run-gone',run}
   if(type==='run-diff')return {type,run,tree:r.tree,diff:sampleDiff(r)}

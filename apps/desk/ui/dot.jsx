@@ -5,7 +5,7 @@ import {ReadBrief} from './desk.jsx'
 import {Talk} from './talk.jsx'
 import {post,demo} from './rooms.jsx'
 import {classifyInput,statusAnswer} from './dot.mjs'
-import {phase,canApply,needsReview,projectLabel,matchingReview,ordered} from './runs.mjs'
+import {phase,canApply,needsReview,projectLabel,matchingReview,ordered,runTitle} from './runs.mjs'
 import {Chips,choiceFor,draft,Growing,Problem,RunRow,offline} from './tasks.jsx'
 import {ChangeReview,CheckResult,Excluded,useDiff} from './task.jsx'
 
@@ -18,8 +18,8 @@ const LIVE_LABEL={
   ready:'Paused'
 }
 
-export function DotPill({desk,toggle,position,move,liveDot}){
-  const drag=useRef(null),working=desk.rows.filter(r=>r.state==='working'),count=desk.rows.filter(needsReview).length
+export function DotPill({desk,count,toggle,position,move,liveDot}){
+  const drag=useRef(null),working=desk.rows.filter(r=>r.state==='working')
   const liveLabel=liveDot?.active?(LIVE_LABEL[liveDot.phase]||'Live'):''
   const summary=liveLabel||(working.length===1?phase(working[0]):working.length?working.length+' working':count?count+(count===1?' needs you':' need you'):'Dot')
   return <button class={'dot-pill'+(liveDot?.active?' live-on':'')} aria-label="Open Dot" aria-keyshortcuts="Control+Space" title={summary+' · Ctrl+Space'}
@@ -41,7 +41,7 @@ function InlineReview({desk,review,dismiss,reopen}){
   const valid=matchingReview(r,p,review)&&!desk.stale&&canApply(r)
   const diff=useDiff(desk,valid?r:null)
   return <section class="inline-review">
-    {valid?<><h3>{r.goal}</h3>
+    {valid?<><h3 title={r.goal}>{runTitle(r)}</h3>
       <ChangeReview files={r.files} diff={diff} compact/>
       <Excluded r={r}/><CheckResult check={r.check}/>
       {desk.errors[r.id]&&<p class="red" role="alert">{desk.errors[r.id]}</p>}
@@ -70,7 +70,7 @@ export function Dot({desk,current,focus,close,target,position,move,tool,open,que
   const message=local?'':offline(rooms,p,r?.provider||choice.provider,r?.account)
   const pending=desk.waiting[r?.id||key]
   const busy=!!pending&&pending.action!=='diff'&&!local
-  const blocked=!local&&(message||desk.full&&r?.state!=='working'||slot.value.length>16000)
+  const blocked=!local&&(message||desk.full&&r&&r.state!=='working'||slot.value.length>16000)
   const disabled=busy||!slot.value.trim()||!!blocked&&kind!=='choose'
   const voice=rooms.voiceState
   const list=ordered(rows.map(row=>desk.cooling[row.id]||row)).filter(row=>needsReview(row)||row.state==='working').map(row=>byId[row.id])

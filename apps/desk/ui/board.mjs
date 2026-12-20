@@ -58,6 +58,7 @@ export function syncGoalWithRun(goal, run) {
   if (!goal || !run) return goal
   if (goal.column === 'done' && ['answered', 'applied'].includes(run.state)) return goal
   const map = {
+    queued: 'todo',
     working: 'in_progress',
     review: 'review',
     answered: 'done',
@@ -75,6 +76,16 @@ export function linkGoalRun(raw, goalId, runId) {
   const b = ensureBoard(raw)
   if (!b.goals.some(g => g.id === goalId)) return null
   return { ...b, goals: b.goals.map(g => (g.id === goalId ? { ...g, runId, updated: Date.now() } : g)) }
+}
+
+// "Add to board" on the plan sheet: one To Do goal per card, linked to the run that card started.
+export function planGoals(raw, cards, runIds, makeId, now = Date.now()) {
+  let b = ensureBoard(raw)
+  const sprintId = activeSprint(b)?.id || ''
+  const goals = cards.map(c => ({ id: 'gl-' + makeId(), title: c.title, column: 'todo', priority: 'medium', sprintId, agent: c.agent, runId: '', created: now, updated: now }))
+  b = { ...b, goals: [...goals, ...b.goals] }
+  goals.forEach((g, i) => { if (runIds[i]) b = linkGoalRun(b, g.id, runIds[i]) })
+  return b
 }
 
 function localMidnight(ms) {
@@ -99,7 +110,7 @@ export function dailyDigest(projects = [], books = {}, runs = [], nowMs = Date.n
     const projectName = p?.name || r._name || r.project || 'Project'
     const updated = Number(r.updated) || 0
     const isDone = r.state === 'answered' || r.state === 'applied'
-    const isOpen = ['working', 'review', 'failed', 'interrupted'].includes(r.state)
+    const isOpen = ['queued', 'working', 'review', 'failed', 'interrupted'].includes(r.state)
     const title = String(r.goal || `${r.provider || 'Agent'} task`).trim()
     listed.add(r.id).add(r.project + '\n' + title)
     if (updated >= yesterdayStart && updated < todayStart && (isDone || r.state === 'review')) {

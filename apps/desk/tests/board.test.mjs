@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ensureBoard, sprintStats, dailyDigest, syncGoalWithRun, linkGoalRun } from '../ui/board.mjs'
+import { ensureBoard, sprintStats, dailyDigest, syncGoalWithRun, linkGoalRun, planGoals } from '../ui/board.mjs'
 
 test('sprintStats computes column counts and completion percentage', () => {
   const board = ensureBoard({
@@ -81,4 +81,18 @@ test('dailyDigest lists a goal started from the board once, as its run', () => {
   ]
   const titles = dailyDigest(projects, books, runs, now).todayPending.map(x => x.kind + ':' + x.title).sort()
   assert.deepEqual(titles, ['goal:Not started', 'run:Add priority', 'run:Old unlinked'])
+})
+
+test('a queued run keeps its goal in To Do', () => {
+  const goal = { id: 'g', column: 'backlog', updated: 1 }
+  assert.equal(syncGoalWithRun(goal, { state: 'queued', updated: 2 }).column, 'todo')
+  assert.equal(syncGoalWithRun({ ...goal, column: 'todo' }, { state: 'queued' }).column, 'todo')
+})
+
+test('planGoals adds one To Do goal per card, linked to its run, in the active sprint', () => {
+  let n = 0
+  const raw = { sprints: [{ id: 's1', name: 'Now', status: 'active' }], goals: [{ id: 'old', title: 'Old', column: 'done' }] }
+  const b = planGoals(raw, [{ title: 'Page', agent: 'Codex' }, { title: 'Style', agent: 'Claude' }], ['r1', 'r2'], () => ++n, 5)
+  assert.deepEqual(b.goals.map(g => [g.title, g.column, g.runId, g.sprintId, g.agent]),
+    [['Page', 'todo', 'r1', 's1', 'Codex'], ['Style', 'todo', 'r2', 's1', 'Claude'], ['Old', 'done', '', '', '']])
 })

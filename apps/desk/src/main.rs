@@ -18,6 +18,7 @@ mod journeys;
 mod mcp;
 mod monitor;
 mod pilot;
+mod plan;
 mod process;
 mod providers;
 mod review;

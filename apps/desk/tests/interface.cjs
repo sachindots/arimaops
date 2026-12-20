@@ -53,6 +53,8 @@ const exact=async (label)=>{
   el.events.click.call(el,{target:el,type:'click'})
   await pause()
 }
+// An open chat hides the project tabs; its back button returns to Chats.
+const chats=async()=>{while(find('button','Back to parent'))await exact('Back to parent');await exact(find('button','Back to chats')?'Back to chats':'Chats')}
 const sendInput=(name,v)=>fire('textarea',name,'input',v)
 const form=async label=>{
   const button=[...root.all()].find(el=>el.localName==='button'&&(el.attrs['aria-label']===label||el.textContent.trim()===label))
@@ -63,7 +65,7 @@ const form=async label=>{
   await pause()
 }
 const contents=()=>find('textarea','Message').value
-const branch=async title=>{await exact('New sub-session');await fire('input','Chat name','input',title);await form('Create branch')}
+const branch=async title=>{await exact('New branch');await fire('input','Chat name','input',title);await form('Create branch')}
 if(require.main!==module)return {window,root,packets,exact,form,find,fire}
 async function test(){
  await new Promise(r=>setTimeout(r,135))
@@ -82,7 +84,7 @@ async function test(){
    await fire('input','Quick open','input','export.spec')
    assert(root.textContent.includes('tests/export.spec.ts'))
    await exact('Close')
-   await exact('Chats')
+   await chats()
    await click('Streaming CSV')
    await exact('Second opinion')
    const second=find('textarea','Exact draft').value
@@ -106,7 +108,7 @@ async function test(){
    assert(contents().includes('Write the header'))
    await exact('Back to parent')
    assert.equal(contents(),'Unsent original')
-   await exact('Chats')
+   await chats()
    await exact('Search chats')
    await fire('input','Search chats','input','Prove failure')
    await click('Prove failure')
@@ -165,7 +167,7 @@ async function test(){
    await exact('Accept sample diff')
    assert(root.textContent.includes('Sample accepted'))
    await exact('Close')
-   await exact('Chats')
+   await chats()
    await exact('Draft with a playbook')
    await fire('select','Workflow','change','draft')
    await sendInput('Task and evidence','Write one release note')
@@ -209,7 +211,7 @@ async function test(){
        assert.equal(packets.at(-1).op,'default')
        assert.equal(packets.at(-1).id,temp.id)
        await exact('Usage')
-       assert(root.textContent.includes('No managed chat requests'))
+       assert(root.textContent.includes('No managed requests'))
        await exact('Read limits')
        assert.equal(packets.at(-1).op,'limits')
        assert(!packets.some(p=>p.type==='review'))
@@ -264,7 +266,7 @@ async function test(){
      await exact('Tasks')
      assert.notEqual(packets.at(-1).type,'hide-terminal')
    }
-   await exact('Chats')
+   await chats()
    await exact('New chat')
    await sendInput('Message','Private local memo')
    await exact('Save note')
@@ -274,7 +276,7 @@ async function test(){
      if(seed.accounts){
        const profiles=seed.accounts.profiles.map(p=>p.provider==='Antigravity'?{...p,state:'keyringBlocked'}:p)
        window.arimaEvent({type:'accounts',data:{...seed.accounts,profiles}});await pause()
-       assert(root.textContent.includes('Keyring unavailable'))
+       assert(root.textContent.includes('Antigravity: keyring unavailable'))
        assert(find('button','Review & send').attrs.disabled!=null)
        await exact('Workspace settings')
        await exact('Accounts')
@@ -330,7 +332,9 @@ async function test(){
    assert.equal(second.body,'Previous conversation (background only)\nYou\nB\n\nCodex\nReply B\n\nCurrent request\nExplain B')
    window.arimaEvent({...second,type:'dismiss'});await pause()
    if(seed.accounts){
+     await exact('Send options')
      await fire('select','Codex account for this request','change','personal')
+     await exact('Close')
      await exact('Review & send')
      const personal=packets.at(-1)
      assert.equal(personal.accounts.Codex,'personal')
@@ -339,11 +343,15 @@ async function test(){
      window.arimaEvent({...personal,type:'answer',provider:'Codex',text:'Usage limit reported. Check this subscription before retrying.',status:'failed'})
      await pause()
      const before=packets.filter(p=>p.type==='review').length
+     await exact('Send options')
      assert.equal(find('select','Codex account for this request').value,'system')
-     await exact('Prepare retry')
+     await exact('Close')
+     await exact('Retry Codex')
      assert.equal(contents(),'Explain B')
      assert.equal(packets.filter(p=>p.type==='review').length,before)
+     await exact('Send options')
      assert.equal(find('select','Codex account for this request').value,'personal')
+     await exact('Close')
      await exact('Workspace settings')
      await exact('Usage')
      assert(root.textContent.includes('Codex · Personal'))
@@ -361,12 +369,13 @@ async function test(){
    assert(root.textContent.includes('Reply for parent only'))
    assert(!root.textContent.includes('Reply B'))
    await exact('Add context')
-   await exact('Recent messages')
+   {const el=find('button','Recent messages');el.events.click.call(el,{target:el,type:'click'})}
+   await pause()
    assert(contents().includes('Reply for parent only'))
    assert(!contents().includes('Child private draft'))
    assert(!contents().includes('Private local memo'))
    assert.equal(packets.filter(p=>p.type==='review').length,seed.accounts?5:4)
-   await exact('Chats')
+   await chats()
    await exact('Draft with a playbook')
    await fire('select','Workflow','change','review')
    await fire('select','Agent and model','change','astra')
@@ -390,7 +399,7 @@ async function test(){
    const book=packets.filter(p=>p.type==='patch').at(-1).data
    assert.equal(book.chats[c.session].messages.at(-1).quality,'accepted')
    assert.equal(book.fields.ratings[c.batch+'-Codex'].quality,'accepted')
-   await exact('Chats')
+   await chats()
    assert(root.textContent.includes('Review the selected case'))
    await click('Review the selected case')
    await exact('Second opinion')

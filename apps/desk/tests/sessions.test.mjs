@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {active,append,context,createSession,indicators,replaceSession,reply,sent,session,switchSession,tree,upgrade} from '../ui/sessions.mjs'
+import {active,append,context,createSession,indicators,replaceSession,reply,sent,session,switchSession,tierOf,taskTier,attached,tree,upgrade} from '../ui/sessions.mjs'
 
 test('upgrade preserves the old project conversation, research and unsent draft',()=>{
   const old={draft:'private draft',messages:[{by:'Claude',text:'first'}],report:'notes'}
@@ -182,4 +182,73 @@ test('file and skill turns stay out of automatic history',()=>{
       {by:'Codex',batch:'one',status:'done',text:'quoted excerpt'}]}
     assert.equal(continuity(s),'')
   }
+})
+
+test('chat tier comes from the draft and the route, and a click lasts one message',()=>{
+  assert.equal(tierOf('why is the build slow?',null,false),'quick')
+  assert.equal(tierOf('a'.repeat(400),null,false),'quick')
+  assert.equal(tierOf('a'.repeat(401),null,false),'standard')
+  assert.equal(tierOf('short\n```js\nx\n```',null,false),'standard')
+  assert.equal(tierOf('short',null,true),'standard')
+  assert.equal(tierOf('a'.repeat(4000),null,false),'standard')
+  assert.equal(tierOf('a'.repeat(4001),null,false),'deep')
+  for(const task of ['fix','review','research'])assert.equal(tierOf('short',task,false),'deep')
+  assert.equal(tierOf('short','draft',false),'quick')
+  assert.ok(attached('Q\n\nReference document · a.md\nx')&&!attached('Reference document is a phrase'))
+  const b=replaceSession(upgrade({}),'main',s=>({...s,tier:'deep'}))
+  const e={session:'main',batch:'t',body:'hi',to:['Claude'],tier:'deep'}
+  const after=sent(b,e)
+  assert.equal(active(after).tier,null)
+  assert.equal(active(after).messages[0].tier,'deep')
+  assert.equal(active(sent(upgrade({}),{...e,tier:null})).messages[0].tier,undefined)
+  const done=reply(after,{...e,provider:'Claude',status:'done',text:'ok',usage:{input:1,output:2}})
+  assert.deepEqual(active(done).messages[1].usage,{input:1,output:2})
+})
+test('tasks use Quick only when the project has a check',()=>{
+  assert.equal(taskTier('npm test'),'quick')
+  assert.equal(taskTier(''),'standard')
+  assert.equal(taskTier(undefined),'standard')
+})
+
+import {estimate,mentioned,sends,sentTo} from '../ui/sessions.mjs'
+test('a whole leading run of tags becomes the recipients',()=>{
+  assert.deepEqual(tagged('@claude @codex compare these'),{to:['Claude','Codex'],draft:'compare these'})
+  assert.deepEqual(tagged('@Copilot @AGY @copilot go'),{to:['Copilot','Antigravity'],draft:'go'})
+  assert.deepEqual(tagged('@claude '),{to:['Claude'],draft:''})
+  // Not finished yet, or not a tag at all: stays text.
+  assert.deepEqual(tagged('@claude @codex'),{draft:'@claude @codex'})
+  assert.deepEqual(tagged('@claude @cod'),{to:['Claude'],draft:'@cod'})
+  assert.deepEqual(tagged('@claude@codex hi'),{draft:'@claude@codex hi'})
+  assert.deepEqual(tagged('@gpt hi'),{draft:'@gpt hi'})
+  // Only the leading run counts.
+  assert.deepEqual(tagged('@claude hi @codex'),{to:['Claude'],draft:'hi @codex'})
+})
+test('a tag inside a sentence only offers to add that agent',()=>{
+  assert.deepEqual(mentioned('ask @codex about the flaky test',['Claude']),['Codex'])
+  assert.deepEqual(mentioned('ask @codex and @agy, then @codex',[]),['Codex','Antigravity'])
+  assert.deepEqual(mentioned('ask @codex about it',['Codex']),[])
+  assert.deepEqual(mentioned('mail me@copilot.com or @copilot-x',[]),[])
+  assert.deepEqual(mentioned('@claude look at @codex output',['Claude']),['Codex'])
+})
+test('a sent message names its recipients from the saved text',()=>{
+  assert.equal(sentTo({by:'You',to:'Claude + Copilot'}),'Claude · Copilot')
+  assert.equal(sentTo({by:'You',to:['Codex']}),'Codex')
+  assert.equal(sentTo({by:'You',to:'Local note'}),'')
+  assert.equal(sentTo({by:'You'}),'')
+})
+test('the token estimate is characters over four for every request',()=>{
+  assert.equal(estimate(400,1,''),100)
+  assert.equal(estimate(400,4,''),400)
+  assert.equal(estimate(400,2,'Codex'),300)
+})
+test('sends counts how many of today\'s chat messages were Quick',()=>{
+  const at=Date.now(),old=at-2*864e5
+  const book=upgrade({sessions:[{id:'a',messages:[
+    {by:'You',to:'Claude',batch:'1',tier:'quick',at,text:'a'},
+    {by:'You',to:'Claude',batch:'2',tier:'standard',at,text:'b'},
+    {by:'You',to:'Claude',batch:'3',at,text:'c'},
+    {by:'You',to:'Claude',batch:'4',tier:'quick',at:old,text:'d'},
+    {by:'You',to:'Local note',text:'e',at},
+    {by:'Claude',batch:'1',status:'done',at,text:'f'}]}]})
+  assert.deepEqual(sends({p:book,empty:{}},at-1000),{total:3,quick:1})
 })

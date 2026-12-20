@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {seedRuns,reduceRuns,canApply,needsReview,looksStuck,ordered,matchingReview,runLabel} from '../ui/runs.mjs'
+import {seedRuns,reduceRuns,canApply,needsReview,ordered,matchingReview,runLabel,runTitle,group,sections,actionLabel} from '../ui/runs.mjs'
 
 const projects=[{id:'p',name:'Atlas',agentsAllowed:true}]
 const run=(rev,state='working',more={})=>({id:'r',project:'p',rev,state,tree:'t'+rev,files:[],steps:[],turns:[{}],created:1,updated:1,...more})
@@ -31,16 +31,57 @@ test('an approval is void once the task or project moves on',()=>{
   assert(!matchingReview(r,{...p,version:'2'},review))
   assert(!canApply({...r,files:[]}))
 })
-test('four identical steps in the current turn look stuck',()=>{
-  const step={turn:0,kind:'command',text:'Ran npm test'}
-  assert(looksStuck(run(1,'working',{steps:[step,step,step,step]})))
-  assert(!looksStuck(run(1,'working',{steps:[step,step,step]})))
-  assert(!looksStuck(run(1,'review',{steps:[step,step,step,step]})))
-})
 test('work that needs a person comes first and says so',()=>{
   const rows=[{...run(1,'applied'),id:'a'},{...run(1,'working'),id:'b'},{...run(1,'review'),id:'c'}]
   assert.deepEqual(ordered(rows).map(r=>r.id),['c','b','a'])
   assert(needsReview(run(1,'stopped',{files:[{}]}))&&!needsReview(run(1,'stopped')))
   assert.equal(runLabel(run(1,'review',{check:{ok:false}})),'Check failed')
   assert.equal(runLabel(run(1,'stopped')),'Stopped. Nothing was applied.')
+})
+
+test('an applied result whose check failed still needs the user',()=>{
+  const failed=run(2,'applied',{check:{ok:false},canUndo:true})
+  assert.equal(runLabel(failed),'Applied · check failed')
+  assert.equal(needsReview(failed),true)
+  assert.equal(needsReview({...failed,canUndo:false}),false)
+  assert.equal(needsReview(run(2,'applied',{check:{ok:true},canUndo:true})),false)
+  assert.equal(runLabel(run(2,'applied',{check:{ok:true}})),'Applied')
+})
+
+test('run titles keep the first sentence of the prompt',()=>{
+  assert.equal(runTitle({goal:'Fix the login bug. Then add tests.'}),'Fix the login bug')
+  assert.equal(runTitle({goal:'Frontend lane only\nchange App.tsx'}),'Frontend lane only')
+  assert.equal(runTitle({goal:'v2.4.1 release notes'}),'v2.4.1 release notes')
+  assert.equal(runTitle({goal:'x'.repeat(80)}).length,60)
+})
+
+test('queued runs form a Waiting group between Working and Done',()=>{
+  const rows=[{...run(1,'applied'),id:'a'},{...run(1,'queued',{created:5}),id:'q2'},{...run(1,'queued',{created:3}),id:'q1'},{...run(1,'working'),id:'w'},{...run(1,'review'),id:'n'}]
+  assert.deepEqual(ordered(rows).map(r=>r.id),['n','w','q1','q2','a'])
+  assert.equal(group(rows[1]),'Waiting')
+  assert.deepEqual(sections,['Needs you','Working','Waiting','Done'])
+  assert(!needsReview(rows[1])&&!canApply(rows[1]))
+  assert.equal(actionLabel(rows[1]),'Cancel')
+})
+test('a waiting run says what it waits for',()=>{
+  const byId={d1:{state:'applied'},d2:{state:'review'},d3:{state:'working'}}
+  assert.equal(runLabel(run(1,'queued',{after:['d1','d2','d3']}),byId),'Waiting for 2 to be applied')
+  assert.equal(runLabel(run(1,'queued',{after:['d1'],held:'x'}),byId),'Held · x')
+  assert.equal(runLabel(run(1,'queued',{after:['d1','gone']}),byId),'Waiting for 1 to be applied')
+  const held='Codex is at 84% of a usage window. The 20% reserve is kept. Read limits again in Settings › Usage after it resets.'
+  assert.equal(runLabel(run(1,'queued',{after:[],held}),byId),'Held · Codex at 84%')
+  assert.equal(runLabel(run(1,'queued',{after:[],held:''}),byId),'Queued · 4 tasks working')
+  assert.equal(runLabel(run(1,'queued')),'Queued · 4 tasks working')
+})
+test('planner runs wait for the user until the plan runs, and plan runs say when they left their files',()=>{
+  const planned={questions:[],cards:[{id:1},{id:2}]}
+  const ready=run(1,'answered',{planner:true,planned})
+  assert(needsReview(ready))
+  assert.equal(runLabel(ready),'Plan ready · 2 tasks')
+  assert.equal(runLabel({...ready,planned:{...planned,questions:['Which name?']}}),'Plan has questions')
+  const started={...ready,workers:['a','b']}
+  assert(!needsReview(started))
+  assert.equal(runLabel(started),'Plan started · 2 tasks')
+  assert.equal(runLabel(run(2,'review',{plan:'p',outOfScope:['notes.txt']})),'Out of scope · 1 file')
+  assert.equal(runTitle(run(3,'queued',{title:'Styling and phone layout',goal:'Long brief. More.'})),'Styling and phone layout')
 })

@@ -204,3 +204,4 @@ dialog.studio{width:min(1010px,95vw);max-height:94dvh;background:var(--panel);pa
   .win-controls{gap:0;padding-left:4px;margin-left:2px}
   .titlebar .win-btn{width:28px;height:28px}
 }
+.prio-tag.prio-active{color:var(--cyan);border-color:#1d3a44}

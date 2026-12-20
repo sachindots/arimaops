@@ -7,7 +7,7 @@ import {post} from './rooms.jsx'
 
 const TABS=['General','Accounts','Agents','Dot & Avatar','MCP & Skills','Usage']
 
-export function SettingsPage({projects,current,rooms,caps,liveDot,avatar,setAvatar,extensions,sendExt,add,openFolder,setLiveKey,startLive,section,openSetup,close}){
+export function SettingsPage({projects,current,rooms,runs,caps,liveDot,avatar,setAvatar,extensions,sendExt,add,openFolder,setLiveKey,startLive,section,openSetup,close}){
   const [tab,setTab]=useState(TABS.includes(section)?section:'General')
   const change=mode=>{if(current)post('phone',current.id,{mode})}
   const folders=projects.filter(p=>p.kind!=='research')
@@ -67,7 +67,7 @@ export function SettingsPage({projects,current,rooms,caps,liveDot,avatar,setAvat
       {tab==='Agents'&&(rooms.accounts&&current?<Agents {...{current,rooms}}/>:<p>Open the native desktop app to configure agent models.</p>)}
       {tab==='Dot & Avatar'&&<AvatarControls {...{avatar,setAvatar,caps,liveDot,onStartLive:startLive}}/>}
       {tab==='MCP & Skills'&&<ExtensionsPanel {...{extensions,sendExt}}/>}
-      {tab==='Usage'&&(rooms.accounts&&current?<Usage {...{current,rooms}}/>:<p>Open the native desktop app to inspect subscription limits.</p>)}
+      {tab==='Usage'&&(rooms.accounts&&current?<Usage {...{current,rooms,runs}}/>:<p>Open the native desktop app to inspect subscription limits.</p>)}
     </section>
   </div>
 }

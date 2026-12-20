@@ -188,6 +188,12 @@ export function useRooms(initial,record,accept,setStale,bridge){
       else setError('Settings changed elsewhere. Check the latest decision before editing again.')
       return
     }
+    if(e.type==='check-set'){
+      stored.current[id]={...stored.current[id],check:e.check}
+      memory.current={...memory.current,[id]:{...get(id),check:e.check}}
+      setBooks(memory.current)
+      return
+    }
     if(e.type==='feed')return accept(e)
     if(e.type==='stale'){setStale(true);return}
     if(e.readId&&reads.current[id]!==e.readId)return
@@ -239,7 +245,7 @@ export function useRooms(initial,record,accept,setStale,bridge){
       const changed=reply(b,e,here)
       if(!demo){
         const at=Date.now()
-        changed.attempts=[...(b.attempts||[]),{...slot.route,by:e.provider,account:slot.account||'system',accountLabel:slot.accountLabel||'System',at,ms:at-slot.at,status:e.status,limited:e.status==='failed'&&e.text.startsWith('Usage limit reported')}].slice(-250)
+        changed.attempts=[...(b.attempts||[]),{...slot.route,by:e.provider,account:slot.account||'system',accountLabel:slot.accountLabel||'System',at,ms:at-slot.at,status:e.status,limited:e.status==='failed'&&e.text.startsWith('Usage limit reported'),...(e.usage?{usage:e.usage}:{})}].slice(-250)
       }
       change(id,changed,true)
       record(id,e.provider+' · '+e.status,Date.now(),e.session)
@@ -269,7 +275,7 @@ export function useRooms(initial,record,accept,setStale,bridge){
   function send(id,s,to){
     if(!native||pending||!to.length||!s.draft.trim()||outgoing(s).length>16000)return
     setPending(true)
-    post('review',id,{session:s.id,judge:s.judge||null,to,accounts:s.accounts,body:outgoing(s),batch:uid(),route:s.route||null})
+    post('review',id,{session:s.id,judge:s.judge||null,to,accounts:s.accounts,body:outgoing(s),batch:uid(),route:s.route||null,tier:s.tier||null})
   }
   function simulate(id,sid,selected=[]){
     if(!demo)return
@@ -446,7 +452,7 @@ export function Code({p,rooms,go,start='',screen}){
         {results.slice(0,200).map(file=>{
           const item=p.files.find(f=>f.path===file)
           return <button key={file} class={file===path?'picked':''} onClick={()=>choose(file)} title={file}>
-            <FileCode2/><span class="truncate">{file}</span>{item&&<code class="push" title={label(item.code)}>{item.code==='??'?'U':item.code.replace('.','')}</code>}
+            <FileCode2/><span class="truncate">{file.split('/').at(-1)}{file.includes('/')&&<small> {file.split('/').slice(0,-1).join('/')}</small>}</span>{item&&<code class="push" title={label(item.code)}>{item.code==='??'?'U':item.code.replace('.','')}</code>}
           </button>
         })}
         {!results.length&&<p>{changed?'No matching changes':'No matching files'}</p>}

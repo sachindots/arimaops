@@ -3,9 +3,9 @@ import { Plus, ChevronLeft, ChevronRight, Play, Trash2, CheckCircle2, Flag, Penc
 import { COLUMNS, PRIORITIES, ensureBoard, activeSprint, sprintStats, syncGoalWithRun } from './board.mjs'
 import { uid } from './sessions.mjs'
 import { IconButton } from './controls.jsx'
-import { choiceFor, offline } from './tasks.jsx'
+import { choiceFor, offline, AGENTS } from './tasks.jsx'
 
-const AGENT_OPTIONS = ['', 'Antigravity', 'Claude', 'Codex', 'Copilot']
+const AGENT_OPTIONS = ['', ...AGENTS]
 
 function colIndex(id) {
   return Math.max(0, COLUMNS.findIndex(c => c.id === id))
@@ -25,6 +25,12 @@ export function BoardPage({ p, rooms, desk, openRun }) {
   const moved = board.goals.some((g, i) => g.column !== ensureBoard(raw).goals[i]?.column)
   useEffect(() => { if (moved) rooms.change(p.id, { board }, true) }, [moved, board])
   const [runError, setRunError] = useState('')
+  const [removed, setRemoved] = useState(null)
+  useEffect(() => {
+    if (!removed) return
+    const timer = setTimeout(() => setRemoved(null), 8000)
+    return () => clearTimeout(timer)
+  }, [removed])
 
   const defaultSprint = activeSprint(board)
   const [selectedSprint, setSelectedSprint] = useState(defaultSprint?.id || '')
@@ -142,15 +148,23 @@ export function BoardPage({ p, rooms, desk, openRun }) {
 
   function deleteGoal(id) {
     if (editingId === id) setEditingId('')
+    setRemoved({ goal: board.goals.find(g => g.id === id), at: board.goals.findIndex(g => g.id === id) })
     persist({ ...board, goals: board.goals.filter(g => g.id !== id) })
+  }
+
+  function undoDelete() {
+    if (!removed?.goal || board.goals.some(g => g.id === removed.goal.id)) return setRemoved(null)
+    const goals = board.goals.slice()
+    goals.splice(removed.at, 0, removed.goal)
+    persist({ ...board, goals })
+    setRemoved(null)
   }
 
   function runGoal(g) {
     if (!desk?.start || p.kind === 'research') return
     // "Any agent" means the agent this project's task box uses, with its saved model and effort.
-    const choice = g.agent
-      ? rooms.books[p.id]?.taskChoices?.[g.agent] || { provider: g.agent, model: '', effort: '' }
-      : choiceFor(rooms, p)
+    // Goals run on the agent's default model; a model picked for one big task is not reused here.
+    const choice = { provider: g.agent || choiceFor(rooms, p).provider, model: '', effort: '' }
     const problem = offline(rooms, p, choice.provider)
     setRunError(problem)
     if (problem) return
@@ -251,6 +265,7 @@ export function BoardPage({ p, rooms, desk, openRun }) {
           <button class="primary" type="submit"><Plus /> Add goal</button>
         </form>
         {runError && <p class="amber" role="alert">{runError}</p>}
+        {removed && <p class="line" role="status">Goal deleted<button class="quiet" onClick={undoDelete}>Undo</button></p>}
       </div>
 
       <div class="kanban-grid">
@@ -368,9 +383,9 @@ export function BoardPage({ p, rooms, desk, openRun }) {
                               </IconButton>
                             </div>
                             <div class="line">
-                              {p.kind !== 'research' && col.id !== 'done' && (
+                              {p.kind !== 'research' && col.id !== 'done' && !['working', 'queued'].includes(desk?.byId?.[g.runId]?.state) && (
                                 <button class="quiet cyan" onClick={() => runGoal(g)} title="Run with agent">
-                                  <Play /> Run
+                                  <Play /> {g.runId ? 'Run again' : 'Run'}
                                 </button>
                               )}
                               <IconButton label="Edit goal" action={() => beginEdit(g)}>

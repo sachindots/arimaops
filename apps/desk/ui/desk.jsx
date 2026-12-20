@@ -1,3 +1,4 @@
+import {runTitle} from './runs.mjs'
 import {useEffect,useRef,useState} from 'preact/hooks'
 import {ArrowRight,Calendar,Check,ChevronRight,Lock,Plus,Search,Volume2,Square} from 'lucide-react'
 import {Sheet} from './controls.jsx'
@@ -26,7 +27,7 @@ export function Palette({projects,current,rooms,visit,open,close,tools,desk}){
     add('Action','New research project',()=>tools('new'))
     if(native)add('Action','Open terminal',()=>{close();post('terminal',current.id)},current.name)
   }
-  for(const r of desk.rows)add('Task',r.goal,()=>desk.visit(r),projects.find(p=>p.id===r.project)?.name)
+  for(const r of desk.rows)add('Task',runTitle(r),()=>desk.visit(r),projects.find(p=>p.id===r.project)?.name)
   for(const p of projects){
     add('Project',p.name,()=>open(p),p.mission||'')
     for(const s of recent(rooms.books[p.id])){
@@ -64,7 +65,7 @@ export function Memory({p,rooms,close,seed}){
   return <Sheet kind="memory" title="Private memory" close={close}>
     <p class="line"><Lock/>{p.name} · Stays local. A reminder appears in the inbox while ArimaOps is open.</p>
     <label>Keep for later<textarea rows="3" maxLength={4000} aria-label="Private memory" value={text} onInput={e=>type(e.target.value)} placeholder="An idea, question or follow-up…"/></label>
-    <div class="line"><label class="line"><Calendar/>Remind me<input aria-label="Reminder date" type="date" value={date} onInput={e=>schedule(e.target.value)}/></label>
+    <div class="line"><label class="line nowrap"><Calendar/>Remind me<input aria-label="Reminder date" type="date" value={date} onInput={e=>schedule(e.target.value)}/></label>
     <button class="primary push" disabled={!text.trim()} onClick={()=>{
       save([{id:uid(),text:text.trim(),date},...notes]);type('');schedule('')
     }}>Save privately</button></div>
