@@ -52,7 +52,7 @@ export function SettingsPage({projects,current,rooms,caps,liveDot,avatar,setAvat
           <p>Use your private HTTPS address and the password from the desktop prompt.</p>
           <button type="button" class="secondary" onClick={()=>change('off')}>Stop sharing</button>
         </>}
-        <footer class="settings-foot">ArimaOps Desk 2.3 · Local storage · No analytics</footer>
+        <footer class="settings-foot">ArimaOps Desk {ARIMA_VERSION} · Local storage · No analytics</footer>
       </>}
       {tab==='Accounts'&&<>
         <div class="key-box">

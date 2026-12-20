@@ -19,9 +19,11 @@ function Timeline({r}){
       {short&&<button class="quiet" onClick={()=>set({...shown,[i]:true})}>Show all {steps.length} steps</button>}
       {(short?steps.slice(-3):steps).map(s=>{
         const stopped=s.ok===null&&!active
+        // A heredoc command can carry a whole file; show its first line until asked.
+        const [head,...more]=s.text.split('\n'),open=shown['s'+s.id]||!more.length
         return <div key={s.id} class={'step '+(s.ok===false?'red':'')}>
           {s.ok===true?<Check/>:s.ok===false?<X/>:stopped?<Minus/>:<i class="spot cyan"/>}
-          <span>{s.text}{stopped?' · Stopped':s.ok===false?' · Failed':''}</span>
+          <span>{open?s.text:head}{!open&&<button class="quiet step-more" onClick={()=>set({...shown,['s'+s.id]:true})}>+{more.length} lines</button>}{stopped?' · Stopped':s.ok===false?' · Failed':''}</span>
         </div>
       })}
       {turn.actualModel&&<small>Answered by {turn.actualModel}</small>}

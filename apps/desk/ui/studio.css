@@ -106,6 +106,7 @@ dialog.studio{width:min(1010px,95vw);max-height:94dvh;background:var(--panel);pa
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:3px}
 .seg button{padding:5px 10px;font-size:13px;border-radius:7px;color:#b8b8b8}
 .seg button[aria-pressed=true]{background:#1b2c31;color:#fff}
+.seg.corners{display:grid;grid-template-columns:1fr 1fr}
 .swatch-row{display:flex;gap:10px;align-items:center}
 .swatch{width:32px;height:32px;border-radius:50%;border:2px solid #222;box-shadow:0 0 0 1px #444}
 .swatch[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
@@ -139,6 +140,8 @@ dialog.studio{width:min(1010px,95vw);max-height:94dvh;background:var(--panel);pa
 .daily-col ul{list-style:none;padding:0;margin:0;display:grid;gap:7px}
 .daily-col li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--text)}
 .daily-col li strong{color:var(--fg);font-weight:550}
+.daily-col li>.truncate{flex:1;min-width:0}
+.daily-col li small{flex:none;white-space:nowrap}
 .daily-empty{font-size:13px;color:var(--muted)}
 .prio-tag{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-transform:lowercase;white-space:nowrap}
 .prio-tag.prio-high{color:var(--red);border-color:#4b2323;background:#1a0d0e}
@@ -146,7 +149,7 @@ dialog.studio{width:min(1010px,95vw);max-height:94dvh;background:var(--panel);pa
 .prio-tag.prio-low{color:var(--green);border-color:#1d3b2f;background:#0a1712}
 
 /* Per-project Goal Board & Sprints */
-.board-page{width:100%;max-width:1360px;margin:0 auto;padding:24px clamp(16px,3vw,36px) 36px;display:flex;flex-direction:column;gap:20px}
+.board-page{width:100%;max-width:1360px;margin:0 auto;padding:36px clamp(16px,3vw,36px) 36px;display:flex;flex-direction:column;gap:20px}
 .board-head{display:flex;flex-direction:column;gap:14px}
 .board-title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .board-sub{font-size:13px;color:var(--muted);margin-top:3px}
@@ -158,9 +161,11 @@ dialog.studio{width:min(1010px,95vw);max-height:94dvh;background:var(--panel);pa
 .board-progress-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
 .board-progress-track{height:6px;border-radius:999px;background:#1b1b1d;overflow:hidden}
 .board-progress-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--green));transition:width .2s ease}
-.board-add-form{display:grid;grid-template-columns:minmax(0,1fr) 115px 130px 130px auto;gap:8px}
+.board-add-form{display:flex;flex-wrap:wrap;gap:8px}
 .board-add-form input,.board-add-form select{padding:8px 11px;font-size:13px;background:var(--panel);border-color:var(--line)}
-.kanban-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.board-add-form input{flex:1 1 260px;min-width:0}
+.board-add-form select{flex:0 0 auto;width:auto}
+.kanban-grid{display:grid;grid-template-columns:repeat(5,minmax(220px,1fr));gap:12px;align-items:start;overflow-x:auto;padding-bottom:4px}
 .kanban-col{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:10px;display:flex;flex-direction:column;gap:9px;min-height:220px}
 .kanban-col-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;border-bottom:1px solid #1b1b1d;font-size:13px}
 .kanban-count{font-size:12px;color:var(--muted);padding:1px 7px;border-radius:999px;background:#141416}
@@ -186,21 +191,16 @@ dialog.studio{width:min(1010px,95vw);max-height:94dvh;background:var(--panel);pa
 .agent-chip{font-size:11px;color:var(--cyan);padding:2px 6px;border-radius:5px;background:#0d1e22;border:1px solid #1d3c44}
 .kanban-card-title{font-size:13.5px;line-height:1.45;color:var(--fg);overflow-wrap:anywhere}
 .linked-run{font-size:12px;padding:3px 7px;border:1px solid var(--line);background:#0c0c0e;width:fit-content}
-.kanban-card-actions{display:flex;align-items:center;justify-content:space-between;gap:4px;padding-top:4px;border-top:1px solid #171719}
+.kanban-card-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding-top:4px;border-top:1px solid #171719}
 .kanban-card-actions .icon{width:28px;height:28px}
 .kanban-card-actions .quiet{min-height:28px;padding:2px 7px;font-size:12px}
-@media(max-width:1120px){
-  .kanban-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .board-add-form{grid-template-columns:1fr 1fr}
-  .board-add-form input{grid-column:1 / -1}
-}
 @media(max-width:760px){
   .setup-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
   .setup-card,.settings-body{padding:14px}
   .daily-brief-grid{grid-template-columns:1fr}
-  .kanban-grid{grid-template-columns:1fr}
+  .kanban-grid{grid-template-columns:1fr;overflow-x:visible}
   .board-sprint-form{grid-template-columns:1fr}
-  .board-add-form{grid-template-columns:1fr}
+  .board-add-form select{flex:1 1 40%}
   .win-controls{gap:0;padding-left:4px;margin-left:2px}
   .titlebar .win-btn{width:28px;height:28px}
 }

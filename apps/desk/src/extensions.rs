@@ -25,7 +25,7 @@ impl Default for AvatarSettings {
             colour: "ice".into(),
             corner: "br".into(),
             size: "medium".into(),
-            words: true,
+            words: false,
             voice: "Kore".into(),
             brain: "gemini".into(),
             keep: false,

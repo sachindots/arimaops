@@ -18,9 +18,9 @@ export function AvatarControls({avatar,setAvatar,caps,liveDot,onStartLive}){
       <button type="button" class="quiet" onClick={()=>post('studio','dot',{op:'avatar_hide'})}><EyeOff/>Hide</button>
       {caps?.live&&onStartLive&&<button type="button" class="primary push" disabled={!liveDot?.liveKey} onClick={onStartLive}><Mic/>Start Live Dot</button>}
     </div>
-    <p>{caps?.avatar?'Transparent click-through hologram overlay with live lip-sync, moods and subtitles.':'Stage the D presence binary alongside ArimaOps to show the hologram overlay.'}</p>
+    <p>{caps?.avatar?'Transparent click-through hologram overlay with live lip-sync, moods and subtitles.':'The hologram shows in the ArimaOps Desk app, not in a browser tab.'}</p>
     <div class="setting-grid">
-      <div class="field-block"><span>Screen corner</span><div class="seg">{CORNERS.map(([v,l])=><button type="button" key={v} aria-pressed={(avatar.corner||'br')===v} onClick={()=>update({corner:v},true)}>{l}</button>)}</div></div>
+      <div class="field-block"><span>Screen corner</span><div class="seg corners">{CORNERS.map(([v,l])=><button type="button" key={v} aria-pressed={(avatar.corner||'br')===v} onClick={()=>update({corner:v},true)}>{l}</button>)}</div></div>
       <div class="field-block"><span>Avatar size</span><div class="seg">{SIZES.map(([v,l])=><button type="button" key={v} aria-pressed={(avatar.size||'medium')===v} onClick={()=>update({size:v},true)}>{l}</button>)}</div></div>
       <div class="field-block"><span>Light colour</span><div class="swatch-row">{COLOURS.map(([v,l,g])=><button type="button" key={v} class="swatch" aria-label={l} aria-pressed={(avatar.colour||'ice')===v} style={{background:'linear-gradient(135deg,'+g+')'}} onClick={()=>update({colour:v},true)}/>)}</div></div>
       <div class="field-block"><span>Voice (Gemini Live)</span><div class="seg">{VOICES.map(([v,l])=><button type="button" key={v} aria-pressed={(avatar.voice||'Kore')===v} onClick={()=>update({voice:v},false)}>{l}</button>)}</div></div>

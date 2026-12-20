@@ -222,8 +222,11 @@ export function Home({desk,p,selected,choose,inspect,add,open,takeover}){
     {first?<div class="first-run">
       <h1>What would you like to build?</h1>
       <div class="line"><button class="primary" onClick={()=>add()}>Create project</button><button class="secondary" onClick={()=>post('open-project',projects[0].id)}>Open a folder</button></div>
-      {agents.map(name=><p>{name+' · '+loginState(rooms,name)}</p>)}
-      {rooms.accounts&&<button class="quiet" onClick={()=>desk.accounts(projects[0])}>Manage accounts</button>}
+      <ul class="agent-logins" aria-label="Agent sign-in">{agents.map(name=>{
+        const state=loginState(rooms,name)
+        return <li key={name}><i class={'spot '+(state==='Signed in'?'green':'amber')}/>{name}<small>{state}</small></li>
+      })}</ul>
+      {rooms.accounts&&<button class="quiet manage-logins" onClick={()=>desk.accounts(projects[0])}>Manage accounts</button>}
     </div>:<><h1>{p?projectLabel(p):'Home'}</h1>
       {current&&(native||demo)&&<TaskComposer desk={desk} p={current} choose={!p?choose:null}/>}
       {!p&&digest&&(digest.yesterdayDone.length>0||digest.todayPending.length>0||projects.length>0)&&<section class="daily-brief" aria-label="Daily Briefing">

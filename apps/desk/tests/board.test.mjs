@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ensureBoard, sprintStats, dailyDigest, syncGoalWithRun } from '../ui/board.mjs'
+import { ensureBoard, sprintStats, dailyDigest, syncGoalWithRun, linkGoalRun } from '../ui/board.mjs'
 
 test('sprintStats computes column counts and completion percentage', () => {
   const board = ensureBoard({
@@ -56,4 +56,29 @@ test('syncGoalWithRun maps run lifecycle to Kanban columns', () => {
   assert.equal(syncGoalWithRun(base, { state: 'review', updated: 200 }).column, 'review')
   assert.equal(syncGoalWithRun(base, { state: 'answered', updated: 200 }).column, 'done')
   assert.equal(syncGoalWithRun({ ...base, column: 'review' }, { state: 'failed', updated: 200 }).column, 'todo')
+})
+
+test('linkGoalRun records the started run so the goal can follow it', () => {
+  const raw = { goals: [{ id: 'g1', title: 'X', column: 'in_progress' }, { id: 'g2', title: 'Y', column: 'todo' }] }
+  const linked = linkGoalRun(raw, 'g1', 'run-7')
+  assert.equal(linked.goals[0].runId, 'run-7')
+  assert.equal(linked.goals[1].runId, '')
+  assert.equal(syncGoalWithRun(linked.goals[0], { state: 'review', updated: 1 }).column, 'review')
+  assert.equal(linkGoalRun(raw, 'missing', 'run-7'), null)
+})
+
+test('dailyDigest lists a goal started from the board once, as its run', () => {
+  const now = new Date(2026, 11, 20, 10, 0, 0).getTime()
+  const projects = [{ id: 'p1', name: 'Todo' }]
+  const books = { p1: { board: { goals: [
+    { id: 'g1', title: 'Add priority', column: 'in_progress', runId: 'r1', updated: now },
+    { id: 'g2', title: 'Old unlinked', column: 'in_progress', updated: now },
+    { id: 'g3', title: 'Not started', column: 'todo', updated: now },
+  ] } } }
+  const runs = [
+    { id: 'r1', project: 'p1', provider: 'Codex', state: 'review', goal: 'Add priority', updated: now },
+    { id: 'r2', project: 'p1', provider: 'Claude', state: 'working', goal: 'Old unlinked', updated: now },
+  ]
+  const titles = dailyDigest(projects, books, runs, now).todayPending.map(x => x.kind + ':' + x.title).sort()
+  assert.deepEqual(titles, ['goal:Not started', 'run:Add priority', 'run:Old unlinked'])
 })

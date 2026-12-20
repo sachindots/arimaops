@@ -1,6 +1,7 @@
 import catalog from '../routes.json'
 import {titleFor,delta,outgoing,append,createSession,recent,replaceSession,reply,session,sent,switchSession,uid,upgrade} from './sessions.mjs'
 import {FieldDialog,Sheet,IconButton} from './controls.jsx'
+import {label} from './model.mjs'
 import {useState,useEffect,useRef} from 'preact/hooks'
 import {FilePlus2,Download,ExternalLink,FileCode2,FolderOpen,GitBranch,Quote,RefreshCw,Search,SquareTerminal,Play,X,ArrowUpRight} from 'lucide-react'
 
@@ -445,7 +446,7 @@ export function Code({p,rooms,go,start='',screen}){
         {results.slice(0,200).map(file=>{
           const item=p.files.find(f=>f.path===file)
           return <button key={file} class={file===path?'picked':''} onClick={()=>choose(file)} title={file}>
-            <FileCode2/><span class="truncate">{file}</span>{item&&<code class="push">{item.code}</code>}
+            <FileCode2/><span class="truncate">{file}</span>{item&&<code class="push" title={label(item.code)}>{item.code==='??'?'U':item.code.replace('.','')}</code>}
           </button>
         })}
         {!results.length&&<p>{changed?'No matching changes':'No matching files'}</p>}

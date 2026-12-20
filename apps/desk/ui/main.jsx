@@ -1,7 +1,7 @@
 import {SetupPage} from './setup.jsx'
 import {SettingsPage} from './settings.jsx'
 import {BoardPage} from './board.jsx'
-import {dailyDigest} from './board.mjs'
+import {dailyDigest,linkGoalRun} from './board.mjs'
 import {AddProject,TerminalPicker} from './workspace.jsx'
 import {Talk} from './talk.jsx'
 import {Assignment,Exercise} from './assignment.jsx'
@@ -186,7 +186,7 @@ function App(){
   const [collapsed,collapse]=useState(false),[narrow,resize]=useState(window.innerWidth<=920)
   const [position,place]=useState(()=>Object.values(rooms.books).map(b=>b.dotPosition).filter(Boolean).sort((a,b)=>b.at-a.at)[0]?.side||'center')
   const [maximized,setMaximized]=useState(false)
-  const [avatar,setAvatarState]=useState(()=>initial.avatar||{corner:'br',size:'medium',colour:'ice',words:true,voice:'Kore'})
+  const [avatar,setAvatarState]=useState(()=>initial.avatar||{corner:'br',size:'medium',colour:'ice',words:false,voice:'Kore'})
   const [extensions,setExtensions]=useState(()=>initial.extensions||{skills:[],plugins:[],mcp:[]})
   const [liveDot,setLiveDot]=useState(()=>({active:false,phase:'',status:'',error:'',liveKey:!!caps?.liveKey,feed:[],lastReply:'',avatarShown:false}))
   const [,tick]=useState(0)
@@ -196,6 +196,8 @@ function App(){
   const closed=narrow||view==='files'||collapsed
   const s=current&&active(rooms.books[key])
   const desk=useRuns(initial,rooms,bridge,(item,r)=>{
+    const linked=item.slot.goal&&linkGoalRun(rooms.get(item.id).board,item.slot.goal,r.id)
+    if(linked)rooms.change(item.id,{board:linked},true)
     if(route===item.origin&&!dot&&!modal&&!drawer)visitRun(r)
   },()=>setDot(true))
   const run=view==='task'&&desk.byId[route.run]?.project===key?desk.byId[route.run]:null

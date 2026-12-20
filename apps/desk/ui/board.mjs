@@ -70,6 +70,13 @@ export function syncGoalWithRun(goal, run) {
   return { ...goal, column: nextCol, updated: Number(run.updated) || Date.now() }
 }
 
+// Record which run a goal started, so syncGoalWithRun can follow it.
+export function linkGoalRun(raw, goalId, runId) {
+  const b = ensureBoard(raw)
+  if (!b.goals.some(g => g.id === goalId)) return null
+  return { ...b, goals: b.goals.map(g => (g.id === goalId ? { ...g, runId, updated: Date.now() } : g)) }
+}
+
 function localMidnight(ms) {
   const d = new Date(ms)
   d.setHours(0, 0, 0, 0)
@@ -84,6 +91,8 @@ export function dailyDigest(projects = [], books = {}, runs = [], nowMs = Date.n
   const todayPending = []
 
   const prioRank = { high: 0, medium: 1, low: 2 }
+  // A goal started from the board is listed once, as its run.
+  const listed = new Set()
 
   for (const r of runs || []) {
     const p = byId.get(r.project)
@@ -92,6 +101,7 @@ export function dailyDigest(projects = [], books = {}, runs = [], nowMs = Date.n
     const isDone = r.state === 'answered' || r.state === 'applied'
     const isOpen = ['working', 'review', 'failed', 'interrupted'].includes(r.state)
     const title = String(r.goal || `${r.provider || 'Agent'} task`).trim()
+    listed.add(r.id).add(r.project + '\n' + title)
     if (updated >= yesterdayStart && updated < todayStart && (isDone || r.state === 'review')) {
       yesterdayDone.push({
         kind: 'run',
@@ -123,6 +133,7 @@ export function dailyDigest(projects = [], books = {}, runs = [], nowMs = Date.n
     const board = ensureBoard(books?.[p.id]?.board)
     const sprint = activeSprint(board)
     for (const g of board.goals) {
+      if (listed.has(g.runId) || listed.has(p.id + '\n' + g.title.trim())) continue
       const inSprint = !sprint || sprint.status !== 'active' || g.sprintId === sprint.id
       if (g.column === 'done') {
         if (g.updated >= yesterdayStart && g.updated < todayStart) {

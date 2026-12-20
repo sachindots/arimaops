@@ -9,7 +9,7 @@ const js=buildSync({
   entryPoints:['ui/main.jsx'],bundle:true,write:false,minify:true,target:'es2020',legalComments:'none',
   alias:{react:'preact/compat'},jsx:'automatic',jsxImportSource:'preact',
   nodePaths:(process.env.NODE_PATH||'').split(':').filter(Boolean),
-  loader:{'.svg':'text'}, define:{ARIMA_CARDS:JSON.stringify(cards),ARIMA_TRACE:JSON.stringify(trace),'process.env.NODE_ENV':'"production"'}
+  loader:{'.svg':'text'}, define:{ARIMA_VERSION:JSON.stringify(require('./package.json').version),ARIMA_CARDS:JSON.stringify(cards),ARIMA_TRACE:JSON.stringify(trace),'process.env.NODE_ENV':'"production"'}
 }).outputFiles[0].text
 const licenses=readdirSync('licenses').map(f=>read('licenses/'+f,'utf8')).join('\n')
 const face=(family,file,format,weight)=>'@font-face{font-family:"'+family+'";src:url(data:font/'+format+';base64,'+read('ui/'+file).toString('base64')+') format("'+format+'");font-weight:'+weight+';font-display:swap;}'

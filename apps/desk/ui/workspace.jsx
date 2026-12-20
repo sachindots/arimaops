@@ -87,6 +87,6 @@ export function WorkspaceSettings({projects,current,rooms,close,add,section}){
       <p>Use your private HTTPS address and the password from the desktop prompt. Restart sharing for a new password.</p>
       <button class="secondary" onClick={()=>change('off')}>Stop sharing</button>
     </>}
-    <footer>ArimaOps Desk 2.2 · Local storage · No analytics</footer></>}
+    <footer>ArimaOps Desk {ARIMA_VERSION} · Local storage · No analytics</footer></>}
   </Sheet>
 }

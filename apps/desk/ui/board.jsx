@@ -1,8 +1,9 @@
-import { useState, useMemo } from 'preact/hooks'
+import { useState, useMemo, useEffect } from 'preact/hooks'
 import { Plus, ChevronLeft, ChevronRight, Play, Trash2, CheckCircle2, Flag, Pencil, Check, X } from 'lucide-react'
 import { COLUMNS, PRIORITIES, ensureBoard, activeSprint, sprintStats, syncGoalWithRun } from './board.mjs'
 import { uid } from './sessions.mjs'
 import { IconButton } from './controls.jsx'
+import { choiceFor, offline } from './tasks.jsx'
 
 const AGENT_OPTIONS = ['', 'Antigravity', 'Claude', 'Codex', 'Copilot']
 
@@ -20,6 +21,10 @@ export function BoardPage({ p, rooms, desk, openRun }) {
       goals: b.goals.map(g => (g.runId && desk.byId[g.runId] ? syncGoalWithRun(g, desk.byId[g.runId]) : g)),
     }
   }, [raw, desk?.byId])
+  // Keep the column a run moved a goal to, so it stays put after the run is discarded.
+  const moved = board.goals.some((g, i) => g.column !== ensureBoard(raw).goals[i]?.column)
+  useEffect(() => { if (moved) rooms.change(p.id, { board }, true) }, [moved, board])
+  const [runError, setRunError] = useState('')
 
   const defaultSprint = activeSprint(board)
   const [selectedSprint, setSelectedSprint] = useState(defaultSprint?.id || '')
@@ -142,11 +147,17 @@ export function BoardPage({ p, rooms, desk, openRun }) {
 
   function runGoal(g) {
     if (!desk?.start || p.kind === 'research') return
-    const provider = g.agent || 'Antigravity'
-    const slot = { id: p.id, name: 'dotDraft', value: g.title, change: () => {} }
-    desk.start(p, { provider, model: '', effort: '' }, slot, 'board')
+    // "Any agent" means the agent this project's task box uses, with its saved model and effort.
+    const choice = g.agent
+      ? rooms.books[p.id]?.taskChoices?.[g.agent] || { provider: g.agent, model: '', effort: '' }
+      : choiceFor(rooms, p)
+    const problem = offline(rooms, p, choice.provider)
+    setRunError(problem)
+    if (problem) return
+    // main.jsx links the started run back to this goal through slot.goal.
+    desk.start(p, choice, { id: p.id, name: 'goal_' + g.id, value: g.title, goal: g.id }, 'board')
     const goals = board.goals.map(item =>
-      item.id === g.id ? { ...item, column: 'in_progress', agent: provider, updated: Date.now() } : item
+      item.id === g.id ? { ...item, column: 'in_progress', agent: choice.provider, updated: Date.now() } : item
     )
     persist({ ...board, goals })
   }
@@ -239,6 +250,7 @@ export function BoardPage({ p, rooms, desk, openRun }) {
           </select>
           <button class="primary" type="submit"><Plus /> Add goal</button>
         </form>
+        {runError && <p class="amber" role="alert">{runError}</p>}
       </div>
 
       <div class="kanban-grid">
@@ -342,6 +354,9 @@ export function BoardPage({ p, rooms, desk, openRun }) {
                             <button class="quiet linked-run" onClick={() => openRun?.(linked)}>
                               {linked.provider} · {linked.state}
                             </button>
+                          )}
+                          {desk?.errors?.[p.id + '/goal_' + g.id] && (
+                            <small class="amber">{desk.errors[p.id + '/goal_' + g.id]}</small>
                           )}
                           <div class="kanban-card-actions">
                             <div class="line">
