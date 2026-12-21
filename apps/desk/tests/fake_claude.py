@@ -36,7 +36,10 @@ if "--permission-mode" in args and args[args.index("--permission-mode")+1]=="pla
         "acceptance":"The check passes.","after":after,"tier":"quick","agent":"Claude"}
     plan = {"goal":"A one-page resume website","questions":[],"assumptions":["The owner fills in real content later."],
         "decisions":["Plain HTML and CSS, no build step","Sections #about #experience #contact in index.html"],
-        "check":"grep -q about index.html","cards":[card(1,"Page and check script","Build index.html with the three sections.",["index.html"],[]),
+        "check":"grep -q about index.html",
+        "looks":[{"name":"Calm","brief":"Single column, serif headings, sand #f4efe6 background."},
+            {"name":"Bold","brief":"Dark #111 hero band with a 56px name, lime #c6f432 accents."}],
+        "cards":[card(1,"Page and check script","Build index.html with the three sections.",["index.html"],[]),
         card(2,"Styling","Style the page in styles.css.",["styles.css"],[1]),
         card(3,"Contact links","Write the contact links in contact.html.",["contact.html"],[1])]}
     reply = "I could not settle on a plan." if "garbled" in request else "Here is the plan.\n```json\n"+json.dumps(plan)+"\n```"

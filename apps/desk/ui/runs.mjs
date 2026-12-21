@@ -75,3 +75,9 @@ export function ordered(rows){
 }
 export const actionLabel=r=>r.state==='working'?'Stop':r.state==='queued'?'Cancel':canApply(r)?'Review':['interrupted','stopped'].includes(r.state)?'Continue':'Open'
 export const matchingReview=(r,p,review)=>!!p&&!!r&&r.id===review.id&&r.project===p.id&&r.rev===review.rev&&r.tree===review.tree&&p.version===review.version&&!p.error
+// Pages a person can look at before applying: changed HTML files, or index.html when only styles or scripts changed.
+export function pages(r){
+  const live=r.files.filter(f=>f.change!=='deleted').map(f=>f.path)
+  const html=live.filter(f=>/\.html?$/i.test(f)).sort((a,b)=>(b==='index.html')-(a==='index.html'))
+  return (html.length?html:live.some(f=>/\.(css|js|mjs)$/i.test(f))?['index.html']:[]).slice(0,3)
+}

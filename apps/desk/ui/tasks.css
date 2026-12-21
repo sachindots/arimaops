@@ -265,3 +265,10 @@ summary{cursor:pointer;overflow-wrap:anywhere}
 .plan-card textarea{min-height:64px;resize:vertical}
 .plan-usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:8px 0}
 .plan-usage small{display:block}
+.plan-looks{border:1px solid var(--line);border-radius:12px;padding:10px;margin:8px 0;display:grid;gap:8px}
+.plan-looks legend{padding:0 4px;font-weight:600}
+.looks{display:flex;flex-wrap:wrap;gap:6px}
+.look{display:inline-flex;flex:none;white-space:nowrap;align-items:center;gap:6px;padding:4px 12px;border:1px solid var(--line);border-radius:20px;cursor:pointer;font-size:13px}
+.look.on{border-color:var(--cyan);color:var(--fg)}
+.look input{margin:0;width:auto}
+.plan-looks textarea{min-height:88px;resize:vertical;font-size:13px}

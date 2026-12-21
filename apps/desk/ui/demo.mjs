@@ -49,7 +49,8 @@ function samplePlan(packet){
     acceptance:'The check passes.',after:[],tier:'quick',agent:packet.provider},...parts.map((x,i)=>({id:i+2,title:x[0].toUpperCase()+x.slice(1),
     brief:'Write the '+x+' part.',owns:[slug(x)+'.html'],reads:['index.html'],acceptance:'The '+x+' part shows.',after:[1],tier:'quick',agent:packet.provider}))]
   const planned={goal:packet.text,questions:[],assumptions:['No build step is needed.'],decisions:['Plain HTML and CSS','Colors as CSS variables'],
-    check:'python3 scripts/check_site.py',cards}
+    check:'python3 scripts/check_site.py',cards,looks:[{name:'Calm',brief:'Single column, serif headings, sand #f4efe6 background, generous spacing.'},
+      {name:'Bold',brief:'Dark #111 hero band with a 56px name, lime #c6f432 accents, two-column skills grid.'}]}
   return {type:'run',request:packet.request,run:{...finish(r,'answered','Here is the plan.'),planner:true,planned,tier:'deep'}}
 }
 export function simulateRun(packet,r){

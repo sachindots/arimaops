@@ -665,6 +665,7 @@ CREATE TABLE IF NOT EXISTS agent_access(project TEXT PRIMARY KEY,identity TEXT);
             plan.questions.is_empty(),
             "Answer the planner's questions first."
         );
+        ensure!(plan.looks.len() <= 1, "Choose one look first.");
         let check = if q["useCheck"] == true && check.is_empty() {
             plan.check.trim()
         } else {
@@ -884,6 +885,40 @@ CREATE TABLE IF NOT EXISTS agent_access(project TEXT PRIMARY KEY,identity TEXT);
             .wait_timeout_while(inner, Duration::from_secs(4), |i| !i.jobs.is_empty());
     }
 }
+/// A file in a task's copy of the project, for a preview: (copy root, file). Hidden files and
+/// links that leave the copy are refused, so a preview shows only the task's own files.
+// shortcut: names with spaces or other characters are refused; percent-decode paths if pages need them.
+pub fn page(state: &Path, run: &str, file: &str) -> Result<(PathBuf, PathBuf)> {
+    let gone = || anyhow!("This task's files are gone.");
+    let mut dirs = fs::read_dir(state.join("work").join(valid(run)?))
+        .map_err(|_| gone())?
+        .flatten()
+        .filter(|e| !e.file_name().to_string_lossy().starts_with('.') && e.path().is_dir());
+    let root = match (dirs.next(), dirs.next()) {
+        (Some(d), None) => d.path().canonicalize()?,
+        _ => return Err(gone()),
+    };
+    ensure!(
+        file.len() <= 400
+            && file.split('/').all(|x| {
+                x.chars()
+                    .next()
+                    .is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+                    && x.chars()
+                        .all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))
+            }),
+        "Preview works for files with plain names, such as index.html."
+    );
+    let path = root
+        .join(file)
+        .canonicalize()
+        .map_err(|_| anyhow!("{file} is not in this task."))?;
+    ensure!(
+        path.starts_with(&root) && path.is_file(),
+        "{file} is not in this task."
+    );
+    Ok((root, path))
+}
 fn record(
     root: &Path,
     k: &str,
@@ -1031,6 +1066,42 @@ fn finish(r: &mut V, state: &str) {
     }
 }
 
+#[test]
+fn a_preview_reads_only_the_task_copy() -> Result<()> {
+    let state = tempfile::tempdir()?;
+    let outside = state.path().join("secret.txt");
+    fs::write(&outside, "key")?;
+    let copy = state.path().join("work/run1/site");
+    fs::create_dir_all(copy.join("styles"))?;
+    fs::create_dir_all(state.path().join("work/run1/.copilot-sessions"))?;
+    fs::write(copy.join("index.html"), "<h1>Hi</h1>")?;
+    fs::write(copy.join("styles/main.css"), "h1{}")?;
+    fs::write(copy.join(".env"), "TOKEN=1")?;
+    std::os::unix::fs::symlink(&outside, copy.join("leak.txt"))?;
+    let (root, file) = page(state.path(), "run1", "styles/main.css")?;
+    assert_eq!(
+        (root, file),
+        (
+            copy.canonicalize()?,
+            copy.canonicalize()?.join("styles/main.css")
+        )
+    );
+    for bad in [
+        ".env",
+        "../secret.txt",
+        "leak.txt",
+        "/etc/passwd",
+        "styles",
+        "",
+        "a b.html",
+        "missing.html",
+    ] {
+        assert!(page(state.path(), "run1", bad).is_err(), "{bad}");
+    }
+    assert!(page(state.path(), "../run1", "index.html").is_err());
+    assert!(page(state.path(), "run2", "index.html").is_err());
+    Ok(())
+}
 #[test]
 fn features_are_free_signals() {
     assert_eq!(

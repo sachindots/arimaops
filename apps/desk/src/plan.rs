@@ -19,6 +19,12 @@ pub struct Card {
     pub tier: Tier,
     pub agent: String,
 }
+/// One design direction for work people look at. The person keeps one before the plan runs.
+#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+pub struct Look {
+    pub name: String,
+    pub brief: String,
+}
 #[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
 pub struct Plan {
     #[serde(default)]
@@ -31,6 +37,8 @@ pub struct Plan {
     pub decisions: Vec<String>,
     #[serde(default)]
     pub check: String,
+    #[serde(default)]
+    pub looks: Vec<Look>,
     #[serde(default)]
     pub cards: Vec<Card>,
 }
@@ -150,6 +158,15 @@ pub fn parse(reply: &str, agents: &[&str]) -> Result<Plan> {
     items(&plan.decisions, 12, 600, "decisions")?;
     // Decisions go into every worker prompt, which must stay under 16,000 characters.
     text(&plan.decisions.concat(), 5000, "All decisions together")?;
+    ensure!(plan.looks.len() <= 3, "Offer up to 3 looks.");
+    for l in &plan.looks {
+        ensure!(
+            !l.name.trim().is_empty() && !l.brief.trim().is_empty(),
+            "Each look needs a name and a brief."
+        );
+        text(&l.name, 40, "A look name")?;
+        text(&l.brief, 800, "A look brief")?;
+    }
     ensure!(
         plan.cards.len() <= 5 && (!plan.cards.is_empty() || !plan.questions.is_empty()),
         "Use one to five tasks."
@@ -250,6 +267,9 @@ fn reach(cards: &[Card], i: usize) -> HashSet<u8> {
 /// The worker's prompt from its card. Rust adds the usual task footer when the run starts.
 pub fn brief(plan: &Plan, c: &Card) -> String {
     let mut t = c.brief.trim().to_string();
+    if let [l] = &plan.looks[..] {
+        t += &format!("\n\nDesign ({}):\n{}", l.name.trim(), l.brief.trim());
+    }
     for (head, rows) in [
         ("Decisions:", &plan.decisions),
         ("Change only:", &c.owns),
@@ -471,5 +491,23 @@ mod tests {
                 && text.ends_with("Request:\nCreate a resume website")
         );
         assert!(text.contains("no check yet"));
+    }
+    #[test]
+    fn a_kept_look_reaches_every_worker_and_looks_are_bounded() {
+        let with = |looks: V| {
+            json!({"goal":"Resume site","looks":looks,"cards":[card(1, &["index.html"], &[])]})
+                .to_string()
+        };
+        let calm = json!({"name":"Calm","brief":"Two columns, serif headings, sand background."});
+        let p = parse(&with(json!([calm])), ALL).unwrap();
+        assert!(brief(&p, &p.cards[0]).starts_with(
+            "Build it.\n\nDesign (Calm):\nTwo columns, serif headings, sand background.\n\nChange only:"
+        ));
+        // Three offered looks wait for the person's choice, so none reaches a worker yet.
+        let three = parse(&with(json!([calm, calm, calm])), ALL).unwrap();
+        assert!(!brief(&three, &three.cards[0]).contains("Design"));
+        assert!(err(&with(json!([calm, calm, calm, calm]))).contains("up to 3 looks"));
+        assert!(err(&with(json!([{"name":"Bold","brief":"x".repeat(801)}]))).contains("look brief"));
+        assert!(err(&with(json!([{"name":"","brief":"Big type"}]))).contains("name and a brief"));
     }
 }

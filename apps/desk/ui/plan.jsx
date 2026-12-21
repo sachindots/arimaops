@@ -25,13 +25,15 @@ export function PlanSheet({desk,p,r,close}){
   const [cards,edit]=useState(()=>plan.cards.map(c=>({...c,owns:c.owns.join(', ')})))
   const [useCheck,choose]=useState(!current&&!!plan.check),[board,setBoard]=useState(false)
   const [answers,answer]=useState(()=>plan.questions.map(()=>''))
+  const looks=plan.looks||[],[look,pick]=useState(0),[design,setDesign]=useState(looks[0]?.brief||'')
   const busy=!!desk.waiting[r.id]||!!desk.waiting[p.id+'/plan_'+r.id],err=desk.errors[r.id]
   const set=(i,k,v)=>edit(cards.map((c,j)=>j===i?{...c,[k]:v}:c))
   const owns=c=>c.owns.split(',').map(x=>x.trim()).filter(Boolean)
-  const ready=cards.every(c=>c.title.trim()&&c.brief.trim()&&owns(c).length)
+  const ready=cards.every(c=>c.title.trim()&&c.brief.trim()&&owns(c).length)&&(!plan.looks?.length||!!design.trim())
   function run(){
     if(board)toBoard.add(r.id)
-    desk.act('plan',r,null,{plan:{...plan,cards:cards.map(c=>({...c,owns:owns(c)}))},useCheck})
+    const kept=looks.length?[{name:looks[look].name,brief:design}]:[]
+    desk.act('plan',r,null,{plan:{...plan,looks:kept,cards:cards.map(c=>({...c,owns:owns(c)}))},useCheck})
   }
   function replan(){
     const text=r.goal+'\n\nAnswers to your questions:\n'+plan.questions.map((q,i)=>q+'\n'+(answers[i].trim()||'No preference.')).join('\n')
@@ -46,6 +48,10 @@ export function PlanSheet({desk,p,r,close}){
     </section>}
     {!!plan.assumptions.length&&<><strong>Assumptions</strong><ul>{plan.assumptions.map((x,i)=><li key={i}>{x}</li>)}</ul></>}
     {!!plan.decisions.length&&<><strong>Decisions</strong><small> · every task gets these</small><ul>{plan.decisions.map((x,i)=><li key={i}>{x}</li>)}</ul></>}
+    {!!looks.length&&!plan.questions.length&&<fieldset class="plan-looks"><legend>Look</legend><small>Every task builds this design.</small>
+      <div class="looks">{looks.map((l,i)=><label key={i} class={'look'+(i===look?' on':'')}><input type="radio" name="look" checked={i===look} onChange={()=>{pick(i);setDesign(l.brief)}}/>{l.name}</label>)}</div>
+      <textarea aria-label="Design brief" maxLength={800} value={design} onInput={e=>setDesign(e.target.value)}/>
+    </fieldset>}
     {plan.check&&<p>Proposed check · <code>{plan.check}</code></p>}
     {plan.check&&!current&&<label class="line"><input type="checkbox" checked={useCheck} onChange={e=>choose(e.target.checked)}/>Use this check for the project</label>}
     {current&&<p>Project check stays · <code>{current}</code></p>}

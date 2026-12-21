@@ -196,6 +196,7 @@ export function useRooms(initial,record,accept,setStale,bridge){
     }
     if(e.type==='feed')return accept(e)
     if(e.type==='stale'){setStale(true);return}
+    if(e.type==='open'){window.open(e.url,'_blank','noopener');return}
     if(e.readId&&reads.current[id]!==e.readId)return
     if(e.type==='error'){
       setError(e.message)

@@ -4,7 +4,7 @@ use crate::{
     common::*,
     companion::{Offer, Phone},
     copies, editor, monitor, review,
-    runs::Runs,
+    runs::{self, Runs},
     storage::Store,
     trial::{self, Trial},
     voice::{self, Audio},
@@ -26,6 +26,13 @@ pub enum Native {
     Show(String),
     Hide,
     Preview(String),
+    /// A file in a task's copy of the project: `root` is the copy, `path` the file in it.
+    Page {
+        run: String,
+        file: String,
+        root: PathBuf,
+        path: PathBuf,
+    },
 }
 pub type Host = Arc<dyn Fn(Native) -> Result<V> + Send + Sync>;
 type Work = Box<dyn FnOnce(&mut Desk) + Send>;
@@ -1230,6 +1237,16 @@ impl Desk {
                     "Enter a local HTTP address such as http://localhost:5173"
                 );
                 (self.host)(Native::Preview(url.into()))?;
+            }
+            "page-preview" => {
+                let (run, file) = (s(&q["run"]).to_string(), s(&q["file"]).to_string());
+                let (root, path) = runs::page(&self.state, &run, &file)?;
+                (self.host)(Native::Page {
+                    run,
+                    file,
+                    root,
+                    path,
+                })?;
             }
             _ => bail!("Unknown workspace action."),
         }

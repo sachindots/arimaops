@@ -22,6 +22,7 @@ const PAGE_CACHE_TTL: Duration = Duration::from_millis(1500);
 struct App {
     client: Client,
     port: u16,
+    state: PathBuf,
     events: broadcast::Sender<Arc<V>>,
     dialogs: Dialogs,
     page_cache: PageCache,
@@ -57,12 +58,17 @@ fn setup(
         }
         Native::Hide => Ok(V::Null),
         Native::Preview(_) => bail!("Preview needs the desktop window."),
+        Native::Page { run, file, .. } => {
+            emit(json!({"type":"open","url":format!("/preview/{run}/{file}")}));
+            Ok(V::Null)
+        }
         _ => bail!("Terminals need the desktop window."),
     });
     let client = bridge::start(state, roots, send, host, dot, phone)?;
     Ok(App {
         client,
         port,
+        state: state.into(),
         events,
         dialogs,
         page_cache,
@@ -105,6 +111,13 @@ async fn handle(
                     .text("idle"),
             )
             .into_response();
+    }
+    if let Some(rest) = uri
+        .path()
+        .strip_prefix("/preview/")
+        .filter(|_| method == Method::GET)
+    {
+        return preview(&app.state, rest);
     }
     if method == Method::GET && uri == "/" {
         let headers_ok = [
@@ -160,6 +173,47 @@ async fn handle(
         }
     }
     StatusCode::NOT_FOUND.into_response()
+}
+/// A file from a task's copy, served as a sandboxed page: its scripts run in an opaque origin,
+/// so they can't call this server's workspace endpoints.
+fn preview(state: &Path, rest: &str) -> Response {
+    let (run, file) = rest.split_once('/').unwrap_or((rest, ""));
+    let Ok((_, path)) = crate::runs::page(state, run, file) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let kind = match path.extension().and_then(|x| x.to_str()).unwrap_or("") {
+        "html" | "htm" => "text/html; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "json" => "application/json",
+        "svg" => "image/svg+xml",
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "ico" => "image/x-icon",
+        "woff2" => "font/woff2",
+        "woff" => "font/woff",
+        "txt" | "md" => "text/plain; charset=utf-8",
+        _ => "application/octet-stream",
+    };
+    match fs::read(&path) {
+        Ok(body) => (
+            [
+                ("content-type", kind),
+                ("cache-control", "no-store"),
+                ("x-content-type-options", "nosniff"),
+                ("referrer-policy", "no-referrer"),
+                (
+                    "content-security-policy",
+                    "sandbox allow-scripts; connect-src 'none'; form-action 'none'",
+                ),
+            ],
+            body,
+        )
+            .into_response(),
+        Err(_) => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 fn router(app: App) -> Router {
     Router::new()
@@ -343,6 +397,52 @@ mod tests {
         assert_eq!(third.status(), 200);
         let html = utf8(&to_bytes(third.into_body(), 10_000_000).await?);
         assert!(html.contains("fresh"));
+        app.client.close();
+        Ok(())
+    }
+    #[tokio::test]
+    async fn a_task_page_opens_sandboxed_in_a_new_tab() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let state = dir.path().join("state");
+        let app = setup(&state, &[], 7471, false, "")?;
+        let mut rx = app.events.subscribe();
+        let router = router(app.clone());
+        let copy = state.join("work/run1/site");
+        fs::create_dir_all(copy.join("styles"))?;
+        fs::write(
+            copy.join("index.html"),
+            "<link rel=stylesheet href=styles/main.css>",
+        )?;
+        fs::write(copy.join("styles/main.css"), "body{color:red}")?;
+        fs::write(copy.join(".env"), "TOKEN=1")?;
+        packet(
+            &router,
+            json!({"id":"research_desk","type":"page-preview","run":"run1","file":"index.html"}),
+        )
+        .await;
+        assert_eq!(
+            event(&mut rx, "open").await["url"],
+            "/preview/run1/index.html"
+        );
+        let page = call(&router, "/preview/run1/index.html", None).await;
+        assert_eq!(page.status(), 200);
+        let csp = page.headers()["content-security-policy"]
+            .to_str()?
+            .to_string();
+        assert!(csp.starts_with("sandbox allow-scripts;") && !csp.contains("allow-same-origin"));
+        let css = call(&router, "/preview/run1/styles/main.css", None).await;
+        assert_eq!(css.headers()["content-type"], "text/css; charset=utf-8");
+        assert_eq!(
+            utf8(&to_bytes(css.into_body(), 1000).await?),
+            "body{color:red}"
+        );
+        for bad in [
+            "/preview/run1/.env",
+            "/preview/run1/../../x",
+            "/preview/run2/index.html",
+        ] {
+            assert_eq!(call(&router, bad, None).await.status(), 404, "{bad}");
+        }
         app.client.close();
         Ok(())
     }

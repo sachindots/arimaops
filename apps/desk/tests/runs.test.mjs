@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {seedRuns,reduceRuns,canApply,needsReview,ordered,matchingReview,runLabel,runTitle,group,sections,actionLabel} from '../ui/runs.mjs'
+import {seedRuns,reduceRuns,canApply,needsReview,ordered,matchingReview,runLabel,runTitle,group,sections,actionLabel,pages} from '../ui/runs.mjs'
 
 const projects=[{id:'p',name:'Atlas',agentsAllowed:true}]
 const run=(rev,state='working',more={})=>({id:'r',project:'p',rev,state,tree:'t'+rev,files:[],steps:[],turns:[{}],created:1,updated:1,...more})
@@ -84,4 +84,11 @@ test('planner runs wait for the user until the plan runs, and plan runs say when
   assert.equal(runLabel(started),'Plan started · 2 tasks')
   assert.equal(runLabel(run(2,'review',{plan:'p',outOfScope:['notes.txt']})),'Out of scope · 1 file')
   assert.equal(runTitle(run(3,'queued',{title:'Styling and phone layout',goal:'Long brief. More.'})),'Styling and phone layout')
+})
+test('preview offers changed pages, index first, or index.html for style-only changes',()=>{
+  const files=(...l)=>({files:l.map(([path,change='modified'])=>({path,change}))})
+  assert.deepEqual(pages(files(['about.html','added'],['index.html'],['styles/main.css'])),['index.html','about.html'])
+  assert.deepEqual(pages(files(['styles/main.css'])),['index.html'])
+  assert.deepEqual(pages(files(['old.html','deleted'],['README.md'])),[])
+  assert.deepEqual(pages(files(['a.html'],['b.html'],['c.html'],['d.html'])),['a.html','b.html','c.html'])
 })

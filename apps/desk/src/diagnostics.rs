@@ -2,6 +2,7 @@
 use crate::{bridge, common::*, process, terminal};
 use gtk::{glib, prelude::*};
 use javascriptcore::ValueExt;
+use std::{cell::RefCell, rc::Rc};
 use webkit2gtk::{UserContentManager, UserContentManagerExt, WebContext, WebView, WebViewExt};
 
 pub fn native() -> Result<()> {
@@ -57,6 +58,41 @@ pub fn native() -> Result<()> {
     }
     win.close();
     ensure!(done(), "WebKit or VTE did not report ready.");
+    task_page(dir.path())
+}
+/// A task's page opens in the preview window with its linked stylesheet applied.
+fn task_page(dir: &Path) -> Result<()> {
+    let copy = dir.join("work/run1/site");
+    fs::create_dir_all(copy.join("styles"))?;
+    fs::write(
+        copy.join("index.html"),
+        "<link rel=stylesheet href=styles/main.css><p>Page</p>",
+    )?;
+    fs::write(copy.join("styles/main.css"), "body{color:rgb(1, 2, 3)}")?;
+    let (root, path) = crate::runs::page(dir, "run1", "index.html")?;
+    let (url, inside) = crate::desktop::page_urls(&root, &path)?;
+    let (win, view) = crate::desktop::preview(None, &url, move |u| u.starts_with(&inside));
+    let color = Rc::new(RefCell::new(String::new()));
+    let started = Instant::now();
+    while color.borrow().as_str() != "rgb(1, 2, 3)" && started.elapsed() < Duration::from_secs(10) {
+        let out = color.clone();
+        view.evaluate_javascript(
+            "getComputedStyle(document.body).color",
+            None,
+            None,
+            None::<&gtk::gio::Cancellable>,
+            move |r| *out.borrow_mut() = r.map(|v| v.to_str().to_string()).unwrap_or_default(),
+        );
+        for _ in 0..50 {
+            glib::MainContext::default().iteration(false);
+            thread::sleep(Duration::from_millis(4));
+        }
+    }
+    win.close();
+    ensure!(
+        color.borrow().as_str() == "rgb(1, 2, 3)",
+        "The task preview did not load its stylesheet."
+    );
     Ok(())
 }
 

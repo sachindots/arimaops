@@ -1,19 +1,26 @@
 import {Attachments} from './attachments.jsx'
-import {demo} from './rooms.jsx'
+import {demo,post} from './rooms.jsx'
 import {useState,useEffect,useLayoutEffect,useRef} from 'preact/hooks'
 import {memo} from 'preact/compat'
-import {ArrowLeft,ArrowDown,ArrowUp,Check,Minus,X} from 'lucide-react'
+import {ArrowLeft,ArrowDown,ArrowUp,Check,ExternalLink,Minus,X} from 'lucide-react'
 import {Sheet,Elapsed} from './controls.jsx'
 import {Markdown} from './markdown.jsx'
 import {Alternatives,draft,Growing,Stop,ModelChips,offline,profile,Problem,phaseText,ProjectCheck} from './tasks.jsx'
-import {runLabel,canApply,projectLabel,lastStep,runTitle,planReady} from './runs.mjs'
+import {runLabel,canApply,projectLabel,lastStep,runTitle,planReady,pages} from './runs.mjs'
 import {PlanSheet,useBoardCopy} from './plan.jsx'
 
+function Pages({r,p}){
+  const list=pages(r)
+  if(!list.length||demo)return null
+  return <div class="line"><span>Preview</span>{list.map(f=><button key={f} class="secondary" onClick={()=>post('page-preview',p.id,{run:r.id,file:f})}><ExternalLink/>{f}</button>)}</div>
+}
 function Timeline({r}){
   const [shown,set]=useState({})
+  // A read plan shows as its goal; the sheet holds the rest. An unreadable reply stays visible.
+  const planned=r.planner&&r.planned
   return <ol class="timeline">{r.turns.map((turn,i)=>{
     const active=r.state==='working'&&i===r.turns.length-1&&!turn.finished
-    const steps=r.steps.filter(s=>s.turn===i&&!(s.kind==='message'&&s.text===turn.reply))
+    const steps=r.steps.filter(s=>s.turn===i&&!(s.kind==='message'&&(s.text===turn.reply||planned&&s.text.includes('"cards"'))))
     const short=!active&&steps.length>3&&!shown[i]
     return <li key={i}>
       <div class="instruction">{turn.text}</div>
@@ -29,7 +36,7 @@ function Timeline({r}){
         </div>
       })}
       {turn.actualModel&&<small>Answered by {turn.actualModel}</small>}
-      {turn.reply&&<Markdown text={turn.reply}/>}
+      {turn.reply&&(planned?<p>Plan · {r.planned.goal}</p>:<Markdown text={turn.reply}/>)}
       {turn.outcome==='stopped'&&i<r.turns.length-1&&<small>Stopped</small>}
     </li>
   })}</ol>
@@ -103,7 +110,7 @@ export function TaskPage({desk,p,r,back,focusReply}){
   const [planOpen,openPlan]=useState(true)
   useBoardCopy(desk,p,r)
   // A one-task plan with no new check to approve skips the sheet, but still runs from its card so the worker gets the decisions.
-  const one=planReady(r)&&!r.planned.questions.length&&r.planned.cards.length===1&&(!r.planned.check||r.planned.check===(rooms.books[p.id]?.check||''))
+  const one=planReady(r)&&!r.planned.questions.length&&!r.planned.looks?.length&&r.planned.cards.length===1&&(!r.planned.check||r.planned.check===(rooms.books[p.id]?.check||''))
   useEffect(()=>{if(one)desk.act('plan',r,null,{plan:r.planned,useCheck:false})},[one])
   const replan=()=>desk.plan(p,{provider:r.provider},{id:p.id,name:'plan_'+r.id,value:r.goal},desk.route,r)
   const continues=!!r.plan&&desk.rows.some(x=>x.state==='queued'&&x.after?.includes(r.id))
@@ -148,6 +155,7 @@ export function TaskPage({desk,p,r,back,focusReply}){
           <Excluded r={r}/>
           {!!r.skipped?.length&&<p class="warning">Left in the private copy · {r.skipped.join(', ')}. A follow-up can include these files again.</p>}
           {!!r.files.length&&<ChangeReview files={r.files} diff={diff}/>}
+          <Pages r={r} p={p}/>
           {sameAuthor&&<p class="warning">{r.provider} also changed a simulator or generator in this project. Check whether the evaluation uses independent data before citing the score.</p>}
           <CheckResult check={r.check}/>
           <div class="line check-tools"><ProjectCheck desk={desk} p={p} r={applied?null:r}/>

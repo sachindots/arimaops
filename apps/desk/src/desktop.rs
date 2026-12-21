@@ -11,7 +11,7 @@ use webkit2gtk::{
     PolicyDecisionType as Policy, URIRequestExt, UserContentManager, UserContentManagerExt,
     WebContext, WebView, WebViewExt,
 };
-fn policy(web: &WebView, preview: bool) {
+fn policy(web: &WebView, allowed: impl Fn(&str) -> bool + 'static) {
     web.connect_permission_request(|_, request| {
         request.deny();
         true
@@ -26,13 +26,7 @@ fn policy(web: &WebView, preview: bool) {
             .and_then(|a| a.request())
             .and_then(|r| r.uri())
             .unwrap_or_default();
-        if kind == Policy::NavigationAction
-            && (if preview {
-                bridge::preview(&uri)
-            } else {
-                uri == "about:blank"
-            })
-        {
+        if kind == Policy::NavigationAction && allowed(&uri) {
             return false;
         }
         decision.ignore();
@@ -211,20 +205,41 @@ impl Dock {
             Native::Hide => self.shell.hide(),
             Native::Show(id) => self.show(&id),
             Native::Preview(url) => {
-                let w = gtk::Window::new(gtk::WindowType::Toplevel);
-                w.set_default_size(1024, 720);
-                w.set_title("ArimaOps · Preview");
-                w.set_transient_for(Some(win));
-                w.set_destroy_with_parent(true);
-                let view = WebView::with_context(&WebContext::new_ephemeral());
-                policy(&view, true);
-                w.add(&view);
-                view.load_uri(&url);
-                w.show_all();
+                preview(Some(win), &url, bridge::preview);
+            }
+            Native::Page { root, path, .. } => {
+                let (url, root) = page_urls(&root, &path)?;
+                preview(Some(win), &url, move |u| u.starts_with(&root));
             }
         }
         Ok(V::Null)
     }
+}
+/// The file URL of a task page and the folder URL its links may stay inside.
+pub(super) fn page_urls(root: &Path, path: &Path) -> Result<(String, String)> {
+    let bad = |_| anyhow!("This file can't be previewed.");
+    Ok((
+        url::Url::from_file_path(path).map_err(bad)?.into(),
+        url::Url::from_directory_path(root).map_err(bad)?.into(),
+    ))
+}
+/// A separate window with its own empty browser storage; navigation stays where `allowed` says.
+pub(super) fn preview(
+    parent: Option<&gtk::Window>,
+    url: &str,
+    allowed: impl Fn(&str) -> bool + 'static,
+) -> (gtk::Window, WebView) {
+    let w = gtk::Window::new(gtk::WindowType::Toplevel);
+    w.set_default_size(1024, 720);
+    w.set_title("ArimaOps · Preview");
+    w.set_transient_for(parent);
+    w.set_destroy_with_parent(true);
+    let view = WebView::with_context(&WebContext::new_ephemeral());
+    policy(&view, allowed);
+    w.add(&view);
+    view.load_uri(url);
+    w.show_all();
+    (w, view)
 }
 pub(super) fn evaluate(web: &WebView, v: &V) {
     web.evaluate_javascript(
@@ -347,7 +362,7 @@ pub fn run(state: &Path, roots: &[PathBuf], dot: bool, phone: &'static str) -> R
     web.connect_web_process_terminated(move |_, _| {
         crash.stop();
     });
-    policy(&web, false);
+    policy(&web, |u| u == "about:blank");
     let pane = gtk::Paned::new(Orientation::Vertical);
     pane.pack1(&web, true, false);
     let dock = Dock::new(client.clone());
