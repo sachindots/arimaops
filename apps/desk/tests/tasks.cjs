@@ -222,6 +222,15 @@ async function main(agent){
   }
   if(agent==='Claude'){
     await page.getByRole('navigation').getByRole('button',{name:'Hello'}).first().click()
+    await compose.fill('ask which layout to use');await compose.press('Enter')
+    await status('Has a question')
+    await page.locator('.agent-question').getByText('Which layout?').waitFor()
+    await button('Two pages').click()
+    const draft=page.getByLabel('Ask for changes…',{exact:true})
+    assert.equal(await draft.inputValue(),'Which layout?\nAnswer · Two pages')
+    pass('a task that ends with an A2UI choice shows buttons that draft the answer')
+    await draft.fill('')
+    await button('Back to tasks').click()
     // The plan proposes its own check, which the project uses only when it has none.
     await button('Edit project check').click()
     const field=page.getByRole('textbox',{name:'Project check',exact:true})
@@ -242,6 +251,8 @@ async function main(agent){
     await sheet.getByLabel('Task 2 title',{exact:true}).fill('Styling and phone layout')
     assert(await sheet.getByRole('checkbox',{name:'Use this check for the project'}).isChecked())
     await sheet.getByRole('radio',{name:'Bold'}).check()
+    await button('Friendly',sheet).click()
+    assert.equal(await sheet.getByLabel('Answer · Which tone?').inputValue(),'Friendly')
     assert.match(await sheet.getByLabel('Design brief').inputValue(),/^Dark #111 hero band/)
     await button('Run plan',sheet).click()
     await sheet.waitFor({state:'detached'})
@@ -249,6 +260,7 @@ async function main(agent){
     await page.locator('.changes button').filter({hasText:'Page and check script'}).click()
     await status('Needs review')
     await page.locator('.instruction').getByText(/Design \(Bold\):\nDark #111 hero band/).waitFor()
+    await page.locator('.instruction').getByText(/- Which tone\? → Friendly/).waitFor()
     await page.locator('.instruction').getByText(/Change only:\n- index.html/).waitFor()
     await page.getByText('Check passed').waitFor()
     const [tab]=await Promise.all([page.context().waitForEvent('page'),button('index.html').click()])

@@ -31,6 +31,15 @@ export function parseQuestion(text){
   return c
 }
 
+// A reply that ends with one fenced A2UI ChoicePicker: the prose before it, and the question.
+export function endQuestion(text){
+  const plain={text:typeof text==='string'?text:'',question:null}
+  if(!plain.text)return plain
+  const at=plain.text.lastIndexOf('```a2ui'),m=at<0?null:/^```a2ui[ \t]*\r?\n([\s\S]*?)\r?\n```\s*$/.exec(plain.text.slice(at))
+  const question=m?parseQuestion(m[1]):parseQuestion(plain.text)
+  return question?{text:m?plain.text.slice(0,at).trim():'',question}:plain
+}
+
 // The desktop independently parses the persisted turn when a file is saved.
 export function parseArtifact(text){
   if(typeof text!=='string'||text.length>96000||text.includes('\0'))return null

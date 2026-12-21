@@ -273,6 +273,8 @@ dialog.workspace-sheet{width:min(570px,94vw);background:#090909}
 .agent-question .line,.agent-artifact .line{flex-wrap:wrap;gap:8px}
 .agent-question .line{margin:12px 0}
 .agent-question .secondary{white-space:normal;max-width:100%;height:auto;text-align:left}
+.agent-question .secondary[aria-pressed="true"]{border-color:var(--cyan);color:var(--fg)}
+.agent-question input{width:100%}
 .agent-question strong,.agent-artifact strong{font-size:14px;line-height:1.55;font-weight:550;min-width:0}
 .agent-artifact pre{margin:12px 0 0;padding:12px;background:#0c0d0e;border-radius:6px;font:13px/1.55 'Geist Mono',monospace;max-height:300px;overflow:auto;white-space:pre}
 .config-tabs{flex-wrap:wrap}

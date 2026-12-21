@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {seedRuns,reduceRuns,canApply,needsReview,ordered,matchingReview,runLabel,runTitle,group,sections,actionLabel,pages} from '../ui/runs.mjs'
+import {seedRuns,reduceRuns,canApply,needsReview,ordered,matchingReview,runLabel,runTitle,group,sections,actionLabel,pages,asks} from '../ui/runs.mjs'
+import {endQuestion} from '../ui/replies.mjs'
 
 const projects=[{id:'p',name:'Atlas',agentsAllowed:true}]
 const run=(rev,state='working',more={})=>({id:'r',project:'p',rev,state,tree:'t'+rev,files:[],steps:[],turns:[{}],created:1,updated:1,...more})
@@ -91,4 +92,19 @@ test('preview offers changed pages, index first, or index.html for style-only ch
   assert.deepEqual(pages(files(['styles/main.css'])),['index.html'])
   assert.deepEqual(pages(files(['old.html','deleted'],['README.md'])),[])
   assert.deepEqual(pages(files(['a.html'],['b.html'],['c.html'],['d.html'])),['a.html','b.html','c.html'])
+})
+test('a reply ending in an A2UI choice is a question for the person, and nothing else is',()=>{
+  const pick={id:'root',component:'ChoicePicker',label:'Which layout?',options:[{label:'One page',value:'one'},{label:'Two pages',value:'two'}],value:[]}
+  const reply='Built the header.\n\n```a2ui\n'+JSON.stringify(pick)+'\n```\n'
+  assert.deepEqual(endQuestion(reply),{text:'Built the header.',question:pick})
+  assert.deepEqual(endQuestion(JSON.stringify(pick)),{text:'',question:pick})
+  for(const text of ['Plain summary.','```a2ui\n{"component":"Button"}\n```','```a2ui\n'+JSON.stringify(pick)+'\n```\nMore text after.',
+    '```a2ui\n'+JSON.stringify({...pick,options:[...pick.options,{label:'One page',value:'x'}]})+'\n```'])
+    assert.equal(endQuestion(text).question,null,text)
+  const run=(state,text)=>({id:'q',state,files:[],steps:[],turns:[{reply:text}],goal:'Build'})
+  assert(asks(run('answered',reply))&&needsReview(run('answered',reply)))
+  assert.equal(group(run('answered',reply)),'Needs you')
+  assert.equal(runLabel(run('answered',reply)),'Has a question')
+  assert(!asks(run('applied',reply))&&!asks(run('answered','Done.')))
+  assert.equal(group(run('answered','Done.')),'Done')
 })

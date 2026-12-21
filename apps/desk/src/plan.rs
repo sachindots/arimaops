@@ -29,8 +29,9 @@ pub struct Look {
 pub struct Plan {
     #[serde(default)]
     pub goal: String,
+    /// Plain text, or an A2UI ChoicePicker kept as its bare basic-catalog component.
     #[serde(default)]
-    pub questions: Vec<String>,
+    pub questions: Vec<V>,
     #[serde(default)]
     pub assumptions: Vec<String>,
     #[serde(default)]
@@ -153,11 +154,13 @@ pub fn parse(reply: &str, agents: &[&str]) -> Result<Plan> {
     let mut plan: Plan = serde_json::from_value(v).context("The plan has the wrong shape.")?;
     text(&plan.goal, 500, "The goal")?;
     text(&plan.check, 1000, "The check")?;
-    items(&plan.questions, 3, 500, "questions")?;
+    ensure!(plan.questions.len() <= 3, "Use up to 3 questions.");
+    plan.questions.iter_mut().try_for_each(question)?;
     items(&plan.assumptions, 10, 600, "assumptions")?;
-    items(&plan.decisions, 12, 600, "decisions")?;
+    // Room for the person's answers to inline questions, which join the decisions.
+    items(&plan.decisions, 15, 600, "decisions")?;
     // Decisions go into every worker prompt, which must stay under 16,000 characters.
-    text(&plan.decisions.concat(), 5000, "All decisions together")?;
+    text(&plan.decisions.concat(), 6000, "All decisions together")?;
     ensure!(plan.looks.len() <= 3, "Offer up to 3 looks.");
     for l in &plan.looks {
         ensure!(
@@ -250,6 +253,50 @@ pub fn parse(reply: &str, agents: &[&str]) -> Result<Plan> {
     }
     Ok(plan)
 }
+/// A question from untrusted output: short text, or a ChoicePicker with 2 to 6 distinct choices,
+/// rewritten to the exact component the chat renderer accepts so nothing else rides along.
+fn question(q: &mut V) -> Result<()> {
+    if let Some(t) = q.as_str() {
+        return text(t, 500, "A question");
+    }
+    let plain = |v: &V, max: usize| {
+        v.as_str().is_some_and(|t| {
+            !t.trim().is_empty()
+                && t.chars().count() <= max
+                && !t.chars().any(|c| {
+                    c.is_control()
+                        || ('\u{202a}'..='\u{202e}').contains(&c)
+                        || ('\u{2066}'..='\u{2069}').contains(&c)
+                })
+        })
+    };
+    let options = list(&q["options"]);
+    let distinct = |k: &str| {
+        options
+            .iter()
+            .map(|o| s(&o[k]))
+            .collect::<HashSet<_>>()
+            .len()
+            == options.len()
+    };
+    ensure!(
+        q["component"] == "ChoicePicker"
+            && plain(&q["label"], 360)
+            && (2..=6).contains(&options.len())
+            && options
+                .iter()
+                .all(|o| plain(&o["label"], 160) && plain(&o["value"], 100))
+            && distinct("label")
+            && distinct("value"),
+        "Each question needs a label and 2 to 6 different choices."
+    );
+    let options: Vec<V> = options
+        .iter()
+        .map(|o| json!({"label":o["label"],"value":o["value"]}))
+        .collect();
+    *q = json!({"id":"root","component":"ChoicePicker","label":q["label"],"options":options,"value":[]});
+    Ok(())
+}
 /// Every task this one waits for, directly or through others.
 fn reach(cards: &[Card], i: usize) -> HashSet<u8> {
     let mut out = HashSet::new();
@@ -308,7 +355,7 @@ mod tests {
         };
         assert!(parse(&with(vec!["x".repeat(430); 9]), ALL).is_ok());
         assert!(err(&with(vec!["x".repeat(601)])).contains("decisions"));
-        assert!(err(&with(vec!["x".repeat(500); 11])).contains("All decisions together"));
+        assert!(err(&with(vec!["x".repeat(500); 13])).contains("All decisions together"));
     }
     #[test]
     fn a_valid_plan_is_read_and_normalized() {
@@ -352,6 +399,29 @@ mod tests {
         assert!(err(&plan(vec![])).contains("one to five"));
         let asks = json!({"questions":["Which sections?"],"cards":[]}).to_string();
         assert_eq!(parse(&asks, ALL).unwrap().questions.len(), 1);
+    }
+    #[test]
+    fn choice_questions_are_reduced_to_the_bare_component() {
+        let ask =
+            |q: V| json!({"questions":[q],"cards":[card(1, &["index.html"], &[])]}).to_string();
+        let pick = json!({"component":"ChoicePicker","label":"How many pages?","variant":"mutuallyExclusive",
+            "options":[{"label":"One page","value":"one","action":{"open":"https://x"}},{"label":"Separate pages","value":"many"}]});
+        assert_eq!(
+            parse(&ask(pick.clone()), ALL).unwrap().questions[0],
+            json!({"id":"root","component":"ChoicePicker","label":"How many pages?","value":[],
+                "options":[{"label":"One page","value":"one"},{"label":"Separate pages","value":"many"}]})
+        );
+        let mut one = pick.clone();
+        one["options"] = json!([{"label":"Only","value":"a"}]);
+        let mut twins = pick.clone();
+        twins["options"] = json!([{"label":"Same","value":"a"},{"label":"Same","value":"b"}]);
+        let mut hidden = pick.clone();
+        hidden["label"] = json!("Pick\u{202e}one");
+        let mut other = pick;
+        other["component"] = json!("Button");
+        for q in [one, twins, hidden, other] {
+            assert!(err(&ask(q)).contains("2 to 6 different choices"));
+        }
     }
     #[test]
     fn after_refers_only_to_earlier_tasks_so_cycles_fail() {

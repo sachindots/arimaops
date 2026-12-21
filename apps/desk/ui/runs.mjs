@@ -1,3 +1,4 @@
+import {endQuestion} from './replies.mjs'
 export function seedRuns(seed){
   return reduceRuns({byId:{},gone:{},diffs:{},models:seed.models||{},allowed:{},names:{}},{...seed,type:'membership'})
 }
@@ -37,7 +38,9 @@ export function reduceRuns(state,event){
 export const canApply=r=>!!r?.files.length&&!!r.tree&&['review','failed','stopped','interrupted'].includes(r.state)
 // A finished plan waits for the user until it runs; a plan run that changed files outside its card waits too.
 export const planReady=r=>!!r.planner&&r.state==='answered'&&!!r.planned&&!r.workers?.length
-export const needsReview=r=>['review','failed','interrupted'].includes(r.state)||planReady(r)||r.state==='stopped'&&r.files.length>0||['answered','applied'].includes(r.state)&&r.check?.ok===false&&r.canUndo!==false
+// The latest reply ends with an A2UI question for the person.
+export const asks=r=>['answered','review'].includes(r.state)&&!!endQuestion(r.turns?.at(-1)?.reply).question
+export const needsReview=r=>['review','failed','interrupted'].includes(r.state)||asks(r)||planReady(r)||r.state==='stopped'&&r.files.length>0||['answered','applied'].includes(r.state)&&r.check?.ok===false&&r.canUndo!==false
 export const group=r=>r.state==='working'?'Working':r.state==='queued'?'Waiting':needsReview(r)?'Needs you':'Done'
 export const lastStep=r=>r.steps.at(-1)?.turn===r.turns.length-1?r.steps.at(-1):null
 
@@ -60,6 +63,7 @@ export function runLabel(r,byId){
   if(r.state==='stopped')return 'Stopped. '+(r.files.length?r.files.length+' file'+(r.files.length===1?'':'s')+' kept. ':'')+'Nothing was applied.'
   if(planReady(r))return r.planned.questions?.length?'Plan has questions':'Plan ready · '+r.planned.cards.length+' task'+(r.planned.cards.length===1?'':'s')
   if(r.planner&&r.workers?.length)return 'Plan started · '+r.workers.length+' task'+(r.workers.length===1?'':'s')
+  if(asks(r))return 'Has a question'
   if(r.check?.ok===false&&['answered','review'].includes(r.state))return 'Check failed'
   if(r.outOfScope?.length&&r.state==='review')return 'Out of scope · '+r.outOfScope.length+' file'+(r.outOfScope.length===1?'':'s')
   if(r.check?.ok===false&&r.state==='applied')return 'Applied · check failed'

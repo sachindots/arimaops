@@ -3,6 +3,10 @@ import {Sheet} from './controls.jsx'
 import {AGENTS,UsageBar,agentUsage,choiceFor} from './tasks.jsx'
 import {planGoals} from './board.mjs'
 import {uid} from './sessions.mjs'
+import {parseQuestion} from './replies.mjs'
+
+// A planner question is text or an A2UI ChoicePicker; the strict chat parser decides whether buttons show.
+const ask=q=>typeof q==='string'?{label:q,options:[]}:parseQuestion(JSON.stringify(q))||{label:String(q?.label||'Question'),options:[]}
 
 const TIERS=[['quick','Quick'],['standard','Standard'],['deep','Deep']]
 // Planner runs whose cards go to the Board once Rust has created their runs.
@@ -25,6 +29,9 @@ export function PlanSheet({desk,p,r,close}){
   const [cards,edit]=useState(()=>plan.cards.map(c=>({...c,owns:c.owns.join(', ')})))
   const [useCheck,choose]=useState(!current&&!!plan.check),[board,setBoard]=useState(false)
   const [answers,answer]=useState(()=>plan.questions.map(()=>''))
+  const asks=plan.questions.map(ask),reply=(i,v)=>answer(answers.map((a,j)=>j===i?v:a))
+  // Questions without tasks change the file layout, so the planner runs again. With tasks, answers join the decisions.
+  const blocking=!!asks.length&&!plan.cards.length
   const looks=plan.looks||[],[look,pick]=useState(0),[design,setDesign]=useState(looks[0]?.brief||'')
   const busy=!!desk.waiting[r.id]||!!desk.waiting[p.id+'/plan_'+r.id],err=desk.errors[r.id]
   const set=(i,k,v)=>edit(cards.map((c,j)=>j===i?{...c,[k]:v}:c))
@@ -33,22 +40,28 @@ export function PlanSheet({desk,p,r,close}){
   function run(){
     if(board)toBoard.add(r.id)
     const kept=looks.length?[{name:looks[look].name,brief:design}]:[]
-    desk.act('plan',r,null,{plan:{...plan,looks:kept,cards:cards.map(c=>({...c,owns:owns(c)}))},useCheck})
+    const decided=asks.map((q,i)=>answers[i].trim()&&(q.label+' → '+answers[i].trim()).slice(0,600)).filter(Boolean)
+    desk.act('plan',r,null,{plan:{...plan,questions:[],decisions:[...plan.decisions,...decided],looks:kept,cards:cards.map(c=>({...c,owns:owns(c)}))},useCheck})
   }
   function replan(){
-    const text=r.goal+'\n\nAnswers to your questions:\n'+plan.questions.map((q,i)=>q+'\n'+(answers[i].trim()||'No preference.')).join('\n')
+    const text=r.goal+'\n\nAnswers to your questions:\n'+asks.map((q,i)=>q.label+'\n'+(answers[i].trim()||'No preference.')).join('\n')
     desk.plan(p,{provider:r.provider},{id:p.id,name:'plan_'+r.id,value:text},desk.route,r)
     close()
   }
   const used=AGENTS.filter(n=>cards.some(c=>c.agent===n))
   return <Sheet title={'Plan · '+(plan.goal||r.goal).slice(0,80)} close={close} kind="plan-sheet">
-    {!!plan.questions.length&&<section aria-label="Questions">
-      <p>The planner needs answers before it can split the work.</p>
-      {plan.questions.map((q,i)=><label key={i}>{q}<input value={answers[i]} onInput={e=>answer(answers.map((a,j)=>j===i?e.target.value:a))}/></label>)}
+    {!!asks.length&&<section aria-label="Questions">
+      <p>{blocking?'The planner needs answers before it can split the work.':'Answer now, or skip a question and the planner\'s assumption stands.'}</p>
+      {asks.map((q,i)=><div key={i} class="agent-question">
+        <strong>{q.label}</strong>
+        {!!q.options.length&&<div class="line">{q.options.map(o=><button key={o.value} class="secondary" aria-pressed={answers[i]===o.label}
+          onClick={()=>reply(i,answers[i]===o.label?'':o.label)}>{o.label}</button>)}</div>}
+        <input aria-label={'Answer · '+q.label} placeholder={q.options.length?'Or type your own answer':'Your answer'} maxLength={200} value={answers[i]} onInput={e=>reply(i,e.target.value)}/>
+      </div>)}
     </section>}
     {!!plan.assumptions.length&&<><strong>Assumptions</strong><ul>{plan.assumptions.map((x,i)=><li key={i}>{x}</li>)}</ul></>}
     {!!plan.decisions.length&&<><strong>Decisions</strong><small> · every task gets these</small><ul>{plan.decisions.map((x,i)=><li key={i}>{x}</li>)}</ul></>}
-    {!!looks.length&&!plan.questions.length&&<fieldset class="plan-looks"><legend>Look</legend><small>Every task builds this design.</small>
+    {!!looks.length&&!blocking&&<fieldset class="plan-looks"><legend>Look</legend><small>Every task builds this design.</small>
       <div class="looks">{looks.map((l,i)=><label key={i} class={'look'+(i===look?' on':'')}><input type="radio" name="look" checked={i===look} onChange={()=>{pick(i);setDesign(l.brief)}}/>{l.name}</label>)}</div>
       <textarea aria-label="Design brief" maxLength={800} value={design} onInput={e=>setDesign(e.target.value)}/>
     </fieldset>}
@@ -64,7 +77,7 @@ export function PlanSheet({desk,p,r,close}){
       <label>Changes only<input aria-label={'Task '+c.id+' changes'} value={c.owns} onInput={e=>set(i,'owns',e.target.value)}/></label>
       <small>{c.after.length?'Waits for '+c.after.join(', ')+' to be applied · ':''}Done when {c.acceptance}</small>
     </div>)}
-    {!plan.questions.length&&<>
+    {!blocking&&<>
       <div class="plan-usage">{used.map(n=>{
         const pct=agentUsage(rooms,p,n),k=cards.filter(c=>c.agent===n).length
         return <div key={n}><UsageBar name={n} pct={pct}/><small>{n} · {pct==null?'usage unknown':Math.round(pct)+'%'} · +{k} run{k===1?'':'s'}</small></div>
@@ -75,7 +88,7 @@ export function PlanSheet({desk,p,r,close}){
     {err&&<p class="warning" role="alert">{err}</p>}
     <div class="end"><button class="quiet" onClick={close}>Cancel</button>
       <button class="secondary" disabled={busy} onClick={()=>{asOneTask(desk,p,r);close()}}>Run as one task</button>
-      {plan.questions.length?<button class="primary" disabled={busy} onClick={replan}>Re-plan with answers</button>:
+      {blocking?<button class="primary" disabled={busy} onClick={replan}>Re-plan with answers</button>:
         <button class="primary" disabled={busy||!ready} onClick={run}>{busy?'Starting…':'Run plan'}</button>}</div>
   </Sheet>
 }

@@ -37,6 +37,7 @@ if "--permission-mode" in args and args[args.index("--permission-mode")+1]=="pla
     plan = {"goal":"A one-page resume website","questions":[],"assumptions":["The owner fills in real content later."],
         "decisions":["Plain HTML and CSS, no build step","Sections #about #experience #contact in index.html"],
         "check":"grep -q about index.html",
+        "questions":[{"component":"ChoicePicker","label":"Which tone?","options":[{"label":"Formal","value":"formal"},{"label":"Friendly","value":"friendly"}]}],
         "looks":[{"name":"Calm","brief":"Single column, serif headings, sand #f4efe6 background."},
             {"name":"Bold","brief":"Dark #111 hero band with a 56px name, lime #c6f432 accents."}],
         "cards":[card(1,"Page and check script","Build index.html with the three sections.",["index.html"],[]),
@@ -71,6 +72,10 @@ elif word=="build":
 elif word=="style":
     Path("styles.css").write_text("body{margin:0}\n")
     use("Write",file_path=str(Path.cwd()/"styles.css"))
+elif word=="ask":
+    use("Read",file_path="README.md")
+    pick = {"id":"root","component":"ChoicePicker","label":"Which layout?","options":[{"label":"One page","value":"one"},{"label":"Two pages","value":"two"}],"value":[]}
+    reply = "Read the README.\n\n```a2ui\n"+json.dumps(pick)+"\n```"
 elif word=="change":
     Path("plan.txt").write_text("redirected\n")
     use("Write",file_path="plan.txt")

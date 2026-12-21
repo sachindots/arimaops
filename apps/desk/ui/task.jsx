@@ -8,13 +8,25 @@ import {Markdown} from './markdown.jsx'
 import {Alternatives,draft,Growing,Stop,ModelChips,offline,profile,Problem,phaseText,ProjectCheck} from './tasks.jsx'
 import {runLabel,canApply,projectLabel,lastStep,runTitle,planReady,pages} from './runs.mjs'
 import {PlanSheet,useBoardCopy} from './plan.jsx'
+import {endQuestion} from './replies.mjs'
 
 function Pages({r,p}){
   const list=pages(r)
   if(!list.length||demo)return null
   return <div class="line"><span>Preview</span>{list.map(f=><button key={f} class="secondary" onClick={()=>post('page-preview',p.id,{run:r.id,file:f})}><ExternalLink/>{f}</button>)}</div>
 }
-function Timeline({r}){
+// A reply may end with an A2UI choice. Only the latest turn can answer it, and a choice drafts the reply.
+function Reply({text,answer}){
+  const {text:prose,question}=endQuestion(text)
+  return <>{prose&&<Markdown text={prose}/>}
+    {question&&<div class="agent-question">
+      <strong>{question.label}</strong>
+      <div class="line">{question.options.map(o=><button key={o.value} class="secondary" disabled={!answer}
+        onClick={()=>answer(question.label+'\nAnswer · '+o.label)}>{o.label}</button>)}</div>
+      <small>{answer?'Choose to draft a reply, or type your own answer.':'Answered in a later turn.'}</small>
+    </div>}</>
+}
+function Timeline({r,answer}){
   const [shown,set]=useState({})
   // A read plan shows as its goal; the sheet holds the rest. An unreadable reply stays visible.
   const planned=r.planner&&r.planned
@@ -36,7 +48,7 @@ function Timeline({r}){
         </div>
       })}
       {turn.actualModel&&<small>Answered by {turn.actualModel}</small>}
-      {turn.reply&&(planned?<p>Plan · {r.planned.goal}</p>:<Markdown text={turn.reply}/>)}
+      {turn.reply&&(planned?<p>Plan · {r.planned.goal}</p>:<Reply text={turn.reply} answer={i===r.turns.length-1&&!active?answer:null}/>)}
       {turn.outcome==='stopped'&&i<r.turns.length-1&&<small>Stopped</small>}
     </li>
   })}</ol>
@@ -141,7 +153,7 @@ export function TaskPage({desk,p,r,back,focusReply}){
       if(follow.current)show(false)
     }}>
       <div class="task-width">
-        <Timeline r={r}/>
+        <Timeline r={r} answer={t=>{slot.change(t);input.current?.focus()}}/>
         {r.stuck&&<p class="warning">{r.provider} has {lastStep(r).kind==='edit'?'made the same edit':'run the same command'} 4 times.</p>}
         {!working&&<>
           {r.error&&<p class="warning" role="alert">{r.error}</p>}

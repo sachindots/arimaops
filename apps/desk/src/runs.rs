@@ -548,7 +548,9 @@ CREATE TABLE IF NOT EXISTS agent_access(project TEXT PRIMARY KEY,identity TEXT);
                         t.check
                     )
                 }
-                prompt += "Finish with a short plain summary of what changed and anything not done."
+                prompt +=
+                    "Finish with a short plain summary of what changed and anything not done. ";
+                prompt += r#"If a choice only the person can make blocks you, end with one ```a2ui block holding an A2UI ChoicePicker with 2 to 6 choices, such as {"id":"root","component":"ChoicePicker","label":"Which layout?","options":[{"label":"One page","value":"one"},{"label":"Two pages","value":"two"}],"value":[]}"#
             } else if r["check"]["ok"] == false
                 && text.trim().to_lowercase().starts_with("fix the check")
             {
